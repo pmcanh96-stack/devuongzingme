@@ -153,6 +153,7 @@ if(typeof module!=="undefined")module.exports=ART;
     defaultSpeed: 100,
     marchSpeeds: [0, 50, 25, 10],          // 0 = bằng tốc độ game
     absenceSpeeds: [0, 1, 5, 10, 20, -1],  // -1 = bằng tốc độ khi chơi
+    wakeGapSeconds: 90,                    // tab ngủ lâu hơn chừng này (giây thật) thì tính bù như lúc tắt game
     defaultAbsence: 10,
     protectionDays: 7,
     graceRealSeconds: 300,                 // 5 phút thật sau khi mở lại máy chưa gửi đoàn đánh mới
@@ -3412,7 +3413,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // Mở ván đã lưu, tính bù thời gian vắng mặt
   UI.load = function (slot, raw, fromCloud) {
-    raw = raw || UI.loadRaw(slot); if (!raw) return false;
+    raw = raw || UI.loadRaw(slot); if (!raw) return false; ST.wall = 0;
     const s = DV.deserialize(raw); ST.slot = slot; UI.applyPatch();
     UI.cloud && UI.cloud.onLoad(slot, fromCloud);
     ST.vid = s.players[0].cap || s.players[0].villages[0];
@@ -3425,7 +3426,7 @@ if(typeof module!=="undefined")module.exports=ART;
   UI.catchUp = function (realSec, title) {
     const s = DV.get(); const g = DV.absenceGameSec(realSec);
     s.realNow = Date.now(); s.graceUntil = Date.now() + CONFIG.graceRealSeconds * 1000;
-    if (g <= 0) { UI.modal('<h3>' + (title || 'Chào anh trở lại') + '</h3><p>Thế giới đứng yên trong lúc anh vắng mặt (tốc độ vắng mặt: dừng hẳn).</p>'); return; }
+    if (g <= 0) { UI.modal('<h3>' + (title || 'Chào anh trở lại') + '</h3><p>Thế giới đứng yên trong lúc anh vắng mặt (tốc độ vắng mặt: dừng hẳn).</p>' + UI.absRealHtml(), { key: 'away' }); return; }
     DV.beginAway(g);
     const to = s.t + g; const from = s.t; const step = Math.max(600, g / 200);
     UI.modal('<h3>Đang tính lại thế giới…</h3><p>Anh vắng ' + fmtReal(realSec) + ', thế giới chạy ' + UI.durG(g) + ' giờ game.</p><div class="bar"><i id="cuBar" style="width:0%"></i></div><p class="muted" id="cuTxt"></p>', { key: 'cu' });
@@ -3449,7 +3450,13 @@ if(typeof module!=="undefined")module.exports=ART;
     UI.modal('<h3>' + (title || 'Trong lúc anh vắng mặt') + '</h3><p>Từ ' + DV.fmtClock(sum.from) + ' đến ' + DV.fmtClock(sum.to) + ' (' + fmtReal(realSec) + ' thật). ' + (DV.get().truce ? 'Đình chiến: máy không đánh anh.' : 'Không đình chiến.') + '</p>' +
       '<div class="kv"><b>' + cnt('battle') + '</b> trận · <b>' + (cnt('scout') + cnt('scouted')) + '</b> do thám · <b>' + rs.filter(r => r.type === 'cult').length + '</b> lần luyện công · <b>' + rs.length + '</b> tin</div>' +
       (lines ? '<ul class="feed">' + lines + '</ul>' : '<p class="muted">Không có chuyện gì đáng kể.</p>') +
-      '<p class="muted">Trong 5 phút thật đầu tiên, máy chưa gửi đoàn đánh mới để anh kịp bố trí.</p><div class="row"><button class="pri" data-act="closeModal">Vào game</button><button data-act="go" data-v="reports">Xem báo cáo</button></div>', { wide: true });
+      '<p class="muted">Trong 5 phút thật đầu tiên, máy chưa gửi đoàn đánh mới để anh kịp bố trí.</p>' + UI.absRealHtml() + '<div class="row"><button class="pri" data-act="closeModal">Vào game</button><button data-act="go" data-v="reports">Xem báo cáo</button></div>', { wide: true, key: 'away' });
+  };
+  // dòng nhắc tốc độ vắng mặt, kèm nút chuyển sang chạy theo thời gian thực
+  UI.absRealHtml = function () {
+    const s = DV.get(); if (!s) return '';
+    if (s.absence === -1) return '<p class="small">Lúc vắng mặt thế giới chạy <b>theo thời gian thực</b> (x' + s.speed + ', như lúc đang chơi).</p>';
+    return '<p class="small">Lúc vắng mặt thế giới chạy <b>' + (s.absence === 0 ? 'dừng hẳn' : 'x' + s.absence) + '</b>, chậm hơn lúc chơi (x' + s.speed + ').</p><div class="row"><button data-act="absReal">Từ nay chạy theo thời gian thực khi tắt game</button></div>';
   };
 
   // ---------- áp bản vá cấu hình (bảng Thử nghiệm) ----------
@@ -3466,9 +3473,15 @@ if(typeof module!=="undefined")module.exports=ART;
   let last = 0, lastRender = 0, lastLive = 0, evSince = 0;
   UI.loop = function () {
     const now = performance.now(); const s = DV.get();
-    if (!s || ST.catching) { last = now; return; }
+    if (!s || ST.catching) { last = now; ST.wall = Date.now(); return; }
     s.realNow = Date.now();
-    let dt = (now - last) / 1000; last = now; if (dt > 3600) dt = 3600;
+    // tab bị trình duyệt cho ngủ hay máy tắt màn hình rồi mới tỉnh: tính bù như lúc tắt game (theo tốc độ vắng mặt)
+    const wall = Date.now(), gap = ST.wall ? (wall - ST.wall) / 1000 : 0; ST.wall = wall;
+    let dt = (now - last) / 1000; last = now; if (dt > 60) dt = 60;
+    if (gap > CONFIG.wakeGapSeconds && !ST.paused && !s.won) {
+      if (UI.tabs && !UI.tabs.mayRun()) return;
+      return UI.catchUp(gap, 'Chào anh trở lại');
+    }
     if (!ST.paused && !s.won) {
       DV.advance(s.t + dt * s.speed * ST.devMul);
       if (s.dirty) { evSince++; s.dirty = false; }
@@ -3583,7 +3596,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.0';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.1';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['rank', 'Xếp hạng'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -3648,7 +3661,7 @@ if(typeof module!=="undefined")module.exports=ART;
     countAct(el.dataset.act);
   });
   // đếm thao tác của anh (để biết máy này có tiến độ chưa đưa lên tài khoản); bỏ qua thao tác chỉ để xem
-  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto']);
+  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal']);
   function countAct(a) { const s = DV.get(); if (s && !ST.onStart && !LOOK.has(a)) s.actN = (s.actN || 0) + 1; }
   document.addEventListener('change', e => {
     if (e.target.id === 'vsel') { ST.vid = +e.target.value; const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.render(); return; }
@@ -4418,8 +4431,8 @@ if(typeof module!=="undefined")module.exports=ART;
   UI.VIEWS.settings = function () {
     const s = DV.get();
     const slots = [1, 2, 3].map(n => { const m = UI.meta(n); const cm = UI.cloud && UI.cloud.on && UI.cloud.metas[n]; return '<div class="brow"><div class="grow"><b>Ô ' + n + (n === ST.slot ? ' (đang chơi)' : '') + '</b><br><span class="muted small">' + (m ? 'Máy này: ' + esc(m.name) + (String(m.name).includes(CONFIG.tribes[m.tribe].name) ? '' : ' · ' + CONFIG.tribes[m.tribe].name) + ' · dân ' + N(m.pop) + ' · ' + DV.fmtClock(m.t) + ' · lưu ' + UI.cloud.when(m.real) : 'Máy này: trống') + '</span>' + UI.cloudSlotLine(n) + '</div>' + (n !== ST.slot ? '<button data-act="saveTo" data-n="' + n + '">Lưu vào đây</button>' + (m || cm ? '<button data-act="loadSlot" data-n="' + n + '">Mở</button>' : '') : '<button data-act="saveTo" data-n="' + n + '">Lưu ngay</button>') + (m || cm || n === ST.slot ? '<button class="del" data-act="delSlot" data-n="' + n + '">' + (n === ST.slot ? 'Xóa ván này' : 'Xóa') + '</button>' : '') + '</div>'; }).join('');
-    return '<section class="pad"><h2>Cài đặt</h2><h3>Khi tắt game</h3><div class="row wrap"><label>Tốc độ vắng mặt <select data-chg="absence">' + CONFIG.absenceSpeeds.map(a => '<option value="' + a + '"' + (s.absence === a ? ' selected' : '') + '>' + (a === 0 ? 'Dừng hẳn' : a === -1 ? 'Bằng tốc độ khi chơi (x' + s.speed + ')' : 'x' + a) + '</option>').join('') + '</select></label>' +
-      '<label class="chk"><input type="checkbox" data-chg="truce"' + (s.truce ? ' checked' : '') + '> Đình chiến lúc vắng mặt</label></div><p class="muted small">Tắt 8 tiếng ở x' + (s.absence === -1 ? s.speed : s.absence) + ' thì thế giới chạy ' + (8 * (s.absence === -1 ? s.speed : s.absence)) + ' giờ game. Đình chiến: máy không đánh, cướp, do thám anh, nhưng vẫn phát triển.</p>' +
+    return '<section class="pad"><h2>Cài đặt</h2><h3>Khi tắt game</h3><div class="row wrap"><label>Tốc độ vắng mặt <select data-chg="absence">' + CONFIG.absenceSpeeds.map(a => '<option value="' + a + '"' + (s.absence === a ? ' selected' : '') + '>' + (a === 0 ? 'Dừng hẳn' : a === -1 ? 'Theo thời gian thực (x' + s.speed + ', như lúc chơi)' : 'x' + a) + '</option>').join('') + '</select></label>' +
+      '<label class="chk"><input type="checkbox" data-chg="truce"' + (s.truce ? ' checked' : '') + '> Đình chiến lúc vắng mặt</label></div><p class="muted small">Tắt 8 tiếng ở x' + (s.absence === -1 ? s.speed : s.absence) + ' thì thế giới chạy ' + (8 * (s.absence === -1 ? s.speed : s.absence)) + ' giờ game. Đình chiến: máy không đánh, cướp, do thám anh, nhưng vẫn phát triển. Chọn <b>Theo thời gian thực</b> thì đóng trình duyệt bao lâu, mở lại game tính bù đúng bấy nhiêu như lúc đang chơi.</p>' +
       '<h3>Nhịp chơi của máy</h3><div class="row wrap">' + Object.entries(CONFIG.aiPaces).map(([k, p]) => '<button class="' + (s.aiPace === k ? 'on' : '') + '" data-act="pace" data-k="' + k + '">' + p.name + '</button>').join('') + '</div><p class="muted small">Máy quyết định mỗi ' + ((CONFIG.aiPaces[s.aiPace] || {}).interval || s.aiInterval) / 3600 + ' giờ game. Chậm thì máy xây, luyện và đi đánh thưa hơn.</p>' +
       '<h3>Ván đang chơi</h3><p class="muted small">Bản đồ ' + CONFIG.maps[s.map].name + ' (' + (2 * s.R + 1) + '×' + (2 * s.R + 1) + ') · ' + Object.values(s.players).filter(p => !p.human && !p.natar).length + ' máy · tốc độ x' + s.speed + (s.marchSpeed ? ', quân đi x' + s.marchSpeed : '') + ' · ' + CONFIG.difficulty[s.difficulty].name + (s.quick ? ' · vượt qua tân thủ' : '') + ' · ' + (s.mode === 'xung_de' ? 'Xưng Đế' : 'Tự do') + (s.scenario && CONFIG.scenarios[s.scenario] ? ' · kịch bản ' + CONFIG.scenarios[s.scenario].name : '') + ' · mã bản đồ ' + s.seed + '</p>' +
       '<h3>Hình ảnh</h3><label class="chk"><input type="checkbox" data-chg="scenesToggle"' + (UI.scenesOn() ? ' checked' : '') + '> Hiện cảnh minh hoạ lớn khi mở công trình và ruộng</label><p class="muted small">Tắt nếu máy yếu. Bấm vào cảnh để xem toàn màn hình.</p>' +
@@ -4430,6 +4443,12 @@ if(typeof module!=="undefined")module.exports=ART;
       '<div class="row wrap"><button data-act="newGameUI">Ván mới</button></div></section>';
   };
   UI.ACT.pace = el => { DV.setAiPace(el.dataset.k); UI.save(); UI.render(); };
+  UI.ACT.absReal = () => {
+    const s = DV.get(); if (!s) return; s.absence = -1; UI.save(null, false, true);
+    UI.toast('Từ nay tắt game thì thế giới vẫn chạy x' + s.speed + ' như lúc chơi');
+    const m = UI.$('#modal'); if (!m.hidden && ST.modal === 'away') { const b = m.querySelector('[data-act=absReal]'); if (b) b.closest('.row').outerHTML = '<p class="small ok">Đã chuyển: tắt game thì thế giới chạy theo thời gian thực.</p>'; }
+    else UI.render();
+  };
   UI.ACT.absence = el => { DV.get().absence = +el.value; UI.save(); UI.render(); };
   UI.ACT.truce = el => { DV.get().truce = el.checked; UI.save(); UI.render(); };
   UI.ACT.saveTo = el => { const n = +el.dataset.n; if (n !== ST.slot && (UI.meta(n) || UI.cloud.metas[n])) return UI.confirm('Ô ' + n + ' đang có ván khác. Ghi đè ván đó bằng ván này, cả trong máy này lẫn trên tài khoản?', () => saveTo(n)); saveTo(n); };
@@ -4511,7 +4530,7 @@ if(typeof module!=="undefined")module.exports=ART;
       '<label>Cỡ bản đồ ' + sel('nmap', Object.entries(CONFIG.maps).map(([k, m]) => [k, m.name + ' ' + (2 * m.R + 1) + '×' + (2 * m.R + 1) + ', ' + m.ai + ' máy']), 'lon') + '</label>' +
       '<label>Tốc độ game ' + sel('nspeed', CONFIG.speeds.map(x => [x, 'x' + x + (x === 100 ? ' (1 ngày game = 14,4 phút)' : '')]), 100) + '</label>' +
       '<label>Tốc độ hành quân ' + sel('nmarch', CONFIG.marchSpeeds.map(x => [x, x ? 'x' + x + ' (đi chậm hơn game)' : 'Bằng tốc độ game']), 0) + '</label>' +
-      '<label>Tốc độ khi tắt game ' + sel('nabs', CONFIG.absenceSpeeds.map(a => [a, a === 0 ? 'Dừng hẳn' : a === -1 ? 'Bằng tốc độ khi chơi' : 'x' + a + (a === 10 ? ' (mặc định)' : '')]), 10) + '</label>' +
+      '<label>Tốc độ khi tắt game ' + sel('nabs', CONFIG.absenceSpeeds.map(a => [a, a === 0 ? 'Dừng hẳn' : a === -1 ? 'Theo thời gian thực (như lúc chơi)' : 'x' + a + (a === 10 ? ' (mặc định)' : '')]), 10) + '</label>' +
       '<label>Lúc vắng mặt ' + sel('ntruce', [[1, 'Đình chiến'], [0, 'Không đình chiến']], 1) + '</label>' +
       '<label>Chế độ ' + sel('nmode', [['xung_de', 'Xưng Đế: xây Đế Đài cấp 20 để thắng'], ['tu_do', 'Tự do: chơi đến khi chán']], 'xung_de') + '</label>' +
       '<label>Khởi đầu ' + sel('nquick', [[1, 'Vượt qua tân thủ: làng xây sẵn, luyện lính được ngay'], [0, 'Bình thường: xây từ đầu']], 1) + '</label>' +
@@ -5287,6 +5306,143 @@ if(typeof module!=="undefined")module.exports=ART;
   };
   if (UI.ACT) Object.assign(UI.ACT, UI.sceneActs);
   document.addEventListener('click', e => { if (e.target && (e.target.id === 'sceneBox' || e.target.classList.contains('sz-cap'))) UI.sceneActs.sceneClose(); });
+})();
+
+</script>
+<script>/* ui_tabs.js */
+// Một trình duyệt, một tab chạy ván. Hai tab cùng chạy thì mỗi tab một thế giới riêng và ghi đè bản lưu của nhau.
+// Tab đang chơi ghi "nhịp" vào localStorage mỗi 2 giây. Tab mới thấy nhịp còn mới thì cảnh báo; anh đóng tab cũ
+// (tab cũ lưu rồi nhả khóa) hoặc chọn chơi ở tab mới (tab cũ lưu, nhả khóa rồi dừng hẳn).
+// Tab bị trình duyệt cho ngủ (điện thoại) mà tỉnh dậy thấy tab khác đã nhận ván thì tự dừng, không lưu đè.
+(function () {
+  const UI = window.UI, ST = UI.state, DV = window.DV;
+  const KEY = 'devuong_tab', TAKE = 'devuong_tab_take', ID = Math.random().toString(36).slice(2, 10);
+  const T = UI.tabs = { id: ID, owner: false, frozen: false, STALE: window.DV_TAB_STALE || 75000, BEAT: 2000, WAIT: 4000, pending: null, waiting: false };
+  let ch = null; try { ch = new BroadcastChannel('devuong_tab'); } catch (e) { }
+  const esc = UI.esc || (x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'));
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+  const write = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } };
+  const send = m => { try { ch && ch.postMessage(m); } catch (e) { } try { localStorage.setItem(TAKE, JSON.stringify(Object.assign({ n: Math.random() }, m))); } catch (e) { } };
+  // tab khác đang giữ ván (nhịp còn mới)
+  function other() { const x = read(); return x && x.id !== ID && !x.off && Date.now() - (x.t || 0) < T.STALE ? x : null; }
+  T.other = other;
+
+  function claim() { T.owner = true; T.frozen = false; beat(); }
+  function release() { const x = read(); if (x && x.id === ID) write({ id: ID, t: Date.now(), off: true }); T.owner = false; }
+  function beat() {
+    if (T.frozen) return;
+    if (!DV.get()) { if (T.owner) release(); return; }
+    if (!T.owner) return;
+    if (other()) return freeze(false);          // tab khác đã nhận ván lúc tab này ngủ
+    write({ id: ID, t: Date.now(), slot: ST.slot, hid: document.hidden ? 1 : 0 });
+  }
+  T.beat = beat;
+  // tab này còn được chạy tiếp không (gọi trước khi tính bù hay lưu)
+  T.mayRun = function () {
+    if (T.frozen) return false;
+    if (!T.owner) return true;
+    if (other()) { freeze(false); return false; }
+    return true;
+  };
+
+  // dừng hẳn tab này: không chạy, không lưu nữa
+  function freeze(saved) {
+    if (T.frozen) return;
+    T.frozen = true; T.owner = false;
+    DV.set(null); ST.onStart = true; ST.panel = null; ST.catching = false;
+    if (UI._topObs) { UI._topObs.disconnect(); UI._topObs = null; }
+    for (const id of ['bellFab', 'bellBox', 'sceneBox', 'modal']) { const e = document.getElementById(id); if (e) e.hidden = true; }
+    ST.modal = null;
+    const app = document.getElementById('app');
+    if (app) app.innerHTML = '<section class="start"><div class="pad"><h2>Ván đã chuyển sang tab khác</h2>' +
+      '<p>Đế Vương vừa được mở ở một tab khác của trình duyệt này' + (saved ? ', nên tab này đã lưu ván rồi dừng lại' : ', nên tab này dừng lại và không lưu đè lên ván ở tab kia') + '.</p>' +
+      '<p class="muted">Anh đóng tab này được rồi. Muốn chơi ở đây thì bấm nút dưới, tab kia sẽ lưu rồi dừng.</p>' +
+      '<div class="row wrap"><button class="pri" data-act="tabBack">Chơi ở tab này</button></div></div></section>';
+    document.title = 'Đã dừng · ' + document.title.replace(/^Đã dừng · /, '');
+  }
+  T.freeze = freeze;
+
+  // tab khác xin nhận ván: lưu, nhả khóa, báo lại, dừng
+  function onTake(m) {
+    if (!m || m.k !== 'take' || m.id === ID || !T.owner || T.frozen) return;
+    let saved = false, real = 0; const slot = ST.slot;
+    if (DV.get() && !ST.catching) { try { saved = UI.save(null, false, true) !== false; real = saved ? DV.get().realSaved || 0 : 0; } catch (e) { } }
+    write({ id: ID, t: Date.now(), off: true });
+    send({ k: 'released', id: ID, slot, real });
+    freeze(saved);
+  }
+  function onReleased(m) {
+    if (!T.waiting && !T.askOpen) return;
+    const t0 = Date.now();
+    const seen = () => !other() && (!m || !m.slot || !m.real || ((UI.meta(m.slot) || {}).real || 0) >= m.real);
+    const tick = () => { if (!T.waiting && !T.askOpen) return; if (seen() || Date.now() - t0 > 3000) return done(); setTimeout(tick, 50); };
+    tick();
+  }
+  if (ch) ch.onmessage = e => { const m = e.data || {}; if (m.k === 'take') onTake(m); else if (m.k === 'released') onReleased(m); };
+  addEventListener('storage', e => {
+    if (e.key === TAKE && e.newValue) { try { const m = JSON.parse(e.newValue); if (m.k === 'take') onTake(m); else if (m.k === 'released') onReleased(m); } catch (er) { } }
+    else if (e.key === KEY) { if (T.owner) beat(); else if (T.askOpen && !other()) done(); }
+  });
+
+  // cảnh báo khi tab khác đang chơi
+  function ask(pending) {
+    T.pending = pending || null; T.askOpen = true;
+    const x = other(); const ago = x ? Math.max(0, Math.round((Date.now() - x.t) / 1000)) : 0;
+    UI.modal('<h3>Game đang mở ở tab khác</h3><p>Đế Vương đang chạy ở một tab hoặc cửa sổ khác của trình duyệt này' + (x && x.slot ? ' (ô ' + esc(x.slot) + ')' : '') + (ago > 5 ? ', hoạt động ' + ago + ' giây trước' : '') + '. Mở cùng lúc hai tab thì mỗi tab chạy một thế giới riêng và ghi đè bản lưu của nhau.</p>' +
+      '<p><b>Anh hãy đóng tab cũ</b>, tab này sẽ tự chạy tiếp ngay khi tab cũ đóng. Hoặc chơi luôn ở tab này: tab cũ sẽ lưu ván rồi dừng.</p>' +
+      '<p class="muted small" id="tabNote"></p>' +
+      '<div class="row wrap"><button class="pri" data-act="tabTake">Chơi ở tab này</button><button data-act="tabRecheck">Tôi đã đóng tab cũ</button></div>', { key: 'tab' });
+  }
+  function done(why) {
+    T.waiting = false; T.askOpen = false; clearTimeout(T._wt);
+    const p = T.pending; T.pending = null;
+    if (!document.getElementById('modal').hidden && ST.modal === 'tab') UI.closeModalQuiet();
+    if (p) { T.force = true; try { p(); } finally { T.force = false; } }
+    else if (!DV.get() && ST.onStart) UI.startScreen(false);   // vẽ lại danh sách ô lưu với bản tab cũ vừa lưu
+  }
+  T.done = done;
+
+  Object.assign(UI.ACT, {
+    tabTake: () => {
+      T.waiting = true; send({ k: 'take', id: ID });
+      const n = document.getElementById('tabNote'); if (n) n.textContent = 'Đang chờ tab cũ lưu ván…';
+      clearTimeout(T._wt); T._wt = setTimeout(done, T.WAIT);     // tab cũ đang ngủ không trả lời: tự nhận, khi tỉnh nó sẽ tự dừng
+    },
+    tabRecheck: () => {
+      if (!other()) return done();
+      const n = document.getElementById('tabNote'); if (n) n.textContent = 'Tab cũ vẫn đang chạy. Anh đóng hẳn tab đó (hoặc cửa sổ đó) rồi thử lại.';
+    },
+    tabBack: () => { try { location.reload(); } catch (e) { } },
+  });
+
+  // chặn mở ván khi tab khác đang chơi; nhận khóa khi mở được
+  function guard(name) {
+    const f = UI[name]; if (!f) return;
+    UI[name] = function (...a) {
+      if (T.frozen) return false;
+      if (!T.owner && !T.force && other()) { if (!DV.get()) ST.onStart = true; ask(() => UI[name](...a)); return true; }
+      const r = f.apply(this, a);
+      if (DV.get()) claim();
+      return r;
+    };
+  }
+  guard('load'); guard('newGame');
+  // không lưu khi tab khác đã nhận ván
+  const save0 = UI.save;
+  UI.save = function (...a) { if (T.frozen || (T.owner && other())) { if (T.owner) freeze(false); return false; } return save0.apply(this, a); };
+
+  setInterval(beat, T.BEAT);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (T.owner) T.mayRun() && beat(); else if (!DV.get() && !T.askOpen && other() && ST.onStart) ask(null); } else beat(); });
+  addEventListener('pagehide', () => { if (T.owner && !T.frozen) release(); });
+  addEventListener('pageshow', e => { if (e.persisted && DV.get()) { if (other()) freeze(false); else claim(); } });
+  // vừa mở trang mà tab khác đang chơi: báo ngay
+  setTimeout(() => { if (!DV.get() && !T.frozen && other()) ask(null); }, 400);
+
+  // các nút mở ván: hỏi trước khi chạy (để khỏi tải ván rồi mới báo)
+  for (const k of ['loadSlot2', 'newGo', 'newQuick', 'impGo', 'cloudLocal', 'cloudTake', 'newInto']) {
+    const f = UI.ACT[k]; if (!f) continue;
+    UI.ACT[k] = (el, e) => { if (!T.frozen && !T.owner && !T.force && other()) return ask(() => f(el, e)); return f(el, e); };
+  }
 })();
 
 </script>

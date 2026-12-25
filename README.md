@@ -9,10 +9,18 @@ Game chiến thuật xây làng kiểu Travian, chơi một mình với máy, l�
 - Tướng luyện công pháp, bí kíp, cảnh lớn cho từng công trình và ruộng.
 - Chạy hoàn toàn trong trình duyệt, không cần mạng sau khi mở. Tắt game thì thế giới vẫn chạy, mở lại sẽ tính bù.
 
+## Mở một tab thôi
+
+Game chỉ chạy ở một tab. Mở thêm tab thứ hai thì game báo và hỏi: đóng tab cũ, hoặc chơi ở tab mới (tab cũ lưu ván rồi dừng).
+
+## Tắt game, thế giới vẫn chạy
+
+Mở lại game (hoặc quay lại tab sau khi điện thoại cho tab ngủ) thì thế giới được tính bù theo **tốc độ vắng mặt**. Chọn **Theo thời gian thực** trong Cài đặt thì vắng bao lâu, thế giới chạy đúng bấy nhiêu như lúc đang chơi.
+
 ## Lưu ván
 
 Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy khác: **Cài đặt → Lưu ra tệp**, rồi ở máy kia **Mở tệp bản lưu**.
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.0. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.1. Toàn bộ game nằm trong một tệp `index.html`.
