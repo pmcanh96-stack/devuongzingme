@@ -61,7 +61,7 @@ main{max-width:1320px;margin:0 auto}
 .scene{width:100%;height:auto;background:radial-gradient(#3C5222,#1E2A12);border-radius:14px;border:1px solid var(--line)}
 .scene .slot{cursor:pointer}.scene .slot:hover>g,.scene .slot:focus>g{filter:brightness(1.15) drop-shadow(0 0 6px #FFE08A)}.scene .slot:focus{outline:none}
 .lvl{fill:#1A140E;stroke:var(--gold);stroke-width:2.5}.lvl.up{stroke:var(--grn);stroke-dasharray:6 3}	.lvt{fill:var(--ink);font:700 20px "Be Vietnam Pro";text-anchor:middle}
-.plot{fill:#8A7448;stroke:#5A4A2A;stroke-width:2;stroke-dasharray:6 4}.plot.store{fill:#7D7466;stroke:#4A4438}.scene .hit{fill:transparent;stroke:none}.cbox{position:relative;min-width:0}.cwrap{overflow:auto;border-radius:14px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.cwrap .scene{display:block}.cwrap.zoom .scene{width:170%;max-width:none}@media(min-width:900px){.cwrap.zoom .scene{width:135%}}.czoom{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(20,12,6,.78);color:#F7EBD0;border:1px solid #C79A45;font-weight:700;font-size:14px;z-index:2}.czoom:hover{background:rgba(60,40,15,.92)}.cwrap.zoom .land{display:none}.gridl{stroke:#7E6A43;stroke-width:1.2;stroke-dasharray:3 5;opacity:.7}.chipT{fill:#F7EBD0;font:700 15px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scene .land{cursor:pointer}.scene .land:hover rect,.scene .land:focus rect{fill:rgba(60,40,15,.85)}.scene .land:focus{outline:none}.plot.up{stroke:var(--grn)}.plus{fill:#EFE6D2;font:700 22px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scap{fill:var(--ink);font:700 20px "Playfair Display";text-anchor:middle}
+.plot{fill:#8A7448;stroke:#5A4A2A;stroke-width:2;stroke-dasharray:6 4}.plot.store{fill:#7D7466;stroke:#4A4438}.scene .hit{fill:transparent;stroke:none}.xy{color:#F2C46B;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;border-radius:4px;white-space:nowrap}.xy:hover,.xy:focus{color:#FFE08A;text-decoration-style:solid;outline:none;background:rgba(242,196,107,.12)}.cbox{position:relative;min-width:0}.cwrap{overflow:auto;border-radius:14px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.cwrap .scene{display:block}.cwrap.zoom .scene{width:170%;max-width:none}@media(min-width:900px){.cwrap.zoom .scene{width:135%}}.czoom{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(20,12,6,.78);color:#F7EBD0;border:1px solid #C79A45;font-weight:700;font-size:14px;z-index:2}.czoom:hover{background:rgba(60,40,15,.92)}.cwrap.zoom .land{display:none}.gridl{stroke:#7E6A43;stroke-width:1.2;stroke-dasharray:3 5;opacity:.7}.chipT{fill:#F7EBD0;font:700 15px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scene .land{cursor:pointer}.scene .land:hover rect,.scene .land:focus rect{fill:rgba(60,40,15,.85)}.scene .land:focus{outline:none}.plot.up{stroke:var(--grn)}.plus{fill:#EFE6D2;font:700 22px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scap{fill:var(--ink);font:700 20px "Playfair Display";text-anchor:middle}
 .side{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;align-self:start}
 .list{list-style:none;padding:0;margin:4px 0;display:flex;flex-direction:column;gap:4px}.list li{background:#1A140E;border-radius:6px;padding:5px 8px;font-size:14px}.list li.hostile{border-left:3px solid var(--red)}
 .units li{display:flex;align-items:center;gap:6px}.ut{width:30px;height:30px;flex:none}.us{width:46px;height:46px;flex:none;border-radius:8px}.up{width:64px;height:64px;flex:none;border-radius:10px}.hp{width:120px;height:120px;border-radius:14px;flex:none}
@@ -3390,7 +3390,9 @@ if(typeof module!=="undefined")module.exports=ART;
   UI.toast = function (msg, kind) {
     const box = $('#toasts'); const d = document.createElement('div'); d.className = 'toast ' + (kind || ''); d.textContent = msg; box.appendChild(d);
     setTimeout(() => d.classList.add('out'), 3200); setTimeout(() => d.remove(), 3800);
-    while (box.children.length > 5) box.firstChild.remove();
+    // điện thoại: tối đa 2 tin nổi một lúc để không che màn hình; máy tính 3
+    const max = (window.innerWidth || 1000) < 640 ? 2 : 3;
+    while (box.children.length > max) box.firstChild.remove();
   };
   UI.res = function (r) { if (r && r.ok === false) UI.toast(r.why || 'Không làm được', 'bad'); return r; };
 
@@ -3557,7 +3559,9 @@ if(typeof module!=="undefined")module.exports=ART;
     for (const m of UI.incomingHuman()) if (!m.fed) {
       m.fed = true;
       const who = s.players[m.owner] ? s.players[m.owner].name : 'Quân địch'; const tv = s.villages[m.tv];
-      DV.feed(who + ' ' + (DV.KIND_NAME[m.kind] || m.kind).toLowerCase() + ' ' + (tv ? tv.name : '') + ', tới lúc ' + DV.fmtClock(m.tEnd), { k: 'danger', mv: m.id, vid: m.tv });
+      // kèm nơi xuất phát (tọa độ bấm được để xem trên bản đồ)
+      const sv = s.villages[m.from], from = m.sx !== undefined ? ' từ ' + (sv ? sv.name + ' ' : '') + '(' + m.sx + '|' + m.sy + ')' : '';
+      DV.feed(who + ' ' + (DV.KIND_NAME[m.kind] || m.kind).toLowerCase() + ' ' + (tv ? tv.name : '') + from + ', tới lúc ' + DV.fmtClock(m.tEnd), { k: 'danger', mv: m.id, vid: m.tv });
     }
     const unseen = (s.feed || []).filter(f => f.n > (s.feedSeen || 0) && DV.WAR_FEED[f.k || 'info']);
     const fab = $('#bellFab');
@@ -3632,7 +3636,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.4';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.5';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -3700,7 +3704,7 @@ if(typeof module!=="undefined")module.exports=ART;
     countAct(el.dataset.act);
   });
   // đếm thao tác của anh (để biết máy này có tiến độ chưa đưa lên tài khoản); bỏ qua thao tác chỉ để xem
-  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind']);
+  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY']);
   function countAct(a) { const s = DV.get(); if (s && !ST.onStart && !LOOK.has(a)) s.actN = (s.actN || 0) + 1; }
   document.addEventListener('change', e => {
     if (e.target.id === 'vsel') { ST.vid = +e.target.value; const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.render(); return; }
@@ -4277,7 +4281,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const v = UI.cur();
     return '<section class="mapv"><div class="mapbar"><label>X <input id="gx" inputmode="numeric" value="' + ST.mapX + '"></label><label>Y <input id="gy" inputmode="numeric" value="' + ST.mapY + '"></label><button data-act="mapGo">Tới</button><button data-act="mapHome">Về ' + esc(v.name) + '</button>' +
       '<button data-act="zoom" data-d="1" aria-label="Phóng to">+</button><button data-act="zoom" data-d="-1" aria-label="Thu nhỏ">−</button><span class="muted small">Kéo để đi, mũi tên bàn phím, bấm vào ô để xem. Hướng Bắc chỉ lên góc phải.</span></div>' +
-      '<div class="mapwrap"><canvas id="map" aria-label="Bản đồ thế giới"></canvas><canvas id="mini" width="220" height="220" aria-label="Bản đồ nhỏ"></canvas><div class="maphud" id="maphud"></div></div></section>';
+      '<div class="mapwrap"><canvas id="map" aria-label="Bản đồ thế giới"></canvas><canvas id="mini" width="220" height="220" aria-label="Bản đồ nhỏ"></canvas><div class="maphud" id="maphud" data-noxy></div></div></section>';
   };
   UI.ACT.mapGo = () => { ST.mapX = DV.clamp(Math.round(+UI.$('#gx').value || 0), -DV.get().R, DV.get().R); ST.mapY = DV.clamp(Math.round(+UI.$('#gy').value || 0), -DV.get().R, DV.get().R); UI.drawMap(); };
   UI.ACT.mapHome = () => { const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.drawMap(); };
@@ -5665,6 +5669,76 @@ if(typeof module!=="undefined")module.exports=ART;
     const f = UI.ACT[k]; if (!f) continue;
     UI.ACT[k] = (el, e) => { if (!T.frozen && !T.owner && !T.force && other()) return ask(() => f(el, e)); return f(el, e); };
   }
+})();
+
+</script>
+<script>/* ui_xy.js */
+// Tọa độ bấm được: mọi chỗ hiện "(x|y)" (chuông, báo cáo, tin nổi, bảng thành, danh sách quân…) thành liên kết.
+// Bấm vào: đóng chuông, đóng bảng, sang trang Bản đồ, căn giữa và tô vàng đúng ô đó.
+(function () {
+  const UI = window.UI, ST = UI.state, DV = window.DV;
+  const RX = /\((-?\d{1,4})\|(-?\d{1,4})\)/g;
+  // không đụng vào: ô nhập, lựa chọn, mã, hình vẽ, và liên kết đã có
+  const SKIP = /^(A|INPUT|TEXTAREA|SELECT|OPTION|SCRIPT|STYLE|TITLE|CANVAS|svg|SVG|text|tspan)$/;
+  function skip(node) {
+    for (let e = node.parentNode; e && e.nodeType === 1; e = e.parentNode) {
+      if (SKIP.test(e.tagName) || e.classList.contains('xy') || e.namespaceURI === 'http://www.w3.org/2000/svg' || e.hasAttribute('data-noxy')) return true;
+      if (e === document.body) break;
+    }
+    return false;
+  }
+  function linkText(t) {
+    if (!t || !t.parentNode || !t.isConnected) return;     // nút đã bị thay trước khi kịp xử lý
+    const s = t.nodeValue; if (!s || s.indexOf('|') < 0) return;
+    RX.lastIndex = 0; if (!RX.test(s)) return;
+    if (skip(t)) return;
+    const frag = document.createDocumentFragment(); let last = 0; RX.lastIndex = 0; let m;
+    while ((m = RX.exec(s))) {
+      const x = +m[1], y = +m[2];
+      if (DV.get() && DV.inMap && !DV.inMap(x, y)) continue;
+      if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+      const a = document.createElement('span');
+      a.className = 'xy'; a.setAttribute('role', 'link'); a.tabIndex = 0;
+      a.dataset.act = 'goXY'; a.dataset.x = x; a.dataset.y = y;
+      a.title = 'Xem ô ' + x + '|' + y + ' trên bản đồ';
+      a.textContent = m[0];
+      frag.appendChild(a); last = m.index + m[0].length;
+    }
+    if (!last) return;
+    if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+    t.parentNode.replaceChild(frag, t);
+  }
+  UI.linkXY = function (root) {
+    if (!root) return;
+    if (root.nodeType === 3) return linkText(root);
+    if (root.nodeType !== 1 || SKIP.test(root.tagName) || root.namespaceURI === 'http://www.w3.org/2000/svg') return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.nodeValue && n.nodeValue.indexOf('|') >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    const list = []; while (w.nextNode()) list.push(w.currentNode);
+    list.forEach(linkText);
+  };
+  // chỗ nào có nội dung mới thì đổi tọa độ thành liên kết
+  const mo = new MutationObserver(recs => {
+    for (const r of recs) try {
+      if (r.type === 'characterData') { linkText(r.target); continue; }
+      r.addedNodes.forEach(n => { if (n.isConnected && !(n.nodeType === 1 && n.classList && n.classList.contains('xy'))) UI.linkXY(n); });
+    } catch (e) { }
+  });
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+  UI.linkXY(document.body);
+
+  UI.ACT.goXY = el => {
+    const x = +el.dataset.x, y = +el.dataset.y; if (!DV.get() || !isFinite(x) || !isFinite(y)) return;
+    if (ST.bell && UI.closeBell) UI.closeBell();
+    const m = document.getElementById('modal'); if (m && !m.hidden) UI.closeModalQuiet();
+    const sb = document.getElementById('sceneBox'); if (sb && !sb.hidden && UI.ACT.sceneClose) UI.ACT.sceneClose();
+    ST.panel = null; ST.view = 'map'; ST.mapX = x; ST.mapY = y; ST.sel = [x, y];
+    try { history.replaceState(null, '', '#map'); } catch (e) { }
+    UI.render();
+    const mv = document.querySelector('.mapv'); if (mv && mv.getBoundingClientRect().top < 0) mv.scrollIntoView({ block: 'start' });
+  };
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('xy')) { e.preventDefault(); e.stopPropagation(); UI.ACT.goXY(document.activeElement); }
+  }, true);
 })();
 
 </script>

@@ -19,6 +19,10 @@ Lưới 5×5 ô trong tường thành. Trên điện thoại khu thành mặc đ
 
 Chuông chỉ báo quân địch đang đến, trận đánh, do thám, chiếm hay mất thành, quân chết đói. Tin xây xong, nghiên cứu, tướng xem ở trang của nó.
 
+## Tọa độ bấm được
+
+Mọi tọa độ dạng (x|y) trong chuông, báo cáo, tin nổi, bảng thành, danh sách quân đều bấm được: game sang trang Bản đồ, căn giữa và tô vàng ô đó. Tin quân địch đến ghi cả thành và tọa độ nơi xuất phát.
+
 ## Do thám
 
 Chỉ quân do thám hai bên đấu nhau. Lính khác, tướng và tường thành không ảnh hưởng.
@@ -37,4 +41,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.4. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.5. Toàn bộ game nằm trong một tệp `index.html`.
