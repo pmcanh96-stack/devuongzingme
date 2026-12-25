@@ -23,11 +23,11 @@ input,select{font-size:16px}input{width:90px}textarea{width:100%;font-size:13px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .bell{position:relative;min-height:34px;padding:4px 9px;display:inline-flex;align-items:center}.bell svg{width:20px;height:20px;display:block}.bell.ring svg{animation:ring 1.4s ease-in-out 2}@keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}}
 .bell em{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#C8321F;color:#fff;font:700 11px/19px system-ui,sans-serif;font-style:normal;text-align:center;border:2px solid #211910}.bell em[hidden]{display:none}.bell.hot em{background:#E0441E;animation:pulse 1.2s infinite}
-#bellBox{position:fixed;z-index:55;top:calc(var(--toph,96px) - 6px);right:12px;width:min(420px,calc(100vw - 24px));max-height:min(70vh,560px);display:flex;flex-direction:column;background:var(--pan,#2A2118);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.55)}#bellBox[hidden]{display:none}
+#bellBox{position:fixed;z-index:55;top:calc(var(--toph,96px) - 6px);right:12px;width:min(420px,calc(100vw - 24px));max-height:min(70vh,560px);display:flex;flex-direction:column;overflow:hidden;background:var(--pan,#2A2118);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.55)}#bellBox[hidden]{display:none}
 .bhead{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}.bhead b{font-size:16px;margin-right:auto}.bhead label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}.bhead input{min-height:0;width:16px;height:16px;padding:0}
-.bfeed{list-style:none;margin:0;padding:4px 0;overflow:auto}.bfeed li{border-bottom:1px solid rgba(255,255,255,.05)}.bfeed button{display:grid;grid-template-columns:12px 1fr;gap:2px 10px;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:9px 12px;min-height:0;color:var(--ink)}.bfeed button:hover{background:rgba(255,255,255,.04)}.bfeed i{width:10px;height:10px;border-radius:50%;margin-top:5px;background:#8C99A6;grid-row:span 2}.bfeed small{color:var(--mut);font-size:12px}.bfeed li.new button{background:rgba(201,143,58,.09)}.bfeed li.new span{font-weight:600}
+.bfeed{list-style:none;margin:0;padding:4px 0;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}.bhead,.bfoot{flex:0 0 auto}.bfeed li{border-bottom:1px solid rgba(255,255,255,.05)}.bfeed button{display:grid;grid-template-columns:12px 1fr;gap:2px 10px;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:9px 12px;min-height:0;color:var(--ink)}.bfeed button:hover{background:rgba(255,255,255,.04)}.bfeed i{width:10px;height:10px;border-radius:50%;margin-top:5px;background:#8C99A6;grid-row:span 2}.bfeed small{color:var(--mut);font-size:12px}.bfeed li.new button{background:rgba(201,143,58,.09)}.bfeed li.new span{font-weight:600}
 .bfeed .k-danger i{background:#FF5A3C}.bfeed .k-battle i{background:#E39A3B}.bfeed .k-build i{background:#5DBB63}.bfeed .k-hero i{background:#E2C25A}.bempty{padding:18px 12px;color:var(--mut)}.bfoot{display:flex;gap:8px;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--line)}
-@media(max-width:640px){#bellBox{left:8px;right:8px;width:auto;top:8px;max-height:calc(100vh - 16px)}.bell{min-height:34px;padding:4px 8px}}
+@media(max-width:640px){#bellBox{left:8px;right:8px;width:auto;top:8px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}.bell{min-height:34px;padding:4px 8px}}
 #bellFab{position:fixed;z-index:30;right:10px;top:54px;width:46px;height:46px;border-radius:50%;justify-content:center;background:#3A2C1D;border:1px solid var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.5);padding:0}#bellFab[hidden]{display:none}#bellFab svg{width:22px;height:22px}
 .rumor{background:rgba(201,143,58,.08);border-left:3px solid var(--gold);padding:6px 10px;border-radius:6px}
 .scene-big{position:relative;margin:-6px -6px 12px;border-radius:12px;overflow:hidden;height:clamp(150px,27vw,300px);background:#2A2118;cursor:zoom-in;border:1px solid var(--line)}.scene-big svg{display:block;width:100%;height:100%}
@@ -990,14 +990,18 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- thông báo ----------
   // Nhật ký thông báo cho nút chuông: k = loại (danger, battle, build, hero, info), rid = báo cáo, vid = thành, mv = đoàn quân
+  // chuông chỉ báo chiến sự: quân địch đến, trận đánh, do thám, mất/chiếm thành, quân chết đói. Tin xây dựng, nghiên cứu, tướng… không vào chuông.
+  DV.WAR_FEED = { battle: 1, danger: 1 };
   DV.feed = function (msg, o) {
+    if (!DV.WAR_FEED[(o && o.k) || 'info']) return;
     if (!S.feed) S.feed = [];
+    if (S.toasts && !(o && o.noPop)) { S.toasts.push({ t: S.t, msg: String(msg || '') }); if (S.toasts.length > 30) S.toasts.shift(); }   // tin nổi: chỉ chiến sự
     S.feedN = (S.feedN || 0) + 1;
     S.feed.unshift(Object.assign({ n: S.feedN, t: S.t, msg: String(msg || '') }, o || {}));
     if (S.feed.length > 150) S.feed.length = 150;
     S.dirty = true;
   };
-  DV.toast = function (msg, o) { S.dirty = true; if (S.toasts) { S.toasts.push({ t: S.t, msg }); if (S.toasts.length > 30) S.toasts.shift(); } DV.feed(msg, o || { k: 'info' }); };
+  DV.toast = function (msg, o) { S.dirty = true; DV.feed(msg, o || { k: 'info' }); };   // tin không phải chiến sự thì bỏ (xem ở trang của nó)
   const REP_KIND = { battle: 'battle', attack: 'battle', conquer: 'battle', scouted: 'danger', starve: 'danger', win: 'hero', hero: 'hero', cult: 'hero', manual: 'hero', oasis: 'battle', scout: 'battle' };
   DV.report = function (pid, r) {
     if (pid !== 0) return null;
@@ -1576,8 +1580,8 @@ if(typeof module!=="undefined")module.exports=ART;
     let A = 0; for (let i = 0; i < 11; i++) if (m.units[i] && U[i].scout) A += m.units[i] * ptsA * sm(from ? from.sm[i] : 0);
     const dTribe = DV.tribeOf(v);
     let Dp = 0; const add = (tribe, units, smv) => { const UU = DV.unitsOf(tribe); for (let i = 0; i < 11; i++) if (units[i] && UU[i].scout) Dp += units[i] * C().tribes[tribe].scoutPts * sm(smv ? smv[i] : 0); };
+    // chỉ quân do thám hai bên đấu nhau: lính khác, tướng và tường thành không ảnh hưởng
     add(dTribe, v.units, v.sm); for (const r of v.reinf) add(r.tribe, r.units, (s.villages[r.from] || {}).sm);
-    Dp *= 1 + DV.wallBonus(dTribe, DV.bLevel(v, 'tuong_thanh'));
     const ok = A > Dp;
     const lossF = Dp > 0 ? (ok ? Math.pow(Dp / A, 1.5) : 1) : 0;
     const dead = m.units.map(n => (lossF >= 1 ? n : Math.round(n * lossF)));
@@ -2476,7 +2480,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- lưu ----------
   DV.serialize = function () { const s = S(); const o = Object.assign({}, s); o.toasts = []; return JSON.stringify(o, (k, v) => (k[0] === '_' ? undefined : v)); };
-  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; for (const v of Object.values(s.villages || {})) if (v.b) DV.padSlots(v); DV.set(s); return s; };
+  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; for (const v of Object.values(s.villages || {})) if (v.b) DV.padSlots(v); if (s.feed) s.feed = s.feed.filter(f => DV.WAR_FEED[f.k || 'info']); DV.set(s); return s; };
 
   // ---------- kiểm tra bất biến (dùng khi thử nghiệm) ----------
   DV.check = function () {
@@ -3555,7 +3559,7 @@ if(typeof module!=="undefined")module.exports=ART;
       const who = s.players[m.owner] ? s.players[m.owner].name : 'Quân địch'; const tv = s.villages[m.tv];
       DV.feed(who + ' ' + (DV.KIND_NAME[m.kind] || m.kind).toLowerCase() + ' ' + (tv ? tv.name : '') + ', tới lúc ' + DV.fmtClock(m.tEnd), { k: 'danger', mv: m.id, vid: m.tv });
     }
-    const unseen = (s.feed || []).filter(f => f.n > (s.feedSeen || 0));
+    const unseen = (s.feed || []).filter(f => f.n > (s.feedSeen || 0) && DV.WAR_FEED[f.k || 'info']);
     const fab = $('#bellFab');
     if (fab) {
       if (!fab.firstChild) { const b0 = $('#bell'); if (b0) fab.innerHTML = b0.innerHTML.replace('id="bellN"', 'class="fabN"'); }
@@ -3579,18 +3583,27 @@ if(typeof module!=="undefined")module.exports=ART;
   }
   UI.bellDraw = function () {
     const s = DV.get(); const box = $('#bellBox'); if (!s || !box) return;
-    const list = (s.feed || []).slice(0, 80);
+    const list = (s.feed || []).filter(f => DV.WAR_FEED[f.k || 'info']).slice(0, 80);
     const sc = (box.querySelector('.bfeed') || {}).scrollTop || 0;
     box.innerHTML = '<div class="bhead"><b>Thông báo</b><label><input type="checkbox" data-chg="bellToasts"' + (UI.showToasts ? ' checked' : '') + '> Hiện tin nổi</label><button class="mini" data-act="bell" aria-label="Đóng">×</button></div>' +
-      (list.length ? '<ul class="bfeed">' + list.map(f => '<li class="k-' + esc(f.k || 'info') + (f.n > bellPrev ? ' new' : '') + '"><button data-act="bellGo" data-n="' + f.n + '"><i aria-hidden="true"></i><span>' + esc(feedTitle(f)) + '</span><small>' + (FEED_GO[f.k] || 'Tin') + ' · ' + DV.fmtClock(f.t) + '</small></button></li>').join('') + '</ul>' : '<p class="bempty">Chưa có thông báo. Xây xong, trận đánh, quân địch đến, tướng sẵn sàng… đều hiện ở đây.</p>') +
+      (list.length ? '<ul class="bfeed">' + list.map(f => '<li class="k-' + esc(f.k || 'info') + (f.n > bellPrev ? ' new' : '') + '"><button data-act="bellGo" data-n="' + f.n + '"><i aria-hidden="true"></i><span>' + esc(feedTitle(f)) + '</span><small>' + (FEED_GO[f.k] || 'Tin') + ' · ' + DV.fmtClock(f.t) + '</small></button></li>').join('') + '</ul>' : '<p class="bempty">Chưa có tin chiến sự. Quân địch đang đến, trận đánh, do thám, mất hay chiếm thành… sẽ hiện ở đây. Tin xây dựng, nghiên cứu, tướng xem ở trang của nó.</p>') +
       (list.length ? '<div class="bfoot"><button class="mini" data-act="bellReps">Xem tất cả báo cáo</button><button class="mini" data-act="bellClear">Xoá hết</button></div>' : '');
     const f = box.querySelector('.bfeed'); if (f) f.scrollTop = sc;
   };
+  // khung chuông vừa đúng phần màn hình đang thấy (điện thoại có thanh địa chỉ co giãn): danh sách cuộn được tới cuối
+  UI.bellFit = function () {
+    const box = $('#bellBox'); if (!box || box.hidden) return;
+    if ((window.innerWidth || 1000) > 640) { box.style.maxHeight = ''; return; }
+    const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    const top = box.getBoundingClientRect().top;
+    box.style.maxHeight = Math.max(200, Math.floor(vh - Math.max(0, top) - 10)) + 'px';
+  };
+  try { (window.visualViewport || window).addEventListener('resize', () => UI.bellFit()); } catch (e) { }
   function closeBell() { ST.bell = false; const box = $('#bellBox'); if (box) { box.hidden = true; box.innerHTML = ''; } const b = $('#bell'); if (b) b.setAttribute('aria-expanded', 'false'); }
   UI.closeBell = closeBell;
   function openBell() {
     const s = DV.get(); ST.bell = true; bellPrev = s.feedSeen || 0; s.feedSeen = s.feedN || 0;
-    const box = $('#bellBox'); box.hidden = false; UI.bellDraw(); const b = $('#bell'); if (b) b.setAttribute('aria-expanded', 'true');
+    const box = $('#bellBox'); box.hidden = false; UI.bellFit(); UI.bellDraw(); const b = $('#bell'); if (b) b.setAttribute('aria-expanded', 'true');
     UI.bellLive();
   }
   UI.bellActs = {
@@ -3619,8 +3632,8 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.3';
-  UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['rank', 'Xếp hạng'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.4';
+  UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
     ST.onStart = false;
@@ -3687,7 +3700,7 @@ if(typeof module!=="undefined")module.exports=ART;
     countAct(el.dataset.act);
   });
   // đếm thao tác của anh (để biết máy này có tiến độ chưa đưa lên tài khoản); bỏ qua thao tác chỉ để xem
-  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom']);
+  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind']);
   function countAct(a) { const s = DV.get(); if (s && !ST.onStart && !LOOK.has(a)) s.actN = (s.actN || 0) + 1; }
   document.addEventListener('change', e => {
     if (e.target.id === 'vsel') { ST.vid = +e.target.value; const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.render(); return; }
@@ -4098,16 +4111,22 @@ if(typeof module!=="undefined")module.exports=ART;
     const blds = ['random', 'ruong', ...Object.keys(C().buildings)];
     const cataSel = n => '<select id="cata' + n + '" data-chg="keep">' + blds.map(b => '<option value="' + b + '"' + (UI.fv('cata' + n, 'random') === b ? ' selected' : '') + '>' + (b === 'random' ? 'Ngẫu nhiên' : b === 'ruong' ? 'Ruộng mỏ' : C().buildings[b].name) + '</option>').join('') + '</select>';
     const hasCata = U.some((u, i) => u.siege === 'cata' && v.units[i] > 0);
+    // do thám: chỉ hiện quân do thám, không cho tướng đi cùng
+    const scoutMode = UI.fv('skind', 'raid') === 'scout';
+    const showU = (u, i) => v.units[i] && (!scoutMode || u.scout);
+    const noScout = scoutMode && !U.some((u, i) => u.scout && v.units[i] > 0);
     return '<div class="send"><div class="row wrap"><label>X ' + UI.inp('sx', tx != null ? tx : '', 'inputmode="numeric" data-after="sendPrev"') + '</label><label>Y ' + UI.inp('sy', ty != null ? ty : '', 'inputmode="numeric" data-after="sendPrev"') + '</label>' +
-      '<label>Lệnh <select id="skind" data-chg="keep" data-after="sendPrev">' + ['attack', 'raid', 'scout', 'reinforce', 'settle'].map(k => '<option value="' + k + '"' + (UI.fv('skind', 'raid') === k ? ' selected' : '') + '>' + DV.KIND_NAME[k] + '</option>').join('') + '</select></label></div>' +
-      '<div class="ugrid">' + U.map((u, i) => (v.units[i] ? '<label class="uin">' + UI.unitImg(tribe, i, 'ut') + '<span>' + esc(u.name) + ' <button class="mini" data-act="allU" data-i="' + i + '">' + N(v.units[i]) + '</button></span>' + UI.inp('su' + i, '', 'inputmode="numeric" data-after="sendPrev"') + '</label>' : '')).join('') + '</div>' +
-      (heroHere ? '<label class="chk"><input type="checkbox" id="shero" data-inp="keep" data-after="sendPrev"' + (UI.fv('shero', false) ? ' checked' : '') + '> Tướng đi cùng (cấp ' + h.lvl + ', máu ' + Math.round(h.hp) + '%)</label>' : '') +
+      '<label>Lệnh <select id="skind" data-chg="keep" data-after="sendKind">' + ['attack', 'raid', 'scout', 'reinforce', 'settle'].map(k => '<option value="' + k + '"' + (UI.fv('skind', 'raid') === k ? ' selected' : '') + '>' + DV.KIND_NAME[k] + '</option>').join('') + '</select></label></div>' +
+      (scoutMode ? '<p class="small">Do thám chỉ gửi quân do thám và chỉ đấu với quân do thám bên kia. Lính khác, tướng và tường thành của hai bên không ảnh hưởng.' + (noScout ? ' <b>Thành này chưa có quân do thám ở nhà.</b>' : '') + '</p>' : '') +
+      '<div class="ugrid">' + U.map((u, i) => (showU(u, i) ? '<label class="uin">' + UI.unitImg(tribe, i, 'ut') + '<span>' + esc(u.name) + ' <button class="mini" data-act="allU" data-i="' + i + '">' + N(v.units[i]) + '</button></span>' + UI.inp('su' + i, '', 'inputmode="numeric" data-after="sendPrev"') + '</label>' : '')).join('') + '</div>' +
+      (heroHere && !scoutMode ? '<label class="chk"><input type="checkbox" id="shero" data-inp="keep" data-after="sendPrev"' + (UI.fv('shero', false) ? ' checked' : '') + '> Tướng đi cùng (cấp ' + h.lvl + ', máu ' + Math.round(h.hp) + '%)</label>' : '') +
       (hasCata && rl >= 10 ? '<div class="row">Mục tiêu máy bắn đá: ' + cataSel(1) + (rl >= 20 ? cataSel(2) : '') + '</div>' : hasCata ? '<p class="muted small">Đại bản doanh dưới cấp 10: máy bắn đá trúng ngẫu nhiên.</p>' : '') +
       '<p id="sprev" class="muted">' + UI.sendPreview(v) + '</p><button class="pri" data-act="sendGo">Gửi quân</button></div>';
   };
   UI.readSend = function (v) {
-    const U = DV.unitsOf(DV.tribeOf(v)); const units = U.map((u, i) => Math.max(0, Math.floor(+(ST.form['su' + i] || 0))));
-    return { kind: ST.form.skind || 'raid', tx: +(ST.form.sx), ty: +(ST.form.sy), units, hero: !!ST.form.shero, cata: [ST.form.cata1 || 'random', ST.form.cata2 || 'random'] };
+    const kind = ST.form.skind || 'raid';
+    const U = DV.unitsOf(DV.tribeOf(v)); const units = U.map((u, i) => kind === 'scout' && !u.scout ? 0 : Math.max(0, Math.floor(+(ST.form['su' + i] || 0))));
+    return { kind, tx: +(ST.form.sx), ty: +(ST.form.sy), units, hero: kind === 'scout' ? false : !!ST.form.shero, cata: [ST.form.cata1 || 'random', ST.form.cata2 || 'random'] };
   };
   UI.sendPreview = function (v) {
     const o = UI.readSend(v); if (ST.form.sx == null || ST.form.sx === '' || ST.form.sy == null || ST.form.sy === '') return 'Nhập toạ độ đích.';
@@ -4117,6 +4136,8 @@ if(typeof module!=="undefined")module.exports=ART;
     return esc(what) + ' · ' + esc(DV.fmtXY(o.tx, o.ty)) + ' · ' + DV.dist(v.x, v.y, o.tx, o.ty).toFixed(1) + ' ô · đi ' + UI.dur(c.sec) + ' thật (' + UI.durG(c.sec) + ' game), tới lúc ' + DV.fmtClock(DV.get().t + c.sec);
   };
   UI.ACT.sendPrev = () => { const p = UI.$('#sprev'); if (p) p.innerHTML = UI.sendPreview(UI.cur()); };
+  // đổi lệnh: vẽ lại bảng (do thám chỉ hiện quân do thám)
+  UI.ACT.sendKind = () => { if (ST.panel && UI.reopenPanel) UI.reopenPanel(); else UI.render(); UI.ACT.sendPrev(); };
   UI.ACT.allU = el => { const v = UI.cur(); const i = +el.dataset.i; ST.form['su' + i] = String(v.units[i]); const inp = UI.$('#su' + i); if (inp) inp.value = v.units[i]; UI.ACT.sendPrev(); };
   UI.ACT.sendGo = () => {
     const v = UI.cur(); const o = UI.readSend(v); const r = UI.res(DV.send(v, o));

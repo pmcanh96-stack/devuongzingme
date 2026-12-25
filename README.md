@@ -15,6 +15,14 @@ Lưới 5×5 ô trong tường thành. Trên điện thoại khu thành mặc đ
 
 ![Trung tâm thành](thanh-5x5.png)
 
+## Chuông chỉ báo chiến sự
+
+Chuông chỉ báo quân địch đang đến, trận đánh, do thám, chiếm hay mất thành, quân chết đói. Tin xây xong, nghiên cứu, tướng xem ở trang của nó.
+
+## Do thám
+
+Chỉ quân do thám hai bên đấu nhau. Lính khác, tướng và tường thành không ảnh hưởng.
+
 ## Mở một tab thôi
 
 Game chỉ chạy ở một tab. Mở thêm tab thứ hai thì game báo và hỏi: đóng tab cũ, hoặc chơi ở tab mới (tab cũ lưu ván rồi dừng).
@@ -29,4 +37,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.3. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.4. Toàn bộ game nằm trong một tệp `index.html`.
