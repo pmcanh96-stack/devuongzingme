@@ -9,6 +9,12 @@ Game chiến thuật xây làng kiểu Travian, chơi một mình với máy, l�
 - Tướng luyện công pháp, bí kíp, cảnh lớn cho từng công trình và ruộng.
 - Chạy hoàn toàn trong trình duyệt, không cần mạng sau khi mở. Tắt game thì thế giới vẫn chạy, mở lại sẽ tính bù.
 
+## Trung tâm thành 5×5
+
+Lưới 5×5 ô trong tường thành. Hàng ngoài cùng là 5 ô kho, chỉ dành cho Kho, Kho lương và Hầm ngầm. Tường thành vẽ bao quanh thành, dáng theo tộc (Sunda tường gỗ, Arabia tường đá, Mongo lũy đất) và cao dần, thêm tháp, cờ theo cấp; bấm cổng thành để nâng tường. Đại bản doanh đứng ngoài cổng. Bốn góc quanh thành là rừng gỗ, mỏ gạch, mỏ sắt, ruộng lúa.
+
+![Trung tâm thành](thanh-5x5.png)
+
 ## Mở một tab thôi
 
 Game chỉ chạy ở một tab. Mở thêm tab thứ hai thì game báo và hỏi: đóng tab cũ, hoặc chơi ở tab mới (tab cũ lưu ván rồi dừng).
@@ -23,4 +29,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.1. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.2. Toàn bộ game nằm trong một tệp `index.html`.

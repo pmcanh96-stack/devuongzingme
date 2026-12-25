@@ -61,7 +61,7 @@ main{max-width:1320px;margin:0 auto}
 .scene{width:100%;height:auto;background:radial-gradient(#3C5222,#1E2A12);border-radius:14px;border:1px solid var(--line)}
 .scene .slot{cursor:pointer}.scene .slot:hover>g,.scene .slot:focus>g{filter:brightness(1.15) drop-shadow(0 0 6px #FFE08A)}.scene .slot:focus{outline:none}
 .lvl{fill:#1A140E;stroke:var(--gold);stroke-width:2.5}.lvl.up{stroke:var(--grn);stroke-dasharray:6 3}	.lvt{fill:var(--ink);font:700 20px "Be Vietnam Pro";text-anchor:middle}
-.plot{fill:#8A7448;stroke:#5A4A2A;stroke-width:2;stroke-dasharray:6 4}.plot.up{stroke:var(--grn)}.plus{fill:#EFE6D2;font:700 22px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scap{fill:var(--ink);font:700 20px "Playfair Display";text-anchor:middle}
+.plot{fill:#8A7448;stroke:#5A4A2A;stroke-width:2;stroke-dasharray:6 4}.plot.store{fill:#7D7466;stroke:#4A4438}.gridl{stroke:#7E6A43;stroke-width:1.2;stroke-dasharray:3 5;opacity:.7}.chipT{fill:#F7EBD0;font:700 15px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scene .land{cursor:pointer}.scene .land:hover rect,.scene .land:focus rect{fill:rgba(60,40,15,.85)}.scene .land:focus{outline:none}.plot.up{stroke:var(--grn)}.plus{fill:#EFE6D2;font:700 22px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scap{fill:var(--ink);font:700 20px "Playfair Display";text-anchor:middle}
 .side{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;align-self:start}
 .list{list-style:none;padding:0;margin:4px 0;display:flex;flex-direction:column;gap:4px}.list li{background:#1A140E;border-radius:6px;padding:5px 8px;font-size:14px}.list li.hostile{border-left:3px solid var(--red)}
 .units li{display:flex;align-items:center;gap:6px}.ut{width:30px;height:30px;flex:none}.us{width:46px;height:46px;flex:none;border-radius:8px}.up{width:64px;height:64px;flex:none;border-radius:10px}.hp{width:120px;height:120px;border-radius:14px;flex:none}
@@ -207,9 +207,11 @@ if(typeof module!=="undefined")module.exports=ART;
       lo_banh_bao: { name: 'Lò bánh bao', max: 5, req: { field3: 10, coi_xay_lua: 5 }, cost: R('1.200/1.480/870/1.600'), time: T('1:00:00'), bonus: 3, desc: '+5% lúa mỗi cấp' },
       de_dai: { name: 'Đế Đài', max: 20, req: { special: 'dedai' }, cost: R('66.700/69.050/72.200/13.200'), time: T('6:00:00'), costGrowth: 1.1, timeGrowth: 1.1, desc: 'Xây lên cấp 20 thì thắng' },
     },
-    centerSlots: 22,
+    centerSlots: 27,
     wallSlot: 21,          // ô 21 chỉ dành cho tường thành
     rallySlot: 20,         // ô 20 chỉ dành cho đại bản doanh
+    storeSlots: [22, 23, 24, 25, 26],          // hàng thứ 5 của lưới 5×5: chỉ xây kho, kho lương, hầm ngầm
+    storeOnly: ['kho', 'kho_luong', 'ham_ngam'],
 
     tribes: {
       sunda: {
@@ -775,6 +777,7 @@ if(typeof module!=="undefined")module.exports=ART;
       if (!id) return { ok: false, why: 'Chưa chọn công trình' };
       const B = C().buildings[id];
       if (!cur) {
+        if (!DV.slotAllows(slot, id) && C().storeSlots.includes(slot)) return { ok: false, why: 'Ô kho chỉ xây Kho, Kho lương, Hầm ngầm' };
         if (slot === C().wallSlot && id !== 'tuong_thanh') return { ok: false, why: 'Ô này chỉ xây tường thành' };
         if (slot !== C().wallSlot && id === 'tuong_thanh') return { ok: false, why: 'Tường thành xây ở ô tường' };
         if (slot === C().rallySlot && id !== 'dai_ban_doanh') return { ok: false, why: 'Ô này chỉ xây đại bản doanh' };
@@ -802,6 +805,23 @@ if(typeof module!=="undefined")module.exports=ART;
     if (!DV.hasRes(v, cost)) return { ok: false, why: 'Thiếu tài nguyên', cost, time, id, lvl, short: true };
     return { ok: true, cost, time, id, lvl };
   };
+  // ô trung tâm được xây công trình này không (ô tường, ô đại bản doanh, ô kho có luật riêng)
+  DV.slotAllows = function (slot, id) {
+    if (slot === C().wallSlot) return id === 'tuong_thanh';
+    if (slot === C().rallySlot) return id === 'dai_ban_doanh';
+    if (id === 'tuong_thanh' || id === 'dai_ban_doanh') return false;
+    if (C().storeSlots.includes(slot)) return C().storeOnly.includes(id);
+    return slot >= 0 && slot < C().centerSlots;
+  };
+  // ô trống đầu tiên hợp với công trình: kho, kho lương, hầm ngầm vào ô kho trước
+  DV.freeSlotFor = function (v, id) {
+    const free = i => !v.b[i] && !v.q.some(q => !q.f && q.slot === i) && DV.slotAllows(i, id);
+    if (C().storeOnly.includes(id)) for (const i of C().storeSlots) if (free(i)) return i;
+    for (let i = 1; i < C().centerSlots; i++) if (free(i)) return i;
+    return -1;
+  };
+  // bản lưu cũ có 22 ô: thêm ô cho đủ lưới 5×5
+  DV.padSlots = function (v) { while (v.b.length < C().centerSlots) v.b.push(null); };
   DV.build = function (v, slot, isField, id) {
     const c = DV.checkBuild(v, slot, isField, id); if (!c.ok) return c;
     DV.pay(v, c.cost);
@@ -2135,13 +2155,12 @@ if(typeof module!=="undefined")module.exports=ART;
   DV.quickStart = function (v) {
     const Q = C().quickStart;
     v.fields.forEach(f => { f.l = Q.fields[f.k]; });
-    let slot = 1;
     for (const [id, l] of Q.buildings) {
       if (id === 'dinh_thu') { v.b[0] = { id, l }; continue; }
       if (id === 'tuong_thanh') { v.b[C().wallSlot] = { id, l }; continue; }
       if (id === 'dai_ban_doanh') { v.b[C().rallySlot] = { id, l }; continue; }
-      while (slot === C().wallSlot || slot === C().rallySlot || v.b[slot]) slot++;
-      if (slot < C().centerSlots) v.b[slot++] = { id, l };
+      const at = DV.freeSlotFor(v, id);
+      if (at >= 0) v.b[at] = { id, l };
     }
     const U = DV.unitsOf(DV.tribeOf(v));
     U.forEach((u, i) => { if (u.chief || u.settler) return; if (Object.keys(u.req).every(r => DV.bLevel(v, r) >= u.req[r])) v.rs[i] = true; });
@@ -2457,7 +2476,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- lưu ----------
   DV.serialize = function () { const s = S(); const o = Object.assign({}, s); o.toasts = []; return JSON.stringify(o, (k, v) => (k[0] === '_' ? undefined : v)); };
-  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; DV.set(s); return s; };
+  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; for (const v of Object.values(s.villages || {})) if (v.b) DV.padSlots(v); DV.set(s); return s; };
 
   // ---------- kiểm tra bất biến (dùng khi thử nghiệm) ----------
   DV.check = function () {
@@ -2478,6 +2497,8 @@ if(typeof module!=="undefined")module.exports=ART;
       const want = mv[v.id] || DV.zero();
       for (let i = 0; i < 11; i++) if (Math.abs(want[i] - v.moving[i]) > 0) { err('Đếm quân đang đi lệch ở ' + v.name + ' u' + i + ': ' + v.moving[i] + ' so với ' + want[i]); break; }
       if ((mb[v.id] || 0) !== v.merchBusy) err('Lái buôn lệch ' + v.name + ' ' + v.merchBusy + '/' + (mb[v.id] || 0));
+      if (v.b.length < C().centerSlots) err('Thiếu ô trung tâm ' + v.name + ' (' + v.b.length + ')');
+      v.b.forEach((b, i) => { if (b && i > 0 && !DV.slotAllows(i, b.id)) err('Công trình sai ô ' + v.name + ': ' + b.id + ' ở ô ' + i); });
       if (v.loyalty < 0 || v.loyalty > 100.001) err('Lòng tin sai ' + v.name);
       for (const k of v.oases) if (!s.oases[k] || s.oases[k].owner !== v.id) err('Bộ lạc lệch ' + k);
       for (const g of v.reinf) for (let i = 0; i < 11; i++) if (g.units[i] < 0) err('Viện trợ âm ở ' + v.name);
@@ -2607,14 +2628,13 @@ if(typeof module!=="undefined")module.exports=ART;
     if (at >= 0) return at;
     if (id === 'tuong_thanh') return C().wallSlot;
     if (id === 'dai_ban_doanh') return C().rallySlot;
-    for (let i = 1; i < C().centerSlots; i++) if (i !== C().wallSlot && i !== C().rallySlot && !v.b[i] && !v.q.some(q => !q.f && q.slot === i)) return i;
-    return -1;
+    return DV.freeSlotFor(v, id);
   }
   function moreStorage(v, id) {
     const B = C().buildings[id]; const notMax = v.b.findIndex(b => b && b.id === id && b.l < B.max);
-    const slot = notMax >= 0 ? notMax : freeSlot(v); if (slot >= 0) return tryBuild(v, slot, false, id); return false;
+    const slot = notMax >= 0 ? notMax : DV.freeSlotFor(v, id); if (slot >= 0) return tryBuild(v, slot, false, id); return false;
   }
-  function freeSlot(v) { for (let i = 1; i < C().centerSlots; i++) if (i !== C().wallSlot && i !== C().rallySlot && !v.b[i] && !v.q.some(q => !q.f && q.slot === i)) return i; return -1; }
+  function freeSlot(v, id) { return DV.freeSlotFor(v, id || 'doanh_trai'); }
   function tryBuild(v, slot, isField, id) { const r = DV.build(v, slot, isField, id); if (r && r.ok) v._built = true; return r && r.ok; }
   function lowestField(v, onlyKind) {
     let best = -1, bl = 99; const max = v.capital ? C().field.maxCapital : C().field.maxNormal;
@@ -2661,7 +2681,7 @@ if(typeof module!=="undefined")module.exports=ART;
       const cr = DV.bSum(v, 'ham_ngam') * 100 * C().tribes[tribe].crannyMul;
       const want = Math.min(...v.res.slice(0, 3)) ;
       const nCr = v.b.filter(b => b && b.id === 'ham_ngam').length; const crLv = DV.bSum(v, 'ham_ngam');
-      if (crLv < (nCr >= 2 ? 20 : 10 * nCr + 10) && crLv < 20 && cr < DV.storageCap(v)[0] * 0.25) { const sl = slotFor(v, 'ham_ngam'); const at = v.b.findIndex((b, i) => b && b.id === 'ham_ngam' && b.l < 10); const slot = at >= 0 ? at : (DV.bLevel(v, 'ham_ngam') >= 10 ? freeSlot(v) : sl); if (slot >= 0 && tryBuild(v, slot, false, 'ham_ngam')) return; }
+      if (crLv < (nCr >= 2 ? 20 : 10 * nCr + 10) && crLv < 20 && cr < DV.storageCap(v)[0] * 0.25) { const sl = slotFor(v, 'ham_ngam'); const at = v.b.findIndex((b, i) => b && b.id === 'ham_ngam' && b.l < 10); const slot = at >= 0 ? at : (DV.bLevel(v, 'ham_ngam') >= 10 ? freeSlot(v, 'ham_ngam') : sl); if (slot >= 0 && tryBuild(v, slot, false, 'ham_ngam')) return; }
       if (DV.bLevel(v, 'tuong_thanh') < Math.min(20, 4 + Math.floor(ctx.day / 6))) { if (tryBuild(v, C().wallSlot, false, 'tuong_thanh')) return; }
     }
     // Đế Đài được ưu tiên trong Cấm Thành
@@ -3596,7 +3616,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.1';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.2';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['rank', 'Xếp hạng'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -3713,23 +3733,170 @@ if(typeof module!=="undefined")module.exports=ART;
     g += '<text x="60" y="52" class="scap" text-anchor="start" style="text-anchor:start">' + esc(v.name) + ' · ' + esc(C().layouts[v.layout].name) + ' ' + C().layouts[v.layout].n.join('-') + '</text></svg>';
     return '<section class="village">' + g + UI.villageSide(v) + '</section>';
   };
-  // ---------- trung tâm ----------
-  const CPOS = (() => { const a = []; for (let i = 0; i < 20; i++) { const gx = i % 5, gy = Math.floor(i / 5); a.push([500 + (gx - gy) * 88 - 70, 150 + (gx + gy) * 52]); } a.push([800, 480]); a.push([200, 480]); return a; })();
-  UI.VIEWS.center = function () {
-    const v = UI.cur();
-    const order = CPOS.map((p, i) => i).sort((a, b) => CPOS[a][1] - CPOS[b][1]);
-    let g = '<svg viewBox="40 20 920 570" class="scene" role="img" aria-label="Trung tâm ' + esc(v.name) + '">';
-    g += '<polygon points="500,40 960,300 500,570 40,300" fill="#55702F"/><polygon points="500,70 905,300 500,540 95,300" fill="#9C8556" stroke="#24160C" stroke-width="2"/>';
-    const k = 0.7;
-    for (const i of order) {
-      const [x, y] = CPOS[i]; const b = v.b[i]; const q = v.q.find(q => !q.f && q.slot === i);
-      const label = b ? C().buildings[b.id].name + ' cấp ' + b.l : i === C().wallSlot ? 'Ô tường thành' : i === C().rallySlot ? 'Ô đại bản doanh' : 'Ô trống';
-      g += '<g class="slot" data-act="slot" data-i="' + i + '" tabindex="0" role="button" aria-label="' + esc(label) + '"><title>' + esc(label) + '</title>';
-      if (b && b.l > 0) g += '<g transform="translate(' + (x - 120 * k) + ' ' + (y - 118 * k) + ') scale(' + k + ')">' + ART.b[b.id] + '</g>';
-      else g += '<polygon points="' + x + ',' + (y - 26) + ' ' + (x + 46) + ',' + y + ' ' + x + ',' + (y + 26) + ' ' + (x - 46) + ',' + y + '" class="plot' + (q ? ' up' : '') + '"/><text x="' + x + '" y="' + (y + 7) + '" class="plus">' + (q ? '…' : i === C().wallSlot ? '▢' : i === C().rallySlot ? '⚑' : '+') + '</text>';
-      if (b && b.l > 0) g += '<circle cx="' + (x + 30) + '" cy="' + (y + 18) + '" r="' + BR(15) + '" class="lvl' + (q ? ' up' : '') + '"/><text x="' + (x + 30) + '" y="' + (y + 18 + BR(15) * 0.38) + '" class="lvt" style="font-size:' + BR(15) + 'px">' + b.l + '</text>';
-      g += '</g>';
+  // ---------- trung tâm: lưới 5×5 trong tường thành, đại bản doanh ngoài cổng, 4 vùng tài nguyên quanh thành ----------
+  const CX = 550, CY = 350, SX = 76, SY = 44, WR = 5.73, VH = 790;                    // tâm, bước lưới, nửa đường chéo tường (tính theo ô)
+  const WT = [CX, CY - WR * SY], WRt = [CX + WR * SX, CY], WB = [CX, CY + WR * SY], WL = [CX - WR * SX, CY];
+  const GATE = WB, CAMP = [398, 692];
+  // vị trí ô: 0–19 như cũ (4 hàng), 22–26 là hàng thứ 5 (ô kho), 20 đại bản doanh ngoài cổng, 21 cổng thành
+  const CPOS = (() => { const a = []; const at = (gx, gy) => [CX + (gx - gy) * SX, CY + (gx + gy - 4) * SY];
+    for (let i = 0; i < 20; i++) a[i] = at(i % 5, Math.floor(i / 5));
+    for (let k = 0; k < 5; k++) a[22 + k] = at(k, 4);
+    a[20] = CAMP; a[21] = GATE; return a; })();
+  UI.CPOS = CPOS;
+  UI.slotName = i => i === C().wallSlot ? 'Ô tường thành' : i === C().rallySlot ? 'Ô đại bản doanh' : C().storeSlots.includes(i) ? 'Ô kho (Kho, Kho lương, Hầm ngầm)' : 'Ô trống';
+  const P = pts => pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const up = (p, h) => [p[0], p[1] - h];
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const UXY = [SX / Math.hypot(SX, SY), SY / Math.hypot(SX, SY)];
+  // số giả ngẫu nhiên cố định theo làng (cây, đá không nhảy chỗ mỗi lần vẽ)
+  const rnd = seed => { let x = (seed * 2654435761) >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
+  const outside = (x, y, m) => Math.abs(x - CX) / (WR * SX) + Math.abs(y - CY) / (WR * SY) > (m || 1.08);
+
+  // kiểu tường theo tộc: Sunda tường gỗ, Arabia tường đá, Mongo lũy đất
+  const WSTYLE = {
+    sunda: { face: '#8A5B32', top: '#B07A44', shade: '#6B4425', line: '#2E1C0E', crest: 'stake', tower: 'wood' },
+    arabia: { face: '#A9A397', top: '#CFC8B9', shade: '#86806F', line: '#33302A', crest: 'merlon', tower: 'stone' },
+    mongo: { face: '#7C6440', top: '#6E8A3A', shade: '#5E4B30', line: '#2B2114', crest: 'earth', tower: 'wood' },
+  };
+  function wallH(lv) { return lv <= 0 ? 0 : Math.min(36, 12 + lv * 1.2); }
+  // một đoạn tường từ p đến q; inward: hướng dày của tường; skip: chừa khoảng trống ở đầu q (cổng)
+  function wallSeg(p, q, lv, st, inward, face) {
+    const h = wallH(lv), th = 9 + Math.min(6, lv * 0.3);
+    const t = [inward[0] * th, inward[1] * th];
+    const pt = up(p, h), qt = up(q, h); const pti = [pt[0] + t[0], pt[1] + t[1]], qti = [qt[0] + t[0], qt[1] + t[1]];
+    let g = '<polygon points="' + P([pt, qt, qti, pti]) + '" fill="' + st.top + '" stroke="' + st.line + '" stroke-width="1.2"/>';
+    g += '<polygon points="' + P([p, q, qt, pt]) + '" fill="' + face + '" stroke="' + st.line + '" stroke-width="1.4"/>';
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.floor(len / 15);
+    if (st.crest === 'merlon' || (st.crest === 'earth' && lv >= 8)) {
+      for (let k = 0; k < n; k += 2) { const a = lerp(pt, qt, k / n), b = lerp(pt, qt, (k + 1) / n);
+        g += st.crest === 'earth' ? '<polygon points="' + P([a, b, up(lerp(a, b, 0.5), 9)]) + '" fill="#9A6B3C" stroke="' + st.line + '" stroke-width="1"/>'
+          : '<polygon points="' + P([a, b, up(b, 6), up(a, 6)]) + '" fill="' + face + '" stroke="' + st.line + '" stroke-width="1"/>'; }
+    } else if (st.crest === 'stake') {
+      for (let k = 0; k < n; k++) { const a = lerp(pt, qt, k / n), b = lerp(pt, qt, (k + 1) / n);
+        g += '<polygon points="' + P([a, b, up(lerp(a, b, 0.5), 7)]) + '" fill="' + st.top + '" stroke="' + st.line + '" stroke-width="1"/>'; }
+      for (let k = 1; k < n; k++) { const a = lerp(p, q, k / n); g += '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + a[0].toFixed(1) + '" y2="' + (a[1] - h).toFixed(1) + '" stroke="' + st.line + '" stroke-opacity=".45"/>'; }
     }
+    if (st.crest === 'earth') g += '<polygon points="' + P([p, q, lerp(q, qt, 0.35), lerp(p, pt, 0.35)]) + '" fill="#000" opacity=".12"/>';
+    else if (st.crest === 'merlon') for (let r = 1; r < 3; r++) { const a = lerp(p, pt, r / 3), b = lerp(q, qt, r / 3); g += '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" stroke="' + st.line + '" stroke-opacity=".3"/>'; }
+    return g;
+  }
+  function tower(c, lv, st, tribe) {
+    if (lv < 5) return '';
+    const h = wallH(lv) + 12 + (lv >= 15 ? 6 : 0), rx = 15 + (lv >= 10 ? 3 : 0), ry = rx * 0.5;
+    const [x, y] = c; let g = '';
+    if (st.tower === 'stone') {
+      g += '<path d="M' + (x - rx) + ',' + y + ' v' + (-h) + ' a' + rx + ',' + ry + ' 0 0 0 ' + 2 * rx + ',0 v' + h + ' a' + rx + ',' + ry + ' 0 0 1 ' + (-2 * rx) + ',0z" fill="' + st.face + '" stroke="' + st.line + '" stroke-width="1.4"/>';
+      g += '<ellipse cx="' + x + '" cy="' + (y - h) + '" rx="' + rx + '" ry="' + ry + '" fill="' + st.top + '" stroke="' + st.line + '" stroke-width="1.2"/>';
+      for (let k = -2; k <= 2; k++) g += '<rect x="' + (x + k * rx * 0.42 - 3) + '" y="' + (y - h + ry * 0.5 - 7) + '" width="6" height="7" fill="' + st.face + '" stroke="' + st.line + '" stroke-width="1"/>';
+      if (lv >= 15) g += '<polygon points="' + P([[x - rx - 2, y - h - 2], [x + rx + 2, y - h - 2], [x, y - h - 26]]) + '" fill="' + (tribe === 'arabia' ? '#2F5F8A' : '#A3402C') + '" stroke="' + st.line + '" stroke-width="1.4"/>';
+    } else {
+      const w = rx * 1.6;
+      g += '<polygon points="' + P([[x - w / 2, y], [x - w / 2, y - h], [x + w / 2, y - h], [x + w / 2, y]]) + '" fill="' + (tribe === 'mongo' ? '#7A5A34' : st.face) + '" stroke="' + st.line + '" stroke-width="1.4"/>';
+      g += '<rect x="' + (x - w / 2 - 3) + '" y="' + (y - h - 6) + '" width="' + (w + 6) + '" height="8" fill="' + st.top + '" stroke="' + st.line + '"/>';
+      g += '<polygon points="' + P([[x - w / 2 - 6, y - h - 6], [x + w / 2 + 6, y - h - 6], [x, y - h - (lv >= 15 ? 26 : 20)]]) + '" fill="' + (lv >= 10 ? '#A3402C' : '#8A6A3C') + '" stroke="' + st.line + '" stroke-width="1.4"/>';
+      g += '<rect x="' + (x - 3) + '" y="' + (y - h + 10) + '" width="6" height="9" fill="#2A1A0C"/>';
+    }
+    if (lv >= 10) { const fy = y - h - (lv >= 15 ? 26 : 20); g += '<line x1="' + x + '" y1="' + fy + '" x2="' + x + '" y2="' + (fy - 14) + '" stroke="#2A1A0C" stroke-width="2"/><path d="M' + x + ',' + (fy - 14) + ' l14,4 l-14,5z" fill="#D4A24C"><animateTransform attributeName="transform" type="skewY" values="0;6;0" dur="2.4s" repeatCount="indefinite"/></path>'; }
+    return g;
+  }
+  // tường: phần sau (vẽ trước công trình) và phần trước (vẽ sau, che chân công trình hàng ngoài)
+  function wallSvg(lv, tribe, part) {
+    const st = WSTYLE[tribe] || WSTYLE.arabia;
+    if (lv <= 0) return part === 'back' ? '<polygon points="' + P([WT, WRt, WB, WL]) + '" fill="none" stroke="#E6D3A3" stroke-width="3" stroke-dasharray="10 8" opacity=".7"/>' : '';
+    const inL = [UXY[0], -UXY[1]], inR = [-UXY[0], -UXY[1]];
+    if (part === 'back') return wallSeg(WL, WT, lv, st, [-UXY[0], -UXY[1]], st.shade) + wallSeg(WT, WRt, lv, st, [UXY[0], -UXY[1]], st.shade) + tower(WT, lv, st, tribe);
+    const gw = 0.07;   // chừa chỗ cho cổng
+    return wallSeg(WL, lerp(WL, WB, 1 - gw), lv, st, inL, st.face) + wallSeg(lerp(WB, WRt, gw), WRt, lv, st, inR, st.face) + tower(WL, lv, st, tribe) + tower(WRt, lv, st, tribe);
+  }
+
+  // 4 vùng tài nguyên quanh thành: rừng gỗ, mỏ gạch, mỏ sắt, ruộng lúa
+  const LANDS = [
+    { k: 0, c: [215, 170], rx: 260, ry: 160, fill: '#3E5A27', spr: [[165, 160], [305, 108], [90, 258]], chip: [22, 30, 'start'] },
+    { k: 1, c: [885, 170], rx: 260, ry: 160, fill: '#8C6440', spr: [[935, 160], [795, 108], [1010, 258]], chip: [1078, 30, 'end'] },
+    { k: 2, c: [190, 620], rx: 250, ry: 190, fill: '#6A675E', spr: [[110, 470], [230, 590], [100, 695]], chip: [22, 776, 'start'] },
+    { k: 3, c: [920, 620], rx: 250, ry: 190, fill: '#7F9B3B', spr: [[990, 470], [870, 590], [1000, 695]], chip: [1078, 776, 'end'] },
+  ];
+  function tree(x, y, s, r) {
+    const pine = r() < 0.45, d = '#2B4A1C', m = ['#3F6B2A', '#4C7A30', '#35602A'][Math.floor(r() * 3)];
+    if (pine) return '<g><rect x="' + (x - 2 * s) + '" y="' + (y - 8 * s) + '" width="' + 4 * s + '" height="' + 9 * s + '" fill="#5A3A1E"/><polygon points="' + P([[x - 13 * s, y - 6 * s], [x + 13 * s, y - 6 * s], [x, y - 34 * s]]) + '" fill="' + m + '" stroke="' + d + '"/><polygon points="' + P([[x - 10 * s, y - 18 * s], [x + 10 * s, y - 18 * s], [x, y - 42 * s]]) + '" fill="' + m + '" stroke="' + d + '"/></g>';
+    return '<g><rect x="' + (x - 2.5 * s) + '" y="' + (y - 10 * s) + '" width="' + 5 * s + '" height="' + 11 * s + '" fill="#5A3A1E"/><circle cx="' + (x - 6 * s) + '" cy="' + (y - 17 * s) + '" r="' + 10 * s + '" fill="' + m + '" stroke="' + d + '"/><circle cx="' + (x + 6 * s) + '" cy="' + (y - 19 * s) + '" r="' + 10 * s + '" fill="' + m + '" stroke="' + d + '"/><circle cx="' + x + '" cy="' + (y - 27 * s) + '" r="' + 10 * s + '" fill="' + m + '" stroke="' + d + '"/></g>';
+  }
+  function rock(x, y, s, r) { const w = (10 + r() * 10) * s, h = (8 + r() * 8) * s; return '<polygon points="' + P([[x - w, y], [x - w * 0.6, y - h], [x + w * 0.2, y - h * 1.2], [x + w, y - h * 0.3], [x + w * 0.8, y]]) + '" fill="' + (r() < 0.5 ? '#8E8A80' : '#7A766D') + '" stroke="#3A3730" stroke-width="1.2"/>' + (r() < 0.4 ? '<circle cx="' + (x + w * 0.1) + '" cy="' + (y - h * 0.6) + '" r="' + 2.2 * s + '" fill="#C9D3DC"/>' : ''); }
+  function pit(x, y, s) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + 22 * s + '" ry="' + 10 * s + '" fill="#6E4527" stroke="#3E2414"/><ellipse cx="' + x + '" cy="' + (y + 1) + '" rx="' + 15 * s + '" ry="' + 6 * s + '" fill="#A56B3F"/>'; }
+  function bricks(x, y) { let g = ''; for (let r = 0; r < 3; r++) for (let c = 0; c < 3 - r; c++) g += '<rect x="' + (x - 13 + c * 9 + r * 4.5) + '" y="' + (y - 6 - r * 5) + '" width="9" height="5" fill="#B5583A" stroke="#4A2314" stroke-width=".8"/>'; return g; }
+  function paddy(x, y, s) { const a = [x, y - 14 * s], b = [x + 34 * s, y + 6 * s], c = [x, y + 26 * s], d = [x - 34 * s, y + 6 * s];
+    let g = '<polygon points="' + P([a, b, c, d]) + '" fill="#86A845" stroke="#4E6A26" stroke-width="1.5"/>';
+    for (let k = 1; k < 5; k++) { const p = lerp(a, d, k / 5), q = lerp(b, c, k / 5); g += '<line x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" stroke="#5E8030" stroke-width="1.2"/>'; }
+    return g; }
+  function landsSvg(v) {
+    const r = rnd(v.id * 7 + 3); let bg = '', items = [];
+    for (const L of LANDS) {
+      bg += '<ellipse cx="' + L.c[0] + '" cy="' + L.c[1] + '" rx="' + L.rx + '" ry="' + L.ry + '" fill="' + L.fill + '" opacity=".85"/>';
+      for (let n = 0, tries = 0; n < (L.k === 0 ? 22 : 12) && tries < 400; tries++) {
+        const a = r() * Math.PI * 2, d = Math.sqrt(r()); const x = L.c[0] + Math.cos(a) * L.rx * d * 0.95, y = L.c[1] + Math.sin(a) * L.ry * d * 0.95;
+        if (!outside(x, y, 1.12) || x < 8 || x > 1092 || y < 48 || y > VH - 22) continue;
+        if (L.spr.some(p => Math.abs(p[0] - x) < 46 && Math.abs(p[1] - y) < 34)) continue;
+        if (L.k === 2 && Math.hypot(x - CAMP[0], y - CAMP[1]) < 110) continue;
+        if (L.k === 3 && Math.abs(y - (GATE[1] + (x - GATE[0]) * SY / SX)) < 40) continue;
+        const s = 0.8 + r() * 0.5; n++;
+        items.push([y, L.k === 0 ? tree(x, y, s, r) : L.k === 1 ? (r() < 0.5 ? pit(x, y, s) : bricks(x, y)) : L.k === 2 ? rock(x, y, s, r) : paddy(x, y, s * 0.8)]);
+      }
+      const kind = C().fieldKinds[L.k];
+      for (const [x, y] of L.spr) items.push([y + 30, '<g transform="translate(' + (x - 60) + ' ' + (y - 59) + ') scale(0.5)">' + ART.b[kind] + '</g>']);
+    }
+    items.sort((a, b) => a[0] - b[0]);
+    return { bg, fg: items.map(x => x[1]).join('') };
+  }
+  function chipsSvg(v, narrow) {
+    const SHORT = ['Gỗ', 'Gạch', 'Sắt', 'Lúa'], fs = narrow ? 28 : 15, hh = narrow ? 44 : 26;
+    return LANDS.map(L => {
+      const n = v.fields.filter(f => f.k === L.k), avg = n.length ? n.reduce((a, f) => a + f.l, 0) / n.length : 0;
+      const full = C().fieldNames[L.k] + ' ×' + n.length + ' · cấp TB ' + avg.toFixed(1).replace('.', ',');
+      const txt = narrow ? SHORT[L.k] + ' ×' + n.length + ' · cấp ' + avg.toFixed(1).replace('.', ',') : full;
+      const w = txt.length * fs * 0.56 + fs * 1.3, [x, y0, anc] = L.chip, x0 = anc === 'end' ? x - w : x;
+      const y = y0 < 100 ? y0 + (narrow ? 10 : 0) : y0 - (narrow ? 12 : 0);
+      return '<g class="land" data-act="go" data-v="fields" role="button" tabindex="0" aria-label="' + esc(full) + ', mở trang Ruộng"><title>' + esc(full) + '</title><rect x="' + x0 + '" y="' + (y - hh * 0.65) + '" width="' + w + '" height="' + hh + '" rx="' + hh / 2 + '" fill="rgba(20,12,6,.66)"/><text x="' + (x0 + w / 2) + '" y="' + (y + fs * 0.12) + '" class="chipT" style="font-size:' + fs + 'px">' + esc(txt) + '</text></g>';
+    }).join('');
+  }
+  UI.VIEWS.center = function () {
+    const v = UI.cur(); const tribe = DV.tribeOf(v);
+    const wall = v.b[C().wallSlot], wl = wall ? wall.l : 0;
+    const narrow = (window.innerWidth || 1000) < 640;
+    const k = 0.62, kc = 0.8, br = narrow ? 30 : 16;
+    const lands = landsSvg(v);
+    let g = '<svg viewBox="0 0 1100 ' + VH + '" class="scene center" role="img" aria-label="Trung tâm ' + esc(v.name) + '">';
+    g += '<rect width="1100" height="' + VH + '" fill="#55702F"/>' + lands.bg;
+    // đường từ cổng ra đại bản doanh và ra ngoài
+    const road = (a, b, w) => { const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]), n = [-d[1] / L * w, d[0] / L * w]; return '<polygon points="' + P([[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]) + '" fill="#A88B5A" stroke="#6B5434" stroke-width="1.5"/>'; };
+    g += road(GATE, [GATE[0] + 7 * SX, GATE[1] + 7 * SY], 17) + road(GATE, CAMP, 17);
+    g += lands.fg;
+    // sân trong thành và vạch lưới 5×5
+    g += '<polygon points="' + P([WT, WRt, WB, WL]) + '" fill="#9C8556" stroke="#24160C" stroke-width="2"/>';
+    const G = (gx, gy) => [CX + (gx - gy) * SX, CY + (gx + gy - 4) * SY - SY];
+    for (let a = 0; a <= 5; a++) { const p = G(a - 0.5, -0.5), q = G(a - 0.5, 4.5), p2 = G(-0.5, a - 0.5), q2 = G(4.5, a - 0.5); g += '<line x1="' + p[0] + '" y1="' + (p[1] + SY) + '" x2="' + q[0] + '" y2="' + (q[1] + SY) + '" class="gridl"/><line x1="' + p2[0] + '" y1="' + (p2[1] + SY) + '" x2="' + q2[0] + '" y2="' + (q2[1] + SY) + '" class="gridl"/>'; }
+    // hàng ô kho: nền đá cho dễ nhận
+    const s0 = G(-0.5, 3.5), s1 = G(4.5, 3.5), s2 = G(4.5, 4.5), s3 = G(-0.5, 4.5);
+    g += '<polygon points="' + P([s0, s1, s2, s3].map(p => [p[0], p[1] + SY])) + '" fill="#8A7A5C" opacity=".55"/>';
+    g += wallSvg(wl, tribe, 'back');
+    // ô và công trình trong lưới, vẽ từ sau ra trước
+    const cells = []; for (let i = 0; i < 20; i++) cells.push(i); for (const i of C().storeSlots) cells.push(i);
+    cells.sort((a, b) => CPOS[a][1] - CPOS[b][1] || CPOS[a][0] - CPOS[b][0]);
+    const badges = [];
+    const slotG = (i, x, y, kk, plotW, plotH, badge) => {
+      const b = v.b[i]; const q = v.q.find(q => !q.f && q.slot === i);
+      const label = b ? C().buildings[b.id].name + ' cấp ' + b.l : UI.slotName(i);
+      let o = '<g class="slot" data-act="slot" data-i="' + i + '" tabindex="0" role="button" aria-label="' + esc(label) + '"><title>' + esc(label) + '</title>';
+      if (b && b.l > 0) o += '<g transform="translate(' + (x - 120 * kk) + ' ' + (y - 118 * kk) + ') scale(' + kk + ')">' + ART.b[b.id] + '</g>';
+      else o += '<polygon points="' + x + ',' + (y - plotH) + ' ' + (x + plotW) + ',' + y + ' ' + x + ',' + (y + plotH) + ' ' + (x - plotW) + ',' + y + '" class="plot' + (q ? ' up' : '') + (C().storeSlots.includes(i) ? ' store' : '') + '"/><text x="' + x + '" y="' + (y + 7) + '" class="plus">' + (q ? '…' : i === C().wallSlot ? '▢' : i === C().rallySlot ? '⚑' : '+') + '</text>';
+      if (b && b.l > 0) badges.push('<g class="slot badge" data-act="slot" data-i="' + i + '" aria-hidden="true"><circle cx="' + (x + badge[0]) + '" cy="' + (y + badge[1]) + '" r="' + br + '" class="lvl' + (q ? ' up' : '') + '"/><text x="' + (x + badge[0]) + '" y="' + (y + badge[1] + br * 0.38) + '" class="lvt" style="font-size:' + br + 'px">' + b.l + '</text></g>');
+      return o + '</g>';
+    };
+    for (const i of cells) { const [x, y] = CPOS[i]; g += slotG(i, x, y, k, 40, 23, [26, 15]); }
+    g += wallSvg(wl, tribe, 'front');
+    // cổng thành = nút nâng cấp tường; đại bản doanh to hơn, đứng ngoài cổng
+    g += slotG(C().wallSlot, GATE[0], GATE[1] - 6, 0.66, 44, 25, [34, 16]);
+    g += slotG(C().rallySlot, CAMP[0], CAMP[1], kc, 60, 34, [44, 24]);
+    g += badges.join('') + chipsSvg(v, narrow);
     g += '</svg>';
     return '<section class="village">' + g + UI.villageSide(v) + '</section>';
   };
@@ -3854,8 +4021,7 @@ if(typeof module!=="undefined")module.exports=ART;
   }
   function emptySlot(v, i) {
     const ids = Object.keys(C().buildings).filter(id => {
-      if (i === C().wallSlot) return id === 'tuong_thanh'; if (i === C().rallySlot) return id === 'dai_ban_doanh';
-      if (id === 'tuong_thanh' || id === 'dai_ban_doanh') return false;
+      if (!DV.slotAllows(i, id)) return false;
       const B = C().buildings[id]; if (!B.multi && v.b.some(s => s && s.id === id)) return false;
       if (id === 'de_dai' && !v.cam) return false;
       return true;
@@ -3866,7 +4032,7 @@ if(typeof module!=="undefined")module.exports=ART;
         (miss.length ? '<br><span class="why">Cần: ' + esc(miss.join(', ')) + '</span>' : '') + '</div>' + (c.ok ? '<button class="pri" data-act="doBuild" data-slot="' + i + '" data-f="0" data-id="' + id + '">Xây</button>' : (miss.length ? '' : '<span class="why small">' + esc(c.why) + '</span>')) + '</div>';
     });
     const ok = rows.filter((r, k) => !DV.reqMet(v, ids[k]).length), later = rows.filter((r, k) => DV.reqMet(v, ids[k]).length);
-    return '<h3>' + (i === C().wallSlot ? 'Ô tường thành' : i === C().rallySlot ? 'Ô đại bản doanh' : 'Ô trống') + '</h3>' + ok.join('') + (later.length ? '<details><summary>Chưa đủ điều kiện (' + later.length + ')</summary>' + later.join('') + '</details>' : '');
+    return '<h3>' + UI.slotName(i) + '</h3>' + (C().storeSlots.includes(i) ? '<p class="muted small">Ô kho ở hàng ngoài cùng chỉ dành cho Kho, Kho lương và Hầm ngầm. Kho hay hầm thứ hai trở đi chỉ xây được khi cái trước đã lên cấp tối đa.</p>' : '') + ok.join('') + (later.length ? '<details><summary>Chưa đủ điều kiện (' + later.length + ')</summary>' + later.join('') + '</details>' : '');
   }
 
   // ---------- luyện quân ----------
