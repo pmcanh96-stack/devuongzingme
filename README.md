@@ -11,7 +11,7 @@ Game chiến thuật xây làng kiểu Travian, chơi một mình với máy, l�
 
 ## Trung tâm thành 5×5
 
-Lưới 5×5 ô trong tường thành. Hàng ngoài cùng là 5 ô kho, chỉ dành cho Kho, Kho lương và Hầm ngầm. Tường thành vẽ bao quanh thành, dáng theo tộc (Sunda tường gỗ, Arabia tường đá, Mongo lũy đất) và cao dần, thêm tháp, cờ theo cấp; bấm cổng thành để nâng tường. Đại bản doanh đứng ngoài cổng. Bốn góc quanh thành là rừng gỗ, mỏ gạch, mỏ sắt, ruộng lúa.
+Lưới 5×5 ô trong tường thành. Trên điện thoại khu thành mặc định phóng to cho dễ bấm (vuốt để xem quanh, bấm **Thu nhỏ** để xem cả thành). Hàng ngoài cùng là 5 ô kho, chỉ dành cho Kho, Kho lương và Hầm ngầm. Tường thành vẽ bao quanh thành, dáng theo tộc (Sunda tường gỗ, Arabia tường đá, Mongo lũy đất) và cao dần, thêm tháp, cờ theo cấp; bấm cổng thành để nâng tường. Đại bản doanh đứng ngoài cổng. Bốn góc quanh thành là rừng gỗ, mỏ gạch, mỏ sắt, ruộng lúa.
 
 ![Trung tâm thành](thanh-5x5.png)
 
@@ -21,7 +21,7 @@ Game chỉ chạy ở một tab. Mở thêm tab thứ hai thì game báo và h�
 
 ## Tắt game, thế giới vẫn chạy
 
-Mở lại game (hoặc quay lại tab sau khi điện thoại cho tab ngủ) thì thế giới được tính bù theo **tốc độ vắng mặt**. Chọn **Theo thời gian thực** trong Cài đặt thì vắng bao lâu, thế giới chạy đúng bấy nhiêu như lúc đang chơi.
+Mở lại game (hoặc quay lại tab sau khi điện thoại cho tab ngủ) thì thế giới được tính bù theo **tốc độ vắng mặt**. Màn hình bắt đầu ghi thế giới đang chạy tới khoảng giờ nào; bấm **Chơi tiếp** để tính bù. Chọn **Theo thời gian thực** trong Cài đặt thì vắng bao lâu, thế giới chạy đúng bấy nhiêu như lúc đang chơi.
 
 ## Lưu ván
 
@@ -29,4 +29,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.2. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.3. Toàn bộ game nằm trong một tệp `index.html`.

@@ -61,7 +61,7 @@ main{max-width:1320px;margin:0 auto}
 .scene{width:100%;height:auto;background:radial-gradient(#3C5222,#1E2A12);border-radius:14px;border:1px solid var(--line)}
 .scene .slot{cursor:pointer}.scene .slot:hover>g,.scene .slot:focus>g{filter:brightness(1.15) drop-shadow(0 0 6px #FFE08A)}.scene .slot:focus{outline:none}
 .lvl{fill:#1A140E;stroke:var(--gold);stroke-width:2.5}.lvl.up{stroke:var(--grn);stroke-dasharray:6 3}	.lvt{fill:var(--ink);font:700 20px "Be Vietnam Pro";text-anchor:middle}
-.plot{fill:#8A7448;stroke:#5A4A2A;stroke-width:2;stroke-dasharray:6 4}.plot.store{fill:#7D7466;stroke:#4A4438}.gridl{stroke:#7E6A43;stroke-width:1.2;stroke-dasharray:3 5;opacity:.7}.chipT{fill:#F7EBD0;font:700 15px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scene .land{cursor:pointer}.scene .land:hover rect,.scene .land:focus rect{fill:rgba(60,40,15,.85)}.scene .land:focus{outline:none}.plot.up{stroke:var(--grn)}.plus{fill:#EFE6D2;font:700 22px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scap{fill:var(--ink);font:700 20px "Playfair Display";text-anchor:middle}
+.plot{fill:#8A7448;stroke:#5A4A2A;stroke-width:2;stroke-dasharray:6 4}.plot.store{fill:#7D7466;stroke:#4A4438}.scene .hit{fill:transparent;stroke:none}.cbox{position:relative;min-width:0}.cwrap{overflow:auto;border-radius:14px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.cwrap .scene{display:block}.cwrap.zoom .scene{width:170%;max-width:none}@media(min-width:900px){.cwrap.zoom .scene{width:135%}}.czoom{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(20,12,6,.78);color:#F7EBD0;border:1px solid #C79A45;font-weight:700;font-size:14px;z-index:2}.czoom:hover{background:rgba(60,40,15,.92)}.cwrap.zoom .land{display:none}.gridl{stroke:#7E6A43;stroke-width:1.2;stroke-dasharray:3 5;opacity:.7}.chipT{fill:#F7EBD0;font:700 15px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scene .land{cursor:pointer}.scene .land:hover rect,.scene .land:focus rect{fill:rgba(60,40,15,.85)}.scene .land:focus{outline:none}.plot.up{stroke:var(--grn)}.plus{fill:#EFE6D2;font:700 22px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scap{fill:var(--ink);font:700 20px "Playfair Display";text-anchor:middle}
 .side{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;align-self:start}
 .list{list-style:none;padding:0;margin:4px 0;display:flex;flex-direction:column;gap:4px}.list li{background:#1A140E;border-radius:6px;padding:5px 8px;font-size:14px}.list li.hostile{border-left:3px solid var(--red)}
 .units li{display:flex;align-items:center;gap:6px}.ut{width:30px;height:30px;flex:none}.us{width:46px;height:46px;flex:none;border-radius:8px}.up{width:64px;height:64px;flex:none;border-radius:10px}.hp{width:120px;height:120px;border-radius:14px;flex:none}
@@ -3377,7 +3377,9 @@ if(typeof module!=="undefined")module.exports=ART;
     const m = $('#modal'); m.innerHTML = '<div class="mbox ' + (opts.wide ? 'wide' : '') + '" role="dialog" aria-modal="true"><button class="mx" data-act="closeModal" aria-label="Đóng">×</button>' + html + '</div>';
     m.hidden = false; ST.modal = opts.key || 'x';
     if (opts.key !== 'panel') ST.panel = null;       // hộp thoại khác (xác nhận, báo...) không bị bảng tự cập nhật vẽ đè
-    const f = m.querySelector('input,button.pri,select'); if (f) setTimeout(() => f.focus(), 30);
+    // không tự đặt con trỏ vào ô nhập: trên điện thoại sẽ bật bàn phím. Bàn phím chỉ hiện khi anh chạm vào ô số.
+    const box = m.querySelector('.mbox'); box.tabIndex = -1;
+    const f = m.querySelector('button.pri:not([disabled])') || box; setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) { } }, 30);
   };
   UI.closeModal = function () { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; ST.modal = null; ST.panel = null; UI.render(); };
   UI.confirm = function (text, yes) { UI._yes = yes; UI.modal('<h3>Xác nhận</h3><p>' + text + '</p><div class="row"><button class="pri" data-act="yes">Đồng ý</button><button data-act="closeModal">Thôi</button></div>'); };
@@ -3401,7 +3403,7 @@ if(typeof module!=="undefined")module.exports=ART;
   function writeSave(slot, s, z) {
     UI.store.setItem(KEY(slot), z);
     const c = UI.cloud || { base: {}, san: {} };
-    UI.store.setItem(KEY(slot) + '_meta', JSON.stringify({ t: s.t, real: s.realSaved, tribe: s.players[0].tribe, pop: DV.playerPop(0), map: s.map, name: s.slotName, won: !!s.won, an: s.actN || 0, cb: c.base[slot], san: c.san[slot] || 0, gid: String(s.created || s.seed || '') }));
+    UI.store.setItem(KEY(slot) + '_meta', JSON.stringify({ t: s.t, real: s.realSaved, tribe: s.players[0].tribe, pop: DV.playerPop(0), map: s.map, name: s.slotName, won: !!s.won, an: s.actN || 0, cb: c.base[slot], san: c.san[slot] || 0, gid: String(s.created || s.seed || ''), sp: s.speed, ab: s.absence }));
     UI.store.setItem('devuong_last', String(slot));
   }
   // background: nén ở luồng phụ; force: đưa lên tài khoản ngay nếu được; manual: báo kết quả
@@ -3462,7 +3464,8 @@ if(typeof module!=="undefined")module.exports=ART;
     };
     setTimeout(tick, 30);
   };
-  function fmtReal(sec) { const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60; return h ? h + ' giờ ' + m + ' phút' : m + ' phút'; }
+  function fmtReal(sec) { sec = Math.max(0, Math.round(sec)); const d = Math.floor(sec / 86400), h = Math.floor(sec / 3600) % 24, m = Math.floor(sec / 60) % 60; return d ? d + ' ngày ' + h + ' giờ' : h ? h + ' giờ ' + m + ' phút' : m ? m + ' phút' + (sec % 60 && m < 10 ? ' ' + sec % 60 + ' giây' : '') : sec + ' giây'; }
+  UI.fmtReal = fmtReal;
   UI.awaySummary = function (sum, realSec, title) {
     const rs = sum.reports;
     const cnt = k => rs.filter(r => r.type === k).length;
@@ -3616,7 +3619,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.2';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.3';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['rank', 'Xếp hạng'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -3650,7 +3653,10 @@ if(typeof module!=="undefined")module.exports=ART;
     $('#top').innerHTML = UI.topBar();
     for (const b of $$('#nav button')) b.classList.toggle('on', b.dataset.v === ST.view);
     const f = UI.VIEWS[ST.view] || UI.VIEWS.fields;
+    const cw = $('.cwrap'), cs = cw ? [cw.scrollLeft, cw.scrollTop, cw.classList.contains('zoom')] : null;
     $('#main').innerHTML = f();
+    const nw = $('.cwrap'); if (nw && cs && cs[2] && nw.classList.contains('zoom')) { nw.scrollLeft = cs[0]; nw.scrollTop = cs[1]; }   // giữ chỗ đang xem khi game tự cập nhật
+    else if (nw && nw.classList.contains('zoom')) UI.cZoomCenter();
     if (ST.view === 'map') UI.drawMap();
     UI.live();
     if (ST.panel && !$('#modal').hidden && UI.reopenPanel) UI.reopenPanel();
@@ -3681,7 +3687,7 @@ if(typeof module!=="undefined")module.exports=ART;
     countAct(el.dataset.act);
   });
   // đếm thao tác của anh (để biết máy này có tiến độ chưa đưa lên tài khoản); bỏ qua thao tác chỉ để xem
-  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal']);
+  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom']);
   function countAct(a) { const s = DV.get(); if (s && !ST.onStart && !LOOK.has(a)) s.actN = (s.actN || 0) + 1; }
   document.addEventListener('change', e => {
     if (e.target.id === 'vsel') { ST.vid = +e.target.value; const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.render(); return; }
@@ -3736,7 +3742,7 @@ if(typeof module!=="undefined")module.exports=ART;
   // ---------- trung tâm: lưới 5×5 trong tường thành, đại bản doanh ngoài cổng, 4 vùng tài nguyên quanh thành ----------
   const CX = 550, CY = 350, SX = 76, SY = 44, WR = 5.73, VH = 790;                    // tâm, bước lưới, nửa đường chéo tường (tính theo ô)
   const WT = [CX, CY - WR * SY], WRt = [CX + WR * SX, CY], WB = [CX, CY + WR * SY], WL = [CX - WR * SX, CY];
-  const GATE = WB, CAMP = [398, 692];
+  const GATE = WB, CAMP = [372, 690];
   // vị trí ô: 0–19 như cũ (4 hàng), 22–26 là hàng thứ 5 (ô kho), 20 đại bản doanh ngoài cổng, 21 cổng thành
   const CPOS = (() => { const a = []; const at = (gx, gy) => [CX + (gx - gy) * SX, CY + (gx + gy - 4) * SY];
     for (let i = 0; i < 20; i++) a[i] = at(i % 5, Math.floor(i / 5));
@@ -3813,7 +3819,7 @@ if(typeof module!=="undefined")module.exports=ART;
   const LANDS = [
     { k: 0, c: [215, 170], rx: 260, ry: 160, fill: '#3E5A27', spr: [[165, 160], [305, 108], [90, 258]], chip: [22, 30, 'start'] },
     { k: 1, c: [885, 170], rx: 260, ry: 160, fill: '#8C6440', spr: [[935, 160], [795, 108], [1010, 258]], chip: [1078, 30, 'end'] },
-    { k: 2, c: [190, 620], rx: 250, ry: 190, fill: '#6A675E', spr: [[110, 470], [230, 590], [100, 695]], chip: [22, 776, 'start'] },
+    { k: 2, c: [190, 620], rx: 250, ry: 190, fill: '#6A675E', spr: [[110, 470], [200, 590], [95, 700]], chip: [22, 776, 'start'] },
     { k: 3, c: [920, 620], rx: 250, ry: 190, fill: '#7F9B3B', spr: [[990, 470], [870, 590], [1000, 695]], chip: [1078, 776, 'end'] },
   ];
   function tree(x, y, s, r) {
@@ -3853,7 +3859,7 @@ if(typeof module!=="undefined")module.exports=ART;
       const n = v.fields.filter(f => f.k === L.k), avg = n.length ? n.reduce((a, f) => a + f.l, 0) / n.length : 0;
       const full = C().fieldNames[L.k] + ' ×' + n.length + ' · cấp TB ' + avg.toFixed(1).replace('.', ',');
       const txt = narrow ? SHORT[L.k] + ' ×' + n.length + ' · cấp ' + avg.toFixed(1).replace('.', ',') : full;
-      const w = txt.length * fs * 0.56 + fs * 1.3, [x, y0, anc] = L.chip, x0 = anc === 'end' ? x - w : x;
+      const w = txt.length * fs * 0.56 + fs * 1.3, [x1, y0, anc] = L.chip, x = narrow ? (anc === 'end' ? 998 : 102) : x1, x0 = anc === 'end' ? x - w : x;
       const y = y0 < 100 ? y0 + (narrow ? 10 : 0) : y0 - (narrow ? 12 : 0);
       return '<g class="land" data-act="go" data-v="fields" role="button" tabindex="0" aria-label="' + esc(full) + ', mở trang Ruộng"><title>' + esc(full) + '</title><rect x="' + x0 + '" y="' + (y - hh * 0.65) + '" width="' + w + '" height="' + hh + '" rx="' + hh / 2 + '" fill="rgba(20,12,6,.66)"/><text x="' + (x0 + w / 2) + '" y="' + (y + fs * 0.12) + '" class="chipT" style="font-size:' + fs + 'px">' + esc(txt) + '</text></g>';
     }).join('');
@@ -3862,9 +3868,11 @@ if(typeof module!=="undefined")module.exports=ART;
     const v = UI.cur(); const tribe = DV.tribeOf(v);
     const wall = v.b[C().wallSlot], wl = wall ? wall.l : 0;
     const narrow = (window.innerWidth || 1000) < 640;
-    const k = 0.62, kc = 0.8, br = narrow ? 30 : 16;
+    const k = 0.75, kc = 0.92, br = narrow ? 26 : 17;
     const lands = landsSvg(v);
-    let g = '<svg viewBox="0 0 1100 ' + VH + '" class="scene center" role="img" aria-label="Trung tâm ' + esc(v.name) + '">';
+    // điện thoại: cắt khung sát tường thành cho công trình to, dễ bấm
+    const vb = narrow ? '92 0 916 ' + VH : '0 0 1100 ' + VH;
+    let g = '<svg viewBox="' + vb + '" class="scene center" role="img" aria-label="Trung tâm ' + esc(v.name) + '">';
     g += '<rect width="1100" height="' + VH + '" fill="#55702F"/>' + lands.bg;
     // đường từ cổng ra đại bản doanh và ra ngoài
     const road = (a, b, w) => { const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]), n = [-d[1] / L * w, d[0] / L * w]; return '<polygon points="' + P([[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]) + '" fill="#A88B5A" stroke="#6B5434" stroke-width="1.5"/>'; };
@@ -3882,24 +3890,33 @@ if(typeof module!=="undefined")module.exports=ART;
     const cells = []; for (let i = 0; i < 20; i++) cells.push(i); for (const i of C().storeSlots) cells.push(i);
     cells.sort((a, b) => CPOS[a][1] - CPOS[b][1] || CPOS[a][0] - CPOS[b][0]);
     const badges = [];
-    const slotG = (i, x, y, kk, plotW, plotH, badge) => {
+    const slotG = (i, x, y, kk, plotW, plotH, badge, hit) => {
       const b = v.b[i]; const q = v.q.find(q => !q.f && q.slot === i);
       const label = b ? C().buildings[b.id].name + ' cấp ' + b.l : UI.slotName(i);
       let o = '<g class="slot" data-act="slot" data-i="' + i + '" tabindex="0" role="button" aria-label="' + esc(label) + '"><title>' + esc(label) + '</title>';
+      // vùng bấm phủ cả ô, không chỉ hình công trình
+      const hw = hit ? hit[0] : plotW * 1.25, hh = hit ? hit[1] : plotH * 1.25;
+      o += '<polygon class="hit" points="' + x + ',' + (y - hh) + ' ' + (x + hw) + ',' + y + ' ' + x + ',' + (y + hh) + ' ' + (x - hw) + ',' + y + '"/>';
       if (b && b.l > 0) o += '<g transform="translate(' + (x - 120 * kk) + ' ' + (y - 118 * kk) + ') scale(' + kk + ')">' + ART.b[b.id] + '</g>';
       else o += '<polygon points="' + x + ',' + (y - plotH) + ' ' + (x + plotW) + ',' + y + ' ' + x + ',' + (y + plotH) + ' ' + (x - plotW) + ',' + y + '" class="plot' + (q ? ' up' : '') + (C().storeSlots.includes(i) ? ' store' : '') + '"/><text x="' + x + '" y="' + (y + 7) + '" class="plus">' + (q ? '…' : i === C().wallSlot ? '▢' : i === C().rallySlot ? '⚑' : '+') + '</text>';
       if (b && b.l > 0) badges.push('<g class="slot badge" data-act="slot" data-i="' + i + '" aria-hidden="true"><circle cx="' + (x + badge[0]) + '" cy="' + (y + badge[1]) + '" r="' + br + '" class="lvl' + (q ? ' up' : '') + '"/><text x="' + (x + badge[0]) + '" y="' + (y + badge[1] + br * 0.38) + '" class="lvt" style="font-size:' + br + 'px">' + b.l + '</text></g>');
       return o + '</g>';
     };
-    for (const i of cells) { const [x, y] = CPOS[i]; g += slotG(i, x, y, k, 40, 23, [26, 15]); }
+    for (const i of cells) { const [x, y] = CPOS[i]; g += slotG(i, x, y, k, 56, 32, [30, 20], [SX * 0.98, SY * 0.98]); }
     g += wallSvg(wl, tribe, 'front');
     // cổng thành = nút nâng cấp tường; đại bản doanh to hơn, đứng ngoài cổng
-    g += slotG(C().wallSlot, GATE[0], GATE[1] - 6, 0.66, 44, 25, [34, 16]);
-    g += slotG(C().rallySlot, CAMP[0], CAMP[1], kc, 60, 34, [44, 24]);
+    g += slotG(C().wallSlot, GATE[0], GATE[1] - 6, 0.76, 56, 32, [42, 20], [80, 46]);
+    g += slotG(C().rallySlot, CAMP[0], CAMP[1], kc, 70, 40, [56, 28], [104, 60]);
     g += badges.join('') + chipsSvg(v, narrow);
     g += '</svg>';
-    return '<section class="village">' + g + UI.villageSide(v) + '</section>';
+    const z = UI.cZoomOn();
+    const zb = '<button class="czoom" data-act="cZoom" aria-pressed="' + z + '" title="' + (z ? 'Thu nhỏ để xem cả thành' : 'Phóng to cho dễ bấm, vuốt để xem quanh thành') + '">' + (z ? '− Thu nhỏ' : '+ Phóng to') + '</button>';
+    return '<section class="village"><div class="cbox"><div class="cwrap' + (z ? ' zoom' : '') + '">' + g + '</div>' + zb + '</div>' + UI.villageSide(v) + '</section>';
   };
+  // phóng to: điện thoại mặc định bật (công trình to, dễ bấm), máy tính mặc định tắt; anh bấm nút để đổi
+  UI.cZoomOn = () => { let v = null; try { v = localStorage.getItem('devuong_czoom'); } catch (e) { } return v === null ? (window.innerWidth || 1000) < 640 : v === '1'; };
+  // phóng to: căn giữa vào sân thành
+  UI.cZoomCenter = function () { const w = UI.$('.cwrap.zoom'); if (!w) return; w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2; w.scrollTop = (w.scrollHeight - w.clientHeight) * 0.42; };
   // cột bên: hàng đợi, quân, đoàn quân
   UI.villageSide = function (v) {
     const s = DV.get(); const U = DV.unitsOf(DV.tribeOf(v));
@@ -4615,6 +4632,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const m = UI.$('#modal'); if (!m.hidden && ST.modal === 'away') { const b = m.querySelector('[data-act=absReal]'); if (b) b.closest('.row').outerHTML = '<p class="small ok">Đã chuyển: tắt game thì thế giới chạy theo thời gian thực.</p>'; }
     else UI.render();
   };
+  UI.ACT.cZoom = () => { const on = !UI.cZoomOn(); try { localStorage.setItem('devuong_czoom', on ? '1' : '0'); } catch (e) { } UI.render(); if (on) UI.cZoomCenter(); };
   UI.ACT.absence = el => { DV.get().absence = +el.value; UI.save(); UI.render(); };
   UI.ACT.truce = el => { DV.get().truce = el.checked; UI.save(); UI.render(); };
   UI.ACT.saveTo = el => { const n = +el.dataset.n; if (n !== ST.slot && (UI.meta(n) || UI.cloud.metas[n])) return UI.confirm('Ô ' + n + ' đang có ván khác. Ghi đè ván đó bằng ván này, cả trong máy này lẫn trên tài khoản?', () => saveTo(n)); saveTo(n); };
@@ -4763,7 +4781,7 @@ if(typeof module!=="undefined")module.exports=ART;
   const num = x => (typeof x === 'number' && isFinite(x) ? x : 0);
   const str = (x, n) => (typeof x === 'string' ? x.slice(0, n || 80) : '');
   function clean(x) {
-    return { v: num(x.v), st: str(x.st), gen: x.gen === 'b' ? 'b' : 'a', parts: Math.min(64, Math.max(0, Math.floor(num(x.parts)))), len: num(x.len), dev: str(x.dev, 20), kind: x.kind === 'điện thoại' ? 'điện thoại' : 'máy tính', real: num(x.real), t: num(x.t), an: num(x.an), gid: str(x.gid, 30), name: str(x.name, 60), tribe: CONFIG.tribes[x.tribe] ? x.tribe : 'sunda', pop: num(x.pop), map: CONFIG.maps[x.map] ? x.map : 'nho', won: !!x.won };
+    return { v: num(x.v), st: str(x.st), gen: x.gen === 'b' ? 'b' : 'a', parts: Math.min(64, Math.max(0, Math.floor(num(x.parts)))), len: num(x.len), dev: str(x.dev, 20), kind: x.kind === 'điện thoại' ? 'điện thoại' : 'máy tính', real: num(x.real), t: num(x.t), an: num(x.an), gid: str(x.gid, 30), name: str(x.name, 60), tribe: CONFIG.tribes[x.tribe] ? x.tribe : 'sunda', pop: num(x.pop), map: CONFIG.maps[x.map] ? x.map : 'nho', won: !!x.won, sp: num(x.sp), ab: x.ab === undefined ? undefined : num(x.ab) };
   }
   const devId = (() => { try { let d = localStorage.getItem('devuong_dev'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('devuong_dev', d); } return d; } catch (e) { return 'x' + Math.random().toString(36).slice(2, 9); } })();
   const kind = () => (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ? 'điện thoại' : 'máy tính');
@@ -4859,7 +4877,7 @@ if(typeof module!=="undefined")module.exports=ART;
     try {
       for (let i = 0; i < parts; i++) await C.db.doc(partPath(slot, gen, i)).set({ d: b64.slice(i * PART, (i + 1) * PART), st });
       C.base[slot] = st;
-      await C.db.doc(metaPath(slot)).set({ v: 1, st, gen, parts, len: b64.length, dev: devId, kind: C.kind, real: s.realSaved || Date.now(), t, an, gid: gidOf(s), name: s.slotName || ('Ván ' + slot), tribe: s.players[0].tribe, pop: DV.playerPop(0), map: s.map, won: !!s.won });
+      await C.db.doc(metaPath(slot)).set({ v: 1, st, gen, parts, len: b64.length, dev: devId, kind: C.kind, real: s.realSaved || Date.now(), t, an, gid: gidOf(s), name: s.slotName || ('Ván ' + slot), tribe: s.players[0].tribe, pop: DV.playerPop(0), map: s.map, won: !!s.won, sp: s.speed, ab: s.absence });
       C.san[slot] = an; C.lastT[slot] = t; C.lastAn[slot] = an; C.lastOk = Date.now();
       C.status = 'Đang bật'; UI.setMetaSync && UI.setMetaSync(slot, st, an);
       if (manual) UI.toast('Đã đưa ván lên tài khoản');
@@ -5050,7 +5068,13 @@ if(typeof module!=="undefined")module.exports=ART;
       const note = p === 'cloud' ? 'Bản mới nhất trên tài khoản, lưu ' + when(cm.real) + ' từ ' + esc(cm.kind)
         : p === 'ask' ? 'Máy này và tài khoản (từ ' + esc(cm.kind) + ') mỗi bên có tiến độ riêng, bấm để chọn bản'
         : 'Trong máy này, lưu ' + when(lm.real) + (cm ? ', đã có trên tài khoản' : '');
-      return '<div class="brow"><div class="grow"><b>Ô ' + n + '</b> · ' + esc(m.name) + tr + ' · dân ' + N(m.pop) + ' · ' + DV.fmtClock(m.t) + '<br><span class="muted small">' + note + '</span></div><div class="row slotbtn"><button class="pri" data-act="loadSlot2" data-n="' + n + '">Chơi tiếp</button><button class="del" data-act="delSlot" data-n="' + n + '" aria-label="Xóa ván ở ô ' + n + '">Xóa</button></div></div>';
+      // thế giới vẫn chạy trong lúc tắt game: ước giờ game hiện tại theo tốc độ vắng mặt
+      let live = '';
+      if (m.sp && m.ab !== undefined && !m.won && m.real) {
+        const away = Math.max(0, (Date.now() - m.real) / 1000), a = m.ab === -1 ? m.sp : m.ab, nowT = m.t + away * a;
+        live = '<br><span class="small">' + (a > 0 ? 'Thế giới đang chạy ' + (m.ab === -1 ? 'theo thời gian thực (x' + m.sp + ')' : 'x' + a) + ': đã tới khoảng <b>' + DV.fmtClock(nowT) + '</b> sau ' + UI.fmtReal(away) + ' anh vắng. Bấm Chơi tiếp để tính bù.' : 'Thế giới đứng yên trong lúc anh vắng (tốc độ vắng mặt: dừng hẳn).') + '</span>';
+      }
+      return '<div class="brow"><div class="grow"><b>Ô ' + n + '</b> · ' + esc(m.name) + tr + ' · dân ' + N(m.pop) + ' · lưu lúc ' + DV.fmtClock(m.t) + live + '<br><span class="muted small">' + note + '</span></div><div class="row slotbtn"><button class="pri" data-act="loadSlot2" data-n="' + n + '">Chơi tiếp</button><button class="del" data-act="delSlot" data-n="' + n + '" aria-label="Xóa ván ở ô ' + n + '">Xóa</button></div></div>';
     }).join('');
     const wait = C.on && !C.ready ? '<p class="muted small">Đang tìm bản lưu trên tài khoản Claude…</p>' : '';
     return rows ? '<h2>Chơi tiếp</h2>' + rows + wait : wait;
@@ -5482,7 +5506,18 @@ if(typeof module!=="undefined")module.exports=ART;
 // Tab bị trình duyệt cho ngủ (điện thoại) mà tỉnh dậy thấy tab khác đã nhận ván thì tự dừng, không lưu đè.
 (function () {
   const UI = window.UI, ST = UI.state, DV = window.DV;
-  const KEY = 'devuong_tab', TAKE = 'devuong_tab_take', ID = Math.random().toString(36).slice(2, 10);
+  const KEY = 'devuong_tab', TAKE = 'devuong_tab_take';
+  // tên tab giữ qua lần tải lại (sessionStorage): tải lại trang không bị báo nhầm "đang mở ở tab khác".
+  // Tab nhân bản cũng chép sessionStorage, nên nếu thấy tên mình đang có nhịp mới thì đặt tên khác.
+  const ID = (() => {
+    const fresh = () => Math.random().toString(36).slice(2, 10);
+    try {
+      let id = sessionStorage.getItem('devuong_tabid');
+      const x = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!id || (x && x.id === id && !x.off && Date.now() - (x.t || 0) < 5000)) { id = fresh(); sessionStorage.setItem('devuong_tabid', id); }
+      return id;
+    } catch (e) { return fresh(); }
+  })();
   const T = UI.tabs = { id: ID, owner: false, frozen: false, STALE: window.DV_TAB_STALE || 75000, BEAT: 2000, WAIT: 4000, pending: null, waiting: false };
   let ch = null; try { ch = new BroadcastChannel('devuong_tab'); } catch (e) { }
   const esc = UI.esc || (x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'));
