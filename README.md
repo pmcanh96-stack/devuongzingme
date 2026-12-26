@@ -27,7 +27,7 @@ Dưới bản đồ có **Danh sách thành** kèm tọa độ: của anh, gần
 
 ## Gửi tài nguyên
 
-Chợ có ô chọn nhanh thành của mình, hiện chỗ trống trong kho bên nhận lúc hàng tới và nút **Gửi vừa đủ chỗ trống**. Phần không vừa kho bên nhận được lái buôn chở về, không còn mất. Nhập số có dấu chấm (1.500) cũng hiểu đúng.
+Chợ có ô chọn nhanh thành của mình, hiện chỗ trống trong kho bên nhận lúc hàng tới và nút **Gửi vừa đủ chỗ trống**. Phần không vừa kho bên nhận được lái buôn chở về, không còn mất. Nhập số có dấu chấm (1.500) cũng hiểu đúng. Quân của anh cướp về mà kho không đủ chỗ thì phần dư được giữ lại, nhưng chỉ 1 lần: loại nào kho đang vượt sẵn thì không nhận thêm cho tới khi dùng xuống dưới sức chứa (ô tài nguyên hiện màu cam, ghi "vượt kho").
 
 ## Tọa độ bấm được
 
@@ -51,4 +51,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.6.1. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.6.2. Toàn bộ game nằm trong một tệp `index.html`.

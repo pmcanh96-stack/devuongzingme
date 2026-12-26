@@ -44,7 +44,7 @@ input,select{font-size:16px}input{width:90px}textarea{width:100%;font-size:13px}
 .ghost{min-height:34px;padding:4px 10px}.alarm{background:#7A1E14;border-color:#FF7A5A;font-weight:700;animation:pulse 1.2s infinite}@keyframes pulse{50%{background:#A8291B}}
 .tb2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
 .rs{position:relative;background:#1A140E;border:1px solid var(--line);border-radius:8px;padding:4px 8px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;overflow:hidden}
-.rs b{font-size:16px}.rs .rate{margin-left:auto;font-size:12px;color:var(--grn)}.rs .rate.neg{color:var(--red)}.rs i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold)}.rs.full i{background:var(--red)}
+.rs b{font-size:16px}.rs .rate{margin-left:auto;font-size:12px;color:var(--grn)}.rs .rate.neg{color:var(--red)}.rs i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold)}.rs.full i{background:var(--red)}.rs.over b,.rs.over .rate{color:#f0a030}.rs.over i{background:#f0a030}
 .ri{width:20px;height:20px;flex:none;vertical-align:-4px}
 #nav{display:flex;gap:4px;overflow-x:auto;padding:6px 12px;background:#1E1711;border-bottom:1px solid var(--line);position:sticky;top:var(--toph,96px);z-index:19}
 #nav button{flex:none;min-height:36px;padding:4px 12px;background:none;border-color:transparent}#nav button.on{border-color:var(--gold);background:#3E2F1E}
@@ -1252,15 +1252,31 @@ if(typeof module!=="undefined")module.exports=ART;
       // thành mất khi đang về: chuyển về thủ đô
       const cap = s.villages[s.players[m.owner].cap];
       if (v) for (let i = 0; i < 11; i++) v.moving[i] = Math.max(0, v.moving[i] - m.units[i]);
-      if (cap && cap.id !== m.from) { DV.sync(cap); for (let i = 0; i < 11; i++) cap.units[i] += m.units[i]; if (m.hero) heroHome(m.owner, cap.id); }
+      if (cap && cap.id !== m.from) { DV.sync(cap); for (let i = 0; i < 11; i++) cap.units[i] += m.units[i]; if (m.hero) heroHome(m.owner, cap.id); if (s.players[m.owner].human) storeLoot(cap, m); }
       else if (m.hero) DV.heroLost(m.owner);
       return;
     }
     DV.sync(v);
     for (let i = 0; i < 11; i++) { v.moving[i] = Math.max(0, v.moving[i] - m.units[i]); v.units[i] += m.units[i]; }
-    const cap = DV.storageCap(v);
-    for (let i = 0; i < 4; i++) if (m.res[i]) v.res[i] = Math.max(v.res[i], Math.min(i < 3 ? cap[0] : cap[1], v.res[i] + m.res[i]));
+    if (s.players[m.owner].human) storeLoot(v, m);
+    else { const cap = DV.storageCap(v); for (let i = 0; i < 4; i++) if (m.res[i]) v.res[i] = Math.max(v.res[i], Math.min(i < 3 ? cap[0] : cap[1], v.res[i] + m.res[i])); }
     if (m.hero) heroHome(m.owner, v.id);
+  }
+  // của cướp về thành người chơi: phần vượt kho được giữ lại, nhưng chỉ 1 lần —
+  // loại nào kho đang vượt sẵn thì không nhận thêm, phải dùng bớt xuống dưới sức chứa mới giữ được lần sau
+  function storeLoot(v, m) {
+    if (!m.res || !m.res.some(x => x > 0)) return;
+    const cap = DV.storageCap(v); const kept = [0, 0, 0, 0], lost = [0, 0, 0, 0];
+    for (let i = 0; i < 4; i++) {
+      const n = m.res[i]; if (!n) continue; const c = i < 3 ? cap[0] : cap[1];
+      if (v.res[i] >= c) { lost[i] = n; continue; }
+      v.res[i] += n; if (v.res[i] > c) kept[i] = Math.round(v.res[i] - c);
+    }
+    const nk = kept.reduce((a, b) => a + b, 0), nl = lost.reduce((a, b) => a + b, 0);
+    if (nk || nl) DV.report(0, { type: 'loot', title: (nl ? 'Kho ' + v.name + ' đang vượt sức chứa' : 'Kho ' + v.name + ' tạm vượt sức chứa'), vid: v.id,
+      text: 'Quân về ' + v.name + ' ' + DV.fmtXY(v.x, v.y) + ' mang ' + resTxt(m.res) + '.' +
+        (nk ? ' Giữ lại phần vượt kho: ' + resTxt(kept) + '. Loại đang vượt sẽ ngừng tăng cho tới khi dùng xuống dưới sức chứa.' : '') +
+        (nl ? ' Kho đã vượt sẵn nên ' + resTxt(lost) + ' bị bỏ lại (phần vượt kho chỉ được giữ 1 lần).' : '') });
   }
   function heroHome(pid, vid) {
     const h = S().players[pid].hero; if (!h || h.state === 'dead') return;
@@ -3619,6 +3635,8 @@ if(typeof module!=="undefined")module.exports=ART;
       el.querySelector('b').textContent = N(val);
       el.querySelector('i').style.width = Math.min(100, val / c * 100) + '%';
       el.classList.toggle('full', val >= c - 1);
+      const rt = el.querySelector('.rate'); if (rt) { if (rt.dataset.r == null) rt.dataset.r = rt.textContent; const ov = val > c + 1 && net[i] > 0; rt.textContent = ov ? 'vượt kho' : rt.dataset.r; }
+      el.classList.toggle('over', val > c + 1); el.title = val > c + 1 ? 'Đang vượt sức chứa (' + N(c) + '): ngừng tăng, cướp về thêm sẽ bị bỏ lại' : '';
     }
     const ck = $('#clock'); if (ck) ck.textContent = DV.fmtClock() + (ST.paused ? ' · tạm dừng' : '');
     for (const el of $$('.cd')) { const left = +el.dataset.end - s.t; el.textContent = left > 0 ? UI.dur(left) : 'xong'; }
@@ -3717,7 +3735,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.6.1';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.6.2';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
