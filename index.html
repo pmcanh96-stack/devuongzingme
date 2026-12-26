@@ -155,7 +155,7 @@ if(typeof module!=="undefined")module.exports=ART;
     marchSpeeds: [0, 50, 25, 10],          // 0 = bằng tốc độ game
     absenceSpeeds: [0, 1, 5, 10, 20, -1],  // -1 = bằng tốc độ khi chơi
     wakeGapSeconds: 90,                    // tab ngủ lâu hơn chừng này (giây thật) thì tính bù như lúc tắt game
-    defaultAbsence: 10,
+    defaultAbsence: -1,                    // tắt game vẫn chạy như lúc chơi (anh chọn được x0–x20 khi tạo ván hoặc trong Cài đặt)
     protectionDays: 7,
     demolish: { timeFactor: 0.5 },
     // người chơi máy vào ván dần: lúc đầu một phần, còn lại vào theo đợt trong 'days' ngày game, mỗi đợt cách nhau 1–2 ngày; người mới vào có bảo hộ riêng
@@ -3688,7 +3688,7 @@ if(typeof module!=="undefined")module.exports=ART;
     s.realNow = Date.now();
     // tab bị trình duyệt cho ngủ hay máy tắt màn hình rồi mới tỉnh: tính bù như lúc tắt game (theo tốc độ vắng mặt)
     const wall = Date.now(), gap = ST.wall ? (wall - ST.wall) / 1000 : 0; ST.wall = wall;
-    let dt = (now - last) / 1000; last = now; if (dt > 60) dt = 60;
+    let dt = (now - last) / 1000; last = now; if (dt > CONFIG.wakeGapSeconds) dt = CONFIG.wakeGapSeconds;   // ngắt dưới 90 giây vẫn tính đủ ở tốc độ chơi
     if (gap > CONFIG.wakeGapSeconds && !ST.paused && !s.won) {
       if (UI.tabs && !UI.tabs.mayRun()) return;
       return UI.catchUp(gap, 'Chào anh trở lại');
@@ -3820,7 +3820,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.7';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.7.1';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -4294,11 +4294,13 @@ if(typeof module!=="undefined")module.exports=ART;
     const list = U.map((u, i) => i).filter(i => DV.trainBuildingFor(U[i]) === bkey);
     const rows = list.map(i => {
       const u = U[i]; const c = DV.checkTrain(v, i, 1); const max = DV.maxTrain(v, i);
-      return '<div class="brow">' + UI.unitImg(tribe, i, 'up') + '<div class="grow"><b>' + esc(u.name) + '</b>' + (v.sm[i] ? ' <span class="tag">rèn ' + v.sm[i] + '</span>' : '') + '<br><span class="muted small">' + unitStats(tribe, i, v.sm[i]) + '</span><br>' + UI.cost(u.cost, v) + ' · ' + UI.dur(DV.unitTime(v, i)) + '/lính</div>' +
+      return '<div class="brow">' + UI.unitImg(tribe, i, 'up') + '<div class="grow"><b>' + esc(u.name) + '</b>' + (v.sm[i] ? ' <span class="tag">rèn ' + v.sm[i] + '</span>' : '') + '<br><span class="muted small">' + unitStats(tribe, i, v.sm[i]) + '</span><br>' + UI.cost(u.cost, v) + ' · ' + UI.dur(DV.unitTime(v, i)) + '/lính <span class="muted">(' + UI.durG(DV.unitTime(v, i)) + ' game)</span></div>' +
         (v.rs[i] ? '<div class="tin">' + UI.inp('tr' + i, '') + '<button class="mini" data-act="maxTrain" data-i="' + i + '">tối đa ' + max + '</button><button class="pri" data-act="train" data-i="' + i + '">Luyện</button>' + (c.ok ? '' : '<span class="why small">' + esc(c.why) + '</span>') + '</div>' : '<span class="why small">Chưa nghiên cứu</span>') + '</div>';
     });
     const Q = v.tq[bkey].map(x => '<li>' + x.n + ' ' + esc(U[x.u].name) + ' · lính tiếp ' + UI.timer(x.tNext) + ' · xong cả đợt ' + UI.timer(x.tNext + (x.n - 1) * x.each) + '</li>').join('');
-    return rows.join('') + (Q ? '<h4>Hàng luyện</h4><ul class="list">' + Q + '</ul>' : '');
+    const g = DV.get(); let away = '';
+    if (g.absence !== -1) away = '<div class="tip">Đang mở game lính ra đúng x' + g.speed + '. Tắt màn hình, chuyển app hay đóng trình duyệt quá 90 giây thì thế giới ' + (g.absence === 0 ? 'dừng hẳn, lính không ra thêm' : 'chạy x' + g.absence + ', lính ra chậm hơn ' + Math.round(g.speed / g.absence) + ' lần') + '.<div class="row"><button data-act="absReal">Chạy x' + g.speed + ' cả khi tắt game</button></div></div>';
+    return away + rows.join('') + (Q ? '<h4>Hàng luyện</h4><ul class="list">' + Q + '</ul>' : '');
   }
   UI.ACT.maxTrain = el => { const v = UI.cur(); const i = +el.dataset.i; ST.form['tr' + i] = String(DV.maxTrain(v, i)); UI.reopenPanel(); };
   UI.ACT.train = el => { const v = UI.cur(); const i = +el.dataset.i; const n = +(ST.form['tr' + i] || UI.$('#tr' + i).value || 0); const r = UI.res(DV.train(v, i, n)); if (r.ok) { ST.form['tr' + i] = ''; UI.toast('Đã xếp luyện ' + n + ' ' + DV.unitsOf(DV.tribeOf(v))[i].name); UI.render(); } };
@@ -4915,6 +4917,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = DV.get(); if (!s) return; s.absence = -1; UI.save(null, false, true);
     UI.toast('Từ nay tắt game thì thế giới vẫn chạy x' + s.speed + ' như lúc chơi');
     const m = UI.$('#modal'); if (!m.hidden && ST.modal === 'away') { const b = m.querySelector('[data-act=absReal]'); if (b) b.closest('.row').outerHTML = '<p class="small ok">Đã chuyển: tắt game thì thế giới chạy theo thời gian thực.</p>'; }
+    else if (!m.hidden && ST.panel) UI.reopenPanel();
     else UI.render();
   };
   UI.ACT.cZoom = () => { const on = !UI.cZoomOn(); try { localStorage.setItem('devuong_czoom', on ? '1' : '0'); } catch (e) { } UI.render(); if (on) UI.cZoomCenter(); };
@@ -4999,7 +5002,7 @@ if(typeof module!=="undefined")module.exports=ART;
       '<label>Cỡ bản đồ ' + sel('nmap', Object.entries(CONFIG.maps).map(([k, m]) => [k, m.name + ' ' + (2 * m.R + 1) + '×' + (2 * m.R + 1) + ', ' + m.ai + ' máy']), 'lon') + '</label>' +
       '<label>Tốc độ game ' + sel('nspeed', CONFIG.speeds.map(x => [x, 'x' + x + (x === 100 ? ' (1 ngày game = 14,4 phút)' : '')]), 100) + '</label>' +
       '<label>Tốc độ hành quân ' + sel('nmarch', CONFIG.marchSpeeds.map(x => [x, x ? 'x' + x + ' (đi chậm hơn game)' : 'Bằng tốc độ game']), 0) + '</label>' +
-      '<label>Tốc độ khi tắt game ' + sel('nabs', CONFIG.absenceSpeeds.map(a => [a, a === 0 ? 'Dừng hẳn' : a === -1 ? 'Theo thời gian thực (như lúc chơi)' : 'x' + a + (a === 10 ? ' (mặc định)' : '')]), 10) + '</label>' +
+      '<label>Tốc độ khi tắt game ' + sel('nabs', CONFIG.absenceSpeeds.map(a => [a, a === 0 ? 'Dừng hẳn' : a === -1 ? 'Theo thời gian thực, như lúc chơi (mặc định)' : 'x' + a]), -1) + '</label>' +
       '<label>Lúc vắng mặt ' + sel('ntruce', [[1, 'Đình chiến'], [0, 'Không đình chiến']], 1) + '</label>' +
       '<label>Chế độ ' + sel('nmode', [['xung_de', 'Xưng Đế: xây Đế Đài cấp 20 để thắng'], ['tu_do', 'Tự do: chơi đến khi chán']], 'xung_de') + '</label>' +
       '<label>Khởi đầu ' + sel('nquick', [[1, 'Vượt qua tân thủ: làng xây sẵn, luyện lính được ngay'], [0, 'Bình thường: xây từ đầu']], 1) + '</label>' +

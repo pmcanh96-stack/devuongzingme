@@ -25,6 +25,10 @@ Trang Quân có mục **Gộp / tách quân**: chuyển lính giữa các thành
 
 Dưới bản đồ có **Danh sách thành** kèm tọa độ: của anh, gần đây, liên minh, tất cả, và ô tìm theo tên.
 
+## Tốc độ khi tắt game
+
+Ván mới mặc định **chạy theo thời gian thực**: tắt màn hình, chuyển app hay đóng trình duyệt thì xây nhà, luyện quân, quân đi vẫn chạy đúng tốc độ đã chọn (x100…). Ván cũ đang để x10 thì đổi trong **Cài đặt → Khi tắt game**, hoặc bấm nút ngay trong bảng luyện quân.
+
 ## Phá dỡ công trình
 
 Bấm vào công trình trong thành, mở mục **Phá dỡ** ở cuối bảng, chọn hạ xuống cấp nào hoặc phá hẳn. Mỗi cấp mất nửa thời gian xây cấp đó, không trả lại tài nguyên, mỗi thành phá 1 công trình một lúc, huỷ được giữa chừng. Phá hẳn thì ô trống lại để xây công trình khác.
@@ -59,4 +63,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.7. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.7.1. Toàn bộ game nằm trong một tệp `index.html`.
