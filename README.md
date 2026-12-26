@@ -25,6 +25,14 @@ Trang Quân có mục **Gộp / tách quân**: chuyển lính giữa các thành
 
 Dưới bản đồ có **Danh sách thành** kèm tọa độ: của anh, gần đây, liên minh, tất cả, và ô tìm theo tên.
 
+## Phá dỡ công trình
+
+Bấm vào công trình trong thành, mở mục **Phá dỡ** ở cuối bảng, chọn hạ xuống cấp nào hoặc phá hẳn. Mỗi cấp mất nửa thời gian xây cấp đó, không trả lại tài nguyên, mỗi thành phá 1 công trình một lúc, huỷ được giữa chừng. Phá hẳn thì ô trống lại để xây công trình khác.
+
+## Người chơi vào dần
+
+Khi tạo ván, mục **Người chơi khác** mặc định là *Vào dần theo đợt*: lúc đầu khoảng 1/3 số máy, số còn lại vào rải rác trong 24 ngày game, mỗi đợt cách nhau 1–2 ngày. Người vào muộn đóng thành ở vòng ngoài và được bảo hộ 3 ngày game (mất bảo hộ nếu tự đi đánh). Trang Xếp hạng cho biết còn bao nhiêu người sắp vào và đợt tới lúc nào.
+
 ## Gửi tài nguyên
 
 Chợ có ô chọn nhanh thành của mình, hiện chỗ trống trong kho bên nhận lúc hàng tới và nút **Gửi vừa đủ chỗ trống**. Phần không vừa kho bên nhận được lái buôn chở về, không còn mất. Nhập số có dấu chấm (1.500) cũng hiểu đúng. Quân của anh cướp về mà kho không đủ chỗ thì phần dư được giữ lại, nhưng chỉ 1 lần: loại nào kho đang vượt sẵn thì không nhận thêm cho tới khi dùng xuống dưới sức chứa (ô tài nguyên hiện màu cam, ghi "vượt kho").
@@ -51,4 +59,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.6.2. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.7. Toàn bộ game nằm trong một tệp `index.html`.
