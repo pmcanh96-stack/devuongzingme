@@ -25,6 +25,10 @@ Trang Quân có mục **Gộp / tách quân**: chuyển lính giữa các thành
 
 Dưới bản đồ có **Danh sách thành** kèm tọa độ: của anh, gần đây, liên minh, tất cả, và ô tìm theo tên.
 
+## Gửi tài nguyên
+
+Chợ có ô chọn nhanh thành của mình, hiện chỗ trống trong kho bên nhận lúc hàng tới và nút **Gửi vừa đủ chỗ trống**. Phần không vừa kho bên nhận được lái buôn chở về, không còn mất. Nhập số có dấu chấm (1.500) cũng hiểu đúng.
+
 ## Tọa độ bấm được
 
 Mọi tọa độ dạng (x|y) trong chuông, báo cáo, tin nổi, bảng thành, danh sách quân đều bấm được: game sang trang Bản đồ, căn giữa và tô vàng ô đó. Tin quân địch đến ghi cả thành và tọa độ nơi xuất phát.
@@ -47,4 +51,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.6. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.6.1. Toàn bộ game nằm trong một tệp `index.html`.

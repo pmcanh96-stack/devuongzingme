@@ -1144,6 +1144,14 @@ if(typeof module!=="undefined")module.exports=ART;
   // Gửi lái buôn chở tài nguyên
   DV.merchantsFree = function (v) { return Math.max(0, DV.bLevel(v, 'cho') - v.merchBusy); };
   DV.merchantCarry = v => C().tribes[DV.tribeOf(v)].merchant.carry * (1 + DV.allianceBonus(v.owner, 'thuong_mai'));
+  // chỗ trống trong kho của thành nhận, đã trừ hàng đang trên đường tới
+  // sec: thời gian tới nơi (giây game) để trừ thêm phần thành nhận tự làm ra trên đường
+  DV.tradeRoom = function (v, sec) {
+    DV.sync(v); const cap = DV.storageCap(v); const rate = sec ? DV.netRates(v) : [0, 0, 0, 0];
+    const r = v.res.map((x, i) => (i < 3 ? cap[0] : cap[1]) - x - Math.max(0, rate[i]) * (sec || 0) / 3600);
+    for (const m of Object.values(S().moves)) if (m.kind === 'trade' && m.tv === v.id) for (let i = 0; i < 4; i++) r[i] -= m.res[i];
+    return r.map(x => Math.max(0, Math.floor(x)));
+  };
   DV.checkTrade = function (v, tx, ty, res) {
     DV.sync(v);
     if (v.reloc) return { ok: false, why: 'Thành đang chuẩn bị dời' };
@@ -1159,7 +1167,7 @@ if(typeof module!=="undefined")module.exports=ART;
   DV.sendTrade = function (v, tx, ty, res, tag) {
     const c = DV.checkTrade(v, tx, ty, res); if (!c.ok) return c;
     const s = S(); DV.pay(v, c.res); v.merchBusy += c.need;
-    const m = { id: DV.uid(), kind: 'trade', owner: v.owner, from: v.id, sx: v.x, sy: v.y, tx, ty, tv: c.T.vid, units: DV.zero(), tribe: DV.tribeOf(v), hero: false, res: c.res, merch: c.need, tStart: s.t, tEnd: s.t + c.sec, tag: tag || null };
+    const m = { id: DV.uid(), kind: 'trade', owner: v.owner, from: v.id, sx: v.x, sy: v.y, tx, ty, tv: c.T.vid, units: DV.zero(), tribe: DV.tribeOf(v), hero: false, res: c.res, merch: c.need, tStart: s.t, tEnd: s.t + c.sec, tag: tag || null, towner: S().villages[c.T.vid] ? S().villages[c.T.vid].owner : null };
     s.moves[m.id] = m; DV.push(m.tEnd, 'arrive', m.id);
     return { ok: true, move: m };
   };
@@ -1171,15 +1179,34 @@ if(typeof module!=="undefined")module.exports=ART;
     delete s.moves[mid];
     const from = s.villages[m.from];
     if (m.kind === 'return') return arriveHome(m);
-    if (m.kind === 'mreturn') { if (from) from.merchBusy = Math.max(0, from.merchBusy - m.merch); return; }
-    if (m.kind === 'trade') {
-      const tv = s.villages[m.tv];
-      if (tv && tv.x === m.tx && tv.y === m.ty) {
-        DV.sync(tv); const cap = DV.storageCap(tv);
-        for (let i = 0; i < 4; i++) tv.res[i] = Math.max(tv.res[i], Math.min(i < 3 ? cap[0] : cap[1], tv.res[i] + m.res[i]));
-        DV.onTradeDelivered && DV.onTradeDelivered(m, tv);
+    if (m.kind === 'mreturn') {
+      if (from) {
+        from.merchBusy = Math.max(0, from.merchBusy - m.merch);
+        if (m.res && m.res.some(x => x > 0) && from.owner === m.owner) { DV.sync(from); for (let i = 0; i < 4; i++) from.res[i] += m.res[i]; }   // hàng chở về luôn được cất lại
       }
-      if (from) { const back = { ...m, id: DV.uid(), kind: 'mreturn', tStart: s.t, tEnd: s.t + (m.tEnd - m.tStart), res: [0, 0, 0, 0] }; s.moves[back.id] = back; DV.push(back.tEnd, 'arrive', back.id); }
+      return;
+    }
+    if (m.kind === 'trade') {
+      const tv = s.villages[m.tv]; const got = [0, 0, 0, 0]; const left = m.res.slice();
+      const same = tv && tv.x === m.tx && tv.y === m.ty && (m.towner == null || tv.owner === m.towner);
+      if (same) {
+        DV.sync(tv); const cap = DV.storageCap(tv);
+        for (let i = 0; i < 4; i++) { const room = Math.max(0, Math.floor((i < 3 ? cap[0] : cap[1]) - tv.res[i])); got[i] = Math.min(room, m.res[i]); tv.res[i] += got[i]; left[i] = m.res[i] - got[i]; }
+        DV.onTradeDelivered && DV.onTradeDelivered(m, tv, got);
+      }
+      const nLeft = left.reduce((a, b) => a + b, 0);
+      const back = from ? { ...m, id: DV.uid(), kind: 'mreturn', tStart: s.t, tEnd: s.t + (m.tEnd - m.tStart), res: left } : null;
+      if (back) { s.moves[back.id] = back; DV.push(back.tEnd, 'arrive', back.id); }
+      if (nLeft > 0 && s.players[m.owner] && s.players[m.owner].human) {
+        const nm = tv ? tv.name + ' ' + DV.fmtXY(m.tx, m.ty) : DV.fmtXY(m.tx, m.ty);
+        DV.report(0, { type: 'trade', title: same ? 'Kho ' + tv.name + ' không đủ chỗ' : 'Lái buôn không giao được hàng', vid: from ? from.id : null,
+          text: (same ? 'Lái buôn tới ' + nm + ': giao ' + resTxt(got) + '. Kho đầy nên ' + resTxt(left) : (tv && tv.owner !== m.towner ? nm + ' đã đổi chủ' : 'Thành ở ' + nm + ' đã dời đi') + ', ' + resTxt(left)) +
+            (back ? ' được chở về ' + from.name + ' ' + DV.fmtXY(from.x, from.y) + '.' : ' bị mất vì thành gửi không còn.') });
+      }
+      else if (nLeft > 0 && same && tv.owner === 0 && s.players[m.owner] && !s.players[m.owner].human) {   // máy chở hàng đổi cho anh mà kho anh đầy
+        DV.report(0, { type: 'trade', title: 'Kho ' + tv.name + ' không đủ chỗ', vid: tv.id,
+          text: 'Hàng của ' + s.players[m.owner].name + ' tới ' + tv.name + ' ' + DV.fmtXY(tv.x, tv.y) + ': nhận ' + resTxt(got) + '. Kho đầy nên ' + resTxt(left) + ' được chở trả lại.' });
+      }
       return;
     }
     const T = DV.tile(m.tx, m.ty);
@@ -1249,6 +1276,8 @@ if(typeof module!=="undefined")module.exports=ART;
     for (let i = 0; i < 11; i++) tv.units[i] += m.units[i];
     if (s.players[m.owner].human) DV.report(0, { type: 'move', title: 'Quân đã tới ' + tv.name, vid: tv.id, text: UI_units(m) + ' từ ' + (from ? from.name + ' ' : '') + DV.fmtXY(m.sx, m.sy) + ' đã nhập vào ' + tv.name + ' ' + DV.fmtXY(tv.x, tv.y) + '.' });
   }
+  const resTxt = r => { const N = C().resNames; const t = r.map((n, i) => n > 0 ? DV.fmtN(Math.floor(n)) + ' ' + N[i].toLowerCase() : '').filter(Boolean).join(', '); return t || 'không có gì'; };
+  DV.resTxt = resTxt;
   const UI_units = m => { const U = DV.unitsOf(m.tribe); return m.units.map((n, i) => n ? DV.fmtN(n) + ' ' + U[i].name : '').filter(Boolean).join(', '); };
   function arriveSettle(m, T) {
     const s = S(); const p = s.players[m.owner]; const from = s.villages[m.from];
@@ -2365,6 +2394,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = S(); const o = s.market.find(x => x.id === oid); if (!o) return { ok: false, why: 'Đơn không còn' };
     const av = s.villages[o.vid]; if (!av) return { ok: false, why: 'Làng máy không còn' };
     const res = [0, 0, 0, 0]; res[o.want] = o.wAmt;
+    const room = DV.tradeRoom(v)[o.give]; if (room < o.gAmt) return { ok: false, why: 'Kho không đủ chỗ nhận ' + DV.fmtN(o.gAmt) + ' ' + C().resNames[o.give].toLowerCase() + ' (còn trống ' + DV.fmtN(room) + ')' };
     const r = DV.sendTrade(v, av.x, av.y, res, 'offer'); if (!r.ok) return r;
     // máy chở hàng về cho anh
     DV.sync(av); const give = [0, 0, 0, 0]; give[o.give] = Math.min(o.gAmt, Math.floor(av.res[o.give]));
@@ -3377,7 +3407,7 @@ if(typeof module!=="undefined")module.exports=ART;
   };
   // hook: thiện cảm
   DV.onReinforced = function (m, tv) { if (m.owner === 0 && tv.owner !== 0) DV.affinity(tv.owner, 5); };
-  DV.onTradeDelivered = function (m, tv) { if (m.owner === 0 && tv.owner !== 0 && m.tag !== 'offer') DV.affinity(tv.owner, Math.min(5, Math.floor(m.res.reduce((a, b) => a + b, 0) / 1000))); };
+  DV.onTradeDelivered = function (m, tv, got) { if (m.owner === 0 && tv.owner !== 0 && m.tag !== 'offer') DV.affinity(tv.owner, Math.min(5, Math.floor((got || m.res).reduce((a, b) => a + b, 0) / 1000))); };
   DV.onBattle = function (m, v, R, rep) {
     const ap = S().players[m.owner];
     if (ap && ap.mem && rep && (m.kind === 'raid' || m.kind === 'attack')) {
@@ -3687,7 +3717,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.6';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.6.1';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -3755,7 +3785,7 @@ if(typeof module!=="undefined")module.exports=ART;
     countAct(el.dataset.act);
   });
   // đếm thao tác của anh (để biết máy này có tiến độ chưa đưa lên tài khoản); bỏ qua thao tác chỉ để xem
-  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY', 'clMode', 'clMore', 'clRe', 'mvRe', 'mvPrev', 'mvMax', 'mvAll']);
+  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY', 'clMode', 'clMore', 'clRe', 'mvRe', 'mvPrev', 'mvMax', 'mvAll', 'mPrev', 'mDst', 'mFit']);
   function countAct(a) { const s = DV.get(); if (s && !ST.onStart && !LOOK.has(a)) s.actN = (s.actN || 0) + 1; }
   document.addEventListener('change', e => {
     if (e.target.id === 'vsel') { ST.vid = +e.target.value; const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.render(); return; }
@@ -3782,6 +3812,7 @@ if(typeof module!=="undefined")module.exports=ART;
   ST.form = ST.form || {};
   UI.fv = (id, d) => (ST.form[id] != null ? ST.form[id] : d);
   UI.inp = (id, val, attrs) => '<input id="' + id + '" data-inp="keep" value="' + esc(UI.fv(id, val)) + '" ' + (attrs || 'inputmode="numeric"') + '>';
+  UI.numIn = x => { const n = parseInt(String(x == null ? '' : x).replace(/[\s.,_']/g, ''), 10); return isFinite(n) && n > 0 ? n : 0; };   // số lượng: bỏ dấu chấm/phẩy ngăn nghìn (1.500 = 1500)
   UI.ACT.keep = el => { ST.form[el.id] = el.type === 'checkbox' ? el.checked : el.value; if (el.dataset.after && UI.ACT[el.dataset.after]) UI.ACT[el.dataset.after](el); };
 
   // vòng số cấp: to hơn trên màn hẹp cho dễ đọc
@@ -4039,8 +4070,9 @@ if(typeof module!=="undefined")module.exports=ART;
   UI.moveLine = function (m, v) {
     const s = DV.get(); const k = DV.KIND_NAME[m.kind] || m.kind; const hostile = DV.HOSTILE[m.kind] && m.owner !== 0;
     let who = m.owner === 0 ? '' : esc(s.players[m.owner].name) + ' · ';
-    const to = s.villages[m.tv]; const toName = m.kind === 'return' ? 'về ' + esc((s.villages[m.from] || {}).name || '') : to ? esc(to.name) : esc(DV.fmtXY(m.tx, m.ty));
-    const showUnits = m.owner === 0 ? ' · ' + UI.unitsShort(m.units, m.tribe) + (m.hero ? ' + tướng' : '') : '';
+    const to = s.villages[m.tv]; const toName = m.kind === 'return' || m.kind === 'mreturn' ? 'về ' + esc((s.villages[m.from] || {}).name || '') : to ? esc(to.name) : esc(DV.fmtXY(m.tx, m.ty));
+    const isM = m.kind === 'trade' || m.kind === 'mreturn';
+    const showUnits = m.owner === 0 && isM ? (m.res && m.res.some(x => x > 0) ? ' · chở ' + m.res.map((n, i) => n > 0 ? UI.RES_ICON[i] + N(n) : '').join(' ') : '') : m.owner === 0 ? ' · ' + UI.unitsShort(m.units, m.tribe) + (m.hero ? ' + tướng' : '') : '';
     return '<li class="' + (hostile ? 'hostile' : '') + '">' + who + k + ' → ' + toName + showUnits + ' · ' + UI.timer(m.tEnd) + '</li>';
   };
 
@@ -4181,7 +4213,7 @@ if(typeof module!=="undefined")module.exports=ART;
   };
   UI.readSend = function (v) {
     const kind = ST.form.skind || 'raid';
-    const U = DV.unitsOf(DV.tribeOf(v)); const units = U.map((u, i) => kind === 'scout' && !u.scout ? 0 : Math.max(0, Math.floor(+(ST.form['su' + i] || 0))));
+    const U = DV.unitsOf(DV.tribeOf(v)); const units = U.map((u, i) => kind === 'scout' && !u.scout ? 0 : UI.numIn(ST.form['su' + i]));
     return { kind, tx: +(ST.form.sx), ty: +(ST.form.sy), units, hero: kind === 'scout' || kind === 'move' ? false : !!ST.form.shero, cata: [ST.form.cata1 || 'random', ST.form.cata2 || 'random'] };
   };
   UI.sendPreview = function (v) {
@@ -4218,12 +4250,51 @@ if(typeof module!=="undefined")module.exports=ART;
   function market(v) {
     const s = DV.get();
     const offers = s.market.map(o => { const av = s.villages[o.vid]; if (!av) return ''; return '<li>' + esc(av.name) + ' (' + esc(s.players[av.owner].name) + ', ' + DV.dist(v.x, v.y, av.x, av.y).toFixed(0) + ' ô): cho ' + UI.RES_ICON[o.give] + N(o.gAmt) + ' lấy ' + UI.RES_ICON[o.want] + N(o.wAmt) + ' <button class="mini" data-act="offer" data-id="' + o.id + '">đổi</button></li>'; }).join('');
-    return '<h4>Gửi tài nguyên</h4><div class="row wrap"><label>X ' + UI.inp('mx', '') + '</label><label>Y ' + UI.inp('my', '') + '</label>' + [0, 1, 2, 3].map(i => '<label>' + UI.RES_ICON[i] + UI.inp('mr' + i, '') + '</label>').join('') + '<button class="pri" data-act="trade">Gửi</button></div>' +
-      '<p class="muted small">Gửi giữa các thành của anh, hoặc tặng máy để tăng thiện cảm.</p>' +
+    const mine = s.players[0].villages.filter(id => id !== v.id).map(id => s.villages[id]).filter(Boolean);
+    const sel = mine.length ? '<label>Tới thành của anh <select id="mdst" data-chg="mDst"><option value="">— chọn —</option>' + mine.map(w => '<option value="' + w.id + '"' + (+ST.form.mx === w.x && +ST.form.my === w.y && ST.form.mx !== '' ? ' selected' : '') + '>' + (w.capital ? '★ ' : '') + esc(w.name) + ' ' + DV.fmtXY(w.x, w.y) + '</option>').join('') + '</select></label>' : '';
+    return '<h4>Gửi tài nguyên</h4>' + (sel ? '<div class="row wrap">' + sel + '</div>' : '') +
+      '<div class="row wrap"><label>X ' + UI.inp('mx', '', 'inputmode="numeric" data-after="mPrev"') + '</label><label>Y ' + UI.inp('my', '', 'inputmode="numeric" data-after="mPrev"') + '</label></div>' +
+      '<div class="row wrap">' + [0, 1, 2, 3].map(i => '<label>' + UI.RES_ICON[i] + UI.inp('mr' + i, '', 'inputmode="numeric" data-after="mPrev"') + '</label>').join('') + '</div>' +
+      '<p class="small" id="mprev">' + UI.tradePreview() + '</p>' +
+      '<div class="row wrap"><button data-act="mFit">Gửi vừa đủ chỗ trống</button><button class="pri" data-act="trade">Gửi</button></div>' +
+      '<p class="muted small">Gửi giữa các thành của anh, hoặc tặng máy để tăng thiện cảm. Hàng không vừa kho bên nhận sẽ được lái buôn chở về, không mất.</p>' +
       '<h4>Đơn đổi hàng của máy quanh anh</h4>' + (offers ? '<ul class="list">' + offers + '</ul>' : '<p class="muted">Hôm nay chưa có đơn. Đơn mới mỗi ngày game.</p>') +
       (DV.bLevel(v, 'cho') >= C().shop.market ? '<p><button data-act="go" data-v="giangho">Vào Giang Hồ Thương Hội</button></p>' : '<p class="muted">Chợ cấp ' + C().shop.market + ' mở Giang Hồ Thương Hội (bán bí kíp).</p>');
   }
-  UI.ACT.trade = () => { const v = UI.cur(); const r = UI.res(DV.sendTrade(v, +ST.form.mx, +ST.form.my, [0, 1, 2, 3].map(i => +(ST.form['mr' + i] || 0)))); if (r.ok) { UI.toast('Lái buôn đã lên đường'); [0, 1, 2, 3].forEach(i => delete ST.form['mr' + i]); UI.reopenPanel(); } };
+  function tradeTarget() { const s = DV.get(); if (ST.form.mx == null || ST.form.my == null || ST.form.mx === '' || ST.form.my === '') return null; const T = DV.tile(+ST.form.mx, +ST.form.my); return T && T.kind === 'village' ? s.villages[T.vid] : null; }
+  const tradeRes = () => [0, 1, 2, 3].map(i => UI.numIn(ST.form['mr' + i]));
+  UI.tradePreview = function () {
+    const v = UI.cur(), s = DV.get(); const res = tradeRes(); const tot = res.reduce((a, b) => a + b, 0);
+    const carry = DV.merchantCarry(v), need = Math.ceil(tot / carry), freeM = DV.merchantsFree(v);
+    const tv = tradeTarget(); let h = '';
+    if (tv && tv.id !== v.id) {
+      h += 'Tới <b>' + esc(tv.name) + '</b> (' + esc(s.players[tv.owner].name) + '), cách ' + DV.dist(v.x, v.y, tv.x, tv.y).toFixed(1) + ' ô, đi mất ' + UI.dur(DV.merchantSec(v, tv.x, tv.y)) + '.';
+      if (tv.owner === 0) {
+        const room = DV.tradeRoom(tv, DV.merchantSec(v, tv.x, tv.y));
+        h += '<br>Kho bên nhận còn trống lúc hàng tới: ' + room.map((n, i) => UI.RES_ICON[i] + N(n)).join(' ') + ' <span class="muted">(đã trừ hàng đang tới và phần thành đó tự làm ra trên đường)</span>';
+        const over = res.reduce((a, n, i) => a + Math.max(0, n - room[i]), 0);
+        if (over > 0) h += '<br><span class="why">Dư ' + N(over) + ' so với chỗ trống: phần dư sẽ được lái buôn chở về. Bấm "Gửi vừa đủ chỗ trống" để bớt lại.</span>';
+      } else h += '<br><span class="muted">Không xem được kho của thành người khác. Phần không vừa chỗ sẽ được lái buôn chở về.</span>';
+    } else if (tv && tv.id === v.id) h += '<span class="why">Đây là thành đang chọn.</span>';
+    else if (ST.form.mx && ST.form.my) h += '<span class="why">Tọa độ này không có thành.</span>';
+    h += (h ? '<br>' : '') + (tot ? 'Tổng ' + N(tot) + ', cần ' + need + ' lái buôn' : 'Chưa nhập tài nguyên') + ' (rảnh ' + freeM + ', mỗi người chở ' + N(carry) + ').';
+    if (tot && need > freeM) h += ' <span class="why">Không đủ lái buôn.</span>';
+    return h;
+  };
+  UI.ACT.mPrev = () => { const e = UI.$('#mprev'); if (e) e.innerHTML = UI.tradePreview(); };
+  UI.ACT.mDst = el => { const w = DV.get().villages[+el.value]; if (w) { ST.form.mx = String(w.x); ST.form.my = String(w.y); } UI.reopenPanel(); };
+  UI.ACT.mFit = () => {
+    const v = UI.cur(); const tv = tradeTarget(); if (!tv || tv.id === v.id) return UI.toast('Chọn thành nhận trước', 'bad');
+    DV.sync(v); const room = tv.owner === 0 ? DV.tradeRoom(tv, DV.merchantSec(v, tv.x, tv.y)) : [1e12, 1e12, 1e12, 1e12];
+    const typed = tradeRes(); const any = typed.some(Boolean);
+    let amt = [0, 1, 2, 3].map(i => Math.min(Math.floor(v.res[i]), room[i], any ? typed[i] : 1e12));
+    const carry = DV.merchantsFree(v) * DV.merchantCarry(v); const tot = amt.reduce((a, b) => a + b, 0);
+    if (tot > carry) amt = amt.map(x => Math.floor(x * carry / tot));
+    if (!amt.some(Boolean)) return UI.toast(tv.owner === 0 && room.every(r => r === 0) ? 'Kho ' + tv.name + ' đã đầy' : 'Không có gì để gửi', 'bad');
+    amt.forEach((n, i) => { ST.form['mr' + i] = n ? String(n) : ''; const e = UI.$('#mr' + i); if (e) e.value = ST.form['mr' + i]; });
+    UI.ACT.mPrev();
+  };
+  UI.ACT.trade = () => { const v = UI.cur(); const r = UI.res(DV.sendTrade(v, +ST.form.mx, +ST.form.my, tradeRes())); if (r.ok) { UI.toast('Lái buôn đã lên đường'); [0, 1, 2, 3].forEach(i => delete ST.form['mr' + i]); UI.reopenPanel(); } };
   UI.ACT.offer = el => { const r = UI.res(DV.acceptOffer(UI.cur(), +el.dataset.id)); if (r.ok) { UI.toast('Đã chốt đơn, hàng đang về'); UI.reopenPanel(); } };
 
   // ---------- Tướng phủ ----------
@@ -5845,7 +5916,7 @@ if(typeof module!=="undefined")module.exports=ART;
     if (!to) to = from.id === cap.id ? vs.find(w => w.id !== cap.id) : cap;
     return { from, to, cap, vs };
   }
-  function readUnits(from) { return DV.zero().map((_, i) => Math.max(0, Math.min(from.units[i], Math.floor(+(ST.form['mu' + i] || 0))))); }
+  function readUnits(from) { return DV.zero().map((_, i) => Math.min(from.units[i], UI.numIn(ST.form['mu' + i]))); }
   UI.movePreview = function () {
     const { from, to } = pair(); const u = readUnits(from); const n = u.reduce((a, b) => a + b, 0);
     if (!n) return 'Chưa chọn lính.';
