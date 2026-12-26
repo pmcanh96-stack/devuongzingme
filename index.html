@@ -61,7 +61,7 @@ main{max-width:1320px;margin:0 auto}
 .scene{width:100%;height:auto;background:radial-gradient(#3C5222,#1E2A12);border-radius:14px;border:1px solid var(--line)}
 .scene .slot{cursor:pointer}.scene .slot:hover>g,.scene .slot:focus>g{filter:brightness(1.15) drop-shadow(0 0 6px #FFE08A)}.scene .slot:focus{outline:none}
 .lvl{fill:#1A140E;stroke:var(--gold);stroke-width:2.5}.lvl.up{stroke:var(--grn);stroke-dasharray:6 3}	.lvt{fill:var(--ink);font:700 20px "Be Vietnam Pro";text-anchor:middle}
-.plot{fill:#8A7448;stroke:#5A4A2A;stroke-width:2;stroke-dasharray:6 4}.plot.store{fill:#7D7466;stroke:#4A4438}.scene .hit{fill:transparent;stroke:none}.xy{color:#F2C46B;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;border-radius:4px;white-space:nowrap}.xy:hover,.xy:focus{color:#FFE08A;text-decoration-style:solid;outline:none;background:rgba(242,196,107,.12)}.cbox{position:relative;min-width:0}.cwrap{overflow:auto;border-radius:14px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.cwrap .scene{display:block}.cwrap.zoom .scene{width:170%;max-width:none}@media(min-width:900px){.cwrap.zoom .scene{width:135%}}.czoom{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(20,12,6,.78);color:#F7EBD0;border:1px solid #C79A45;font-weight:700;font-size:14px;z-index:2}.czoom:hover{background:rgba(60,40,15,.92)}.cwrap.zoom .land{display:none}.gridl{stroke:#7E6A43;stroke-width:1.2;stroke-dasharray:3 5;opacity:.7}.chipT{fill:#F7EBD0;font:700 15px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scene .land{cursor:pointer}.scene .land:hover rect,.scene .land:focus rect{fill:rgba(60,40,15,.85)}.scene .land:focus{outline:none}.plot.up{stroke:var(--grn)}.plus{fill:#EFE6D2;font:700 22px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scap{fill:var(--ink);font:700 20px "Playfair Display";text-anchor:middle}
+.plot{fill:#8A7448;stroke:#5A4A2A;stroke-width:2;stroke-dasharray:6 4}.plot.store{fill:#7D7466;stroke:#4A4438}.scene .hit{fill:transparent;stroke:none}.clwrap{margin-top:14px}.clwrap .tabs button{padding:6px 12px}.clist{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}.clist li{position:relative;padding:8px 10px;border:1px solid var(--line,#4A3A28);border-radius:10px;background:rgba(0,0,0,.18)}.clist li.mine{border-color:#7A6236}.clist li.cur{background:rgba(242,196,107,.08)}.clist li .mini{position:absolute;right:8px;top:8px}.clq{display:flex;gap:8px;align-items:center;margin:8px 0}.clq input{flex:1;min-width:0}details.ownv{margin:8px 0}details.ownv summary{cursor:pointer;font-weight:700}.xy{color:#F2C46B;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;border-radius:4px;white-space:nowrap}.xy:hover,.xy:focus{color:#FFE08A;text-decoration-style:solid;outline:none;background:rgba(242,196,107,.12)}.cbox{position:relative;min-width:0}.cwrap{overflow:auto;border-radius:14px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.cwrap .scene{display:block}.cwrap.zoom .scene{width:170%;max-width:none}@media(min-width:900px){.cwrap.zoom .scene{width:135%}}.czoom{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(20,12,6,.78);color:#F7EBD0;border:1px solid #C79A45;font-weight:700;font-size:14px;z-index:2}.czoom:hover{background:rgba(60,40,15,.92)}.cwrap.zoom .land{display:none}.gridl{stroke:#7E6A43;stroke-width:1.2;stroke-dasharray:3 5;opacity:.7}.chipT{fill:#F7EBD0;font:700 15px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scene .land{cursor:pointer}.scene .land:hover rect,.scene .land:focus rect{fill:rgba(60,40,15,.85)}.scene .land:focus{outline:none}.plot.up{stroke:var(--grn)}.plus{fill:#EFE6D2;font:700 22px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scap{fill:var(--ink);font:700 20px "Playfair Display";text-anchor:middle}
 .side{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;align-self:start}
 .list{list-style:none;padding:0;margin:4px 0;display:flex;flex-direction:column;gap:4px}.list li{background:#1A140E;border-radius:6px;padding:5px 8px;font-size:14px}.list li.hostile{border-left:3px solid var(--red)}
 .units li{display:flex;align-items:center;gap:6px}.ut{width:30px;height:30px;flex:none}.us{width:46px;height:46px;flex:none;border-radius:8px}.up{width:64px;height:64px;flex:none;border-radius:10px}.hp{width:120px;height:120px;border-radius:14px;flex:none}
@@ -1027,7 +1027,9 @@ if(typeof module!=="undefined")module.exports=ART;
   const S = () => DV.get();
   const HOSTILE = { attack: 1, raid: 1, scout: 1 };
   DV.HOSTILE = HOSTILE;
-  DV.KIND_NAME = { attack: 'Tấn công', raid: 'Cướp', scout: 'Do thám', reinforce: 'Viện trợ', settle: 'Lập thành', trade: 'Lái buôn', return: 'Trở về', mreturn: 'Lái buôn về' };
+  DV.KIND_NAME = { attack: 'Tấn công', raid: 'Cướp', scout: 'Do thám', reinforce: 'Viện trợ', settle: 'Lập thành', trade: 'Lái buôn', return: 'Trở về', mreturn: 'Lái buôn về', move: 'Chuyển quân' };
+  // gộp/tách quân giữa các thành của mình: 'all' = mọi người (cả máy), 'human' = chỉ người chơi
+  DV.moveAllowed = pid => { const s = S(); const p = s.players[pid]; return !!p && (p.human || (s.moveRule || 'all') === 'all'); };
 
   // ---------- tốc độ và thời gian đi ----------
   DV.slowest = function (tribe, units, hero) {
@@ -1064,7 +1066,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = S(); DV.sync(v);
     const p = s.players[v.owner];
     if (v.reloc) return { ok: false, why: 'Thành đang chuẩn bị dời, không gửi quân được' };
-    if (DV.bLevel(v, 'dai_ban_doanh') < 1 && o.kind !== 'trade') return { ok: false, why: 'Cần Đại bản doanh' };
+    if (DV.bLevel(v, 'dai_ban_doanh') < 1 && o.kind !== 'trade' && o.kind !== 'move') return { ok: false, why: 'Cần Đại bản doanh' };
     const units = (o.units || DV.zero()).map(n => Math.max(0, Math.floor(n || 0)));
     for (let i = 0; i < 11; i++) if (units[i] > v.units[i]) return { ok: false, why: 'Không đủ quân ở nhà' };
     let hero = null;
@@ -1091,6 +1093,13 @@ if(typeof module!=="undefined")module.exports=ART;
       if (T.kind === 'oasis') { if (!T.o || !T.o.owner || S().villages[T.o.owner].owner !== v.owner) return { ok: false, why: 'Chỉ viện trợ được bộ lạc của mình' }; }
       else if (T.kind !== 'village') return { ok: false, why: 'Chỉ viện trợ được thành hoặc bộ lạc' };
     }
+    if (o.kind === 'move') {
+      // chuyển quân: quân thành quân nhà của thành nhận (ăn lúa ở đó), không như viện trợ
+      if (!DV.moveAllowed(v.owner)) return { ok: false, why: 'Gộp/tách quân đang chỉ mở cho người chơi' };
+      if (hero) return { ok: false, why: 'Chuyển quân không mang theo tướng' };
+      if (T.kind !== 'village' || T.v.owner !== v.owner) return { ok: false, why: 'Chỉ chuyển quân sang thành của mình' };
+      if (T.v.reloc) return { ok: false, why: 'Thành nhận đang chuẩn bị dời' };
+    }
     if (o.kind === 'settle') {
       if (hero) return { ok: false, why: 'Thợ đi một mình' };
       for (let i = 0; i < 11; i++) if (i !== 9 && units[i]) return { ok: false, why: 'Chỉ gửi thợ' };
@@ -1101,7 +1110,7 @@ if(typeof module!=="undefined")module.exports=ART;
       const res = [1, 1, 1, 1].map(() => C().settleRes);
       if (!DV.hasRes(v, res)) return { ok: false, why: 'Cần mang theo 10.000 mỗi loại tài nguyên' };
     }
-    if (units[9] && o.kind !== 'settle' && o.kind !== 'reinforce') return { ok: false, why: 'Thợ chỉ đi lập thành' };
+    if (units[9] && o.kind !== 'settle' && o.kind !== 'reinforce' && o.kind !== 'move') return { ok: false, why: 'Thợ chỉ đi lập thành' };
     const sec = DV.travelSec(v, o.tx, o.ty, units, hero);
     if (!isFinite(sec)) return { ok: false, why: 'Không đi được' };
     return { ok: true, sec, units, hero, T };
@@ -1176,6 +1185,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const T = DV.tile(m.tx, m.ty);
     if (m.kind === 'settle') return arriveSettle(m, T);
     if (m.kind === 'reinforce') return arriveReinforce(m, T);
+    if (m.kind === 'move') return arriveMove(m);
     if (m.kind === 'scout') return arriveScout(m, T);
     if (m.kind === 'attack' || m.kind === 'raid') {
       if (T && T.kind === 'village') return DV.battleVillage(m, T.v);
@@ -1230,6 +1240,16 @@ if(typeof module!=="undefined")module.exports=ART;
     DV.heroSync(h); h.state = 'home'; h.loc = vid; h.mv = null;
   }
 
+  // chuyển quân tới: quân thành quân nhà của thành nhận; thành đã mất thì quay về
+  function arriveMove(m) {
+    const s = S(); const tv = s.villages[m.tv]; const from = s.villages[m.from];
+    if (!tv || tv.owner !== m.owner || tv.x !== m.tx || tv.y !== m.ty) return DV.goHome(m, m.units, [0, 0, 0, 0]);
+    DV.sync(tv);
+    if (from) for (let i = 0; i < 11; i++) from.moving[i] = Math.max(0, from.moving[i] - m.units[i]);
+    for (let i = 0; i < 11; i++) tv.units[i] += m.units[i];
+    if (s.players[m.owner].human) DV.report(0, { type: 'move', title: 'Quân đã tới ' + tv.name, vid: tv.id, text: UI_units(m) + ' từ ' + (from ? from.name + ' ' : '') + DV.fmtXY(m.sx, m.sy) + ' đã nhập vào ' + tv.name + ' ' + DV.fmtXY(tv.x, tv.y) + '.' });
+  }
+  const UI_units = m => { const U = DV.unitsOf(m.tribe); return m.units.map((n, i) => n ? DV.fmtN(n) + ' ' + U[i].name : '').filter(Boolean).join(', '); };
   function arriveSettle(m, T) {
     const s = S(); const p = s.players[m.owner]; const from = s.villages[m.from];
     const need = DV.cultureNeed(p.villages.length + 1);
@@ -3210,11 +3230,42 @@ if(typeof module!=="undefined")module.exports=ART;
   DV.aiCampaignActive = p => !!(p.mem && p.mem.cam && p.pers && DV.persTraits(p.pers).campaign && S().mode === 'xung_de' && !p.villages.some(id => S().villages[id].cam));
 
   // ---------- hằng ngày: liên minh, cửa hàng, dời thành ----------
+  // gộp/tách quân giữa các thành của máy (khi luật Gộp/tách quân mở cho tất cả)
+  // máy hiếu chiến dồn lính công về thủ đô; máy thủ gửi lính thủ từ thủ đô sang thành con đang bị đánh
+  function aiShuffle(p, t) {
+    const s = S(); if (p.villages.length < 2 || !DV.moveAllowed(p.id)) return;
+    const cap = s.villages[p.cap]; if (!cap || cap.reloc) return;
+    const U = DV.unitsOf(p.tribe);
+    const atk = i => i < 9 && !U[i].scout && U[i].a >= Math.max(U[i].di, U[i].dc);
+    const def = i => i < 9 && !U[i].scout && !U[i].siege && Math.max(U[i].di, U[i].dc) > U[i].a;
+    const hostileTo = v => Object.values(s.moves).filter(m => m.tv === v.id && m.owner !== p.id && DV.HOSTILE[m.kind] && m.kind !== 'scout');
+    const gather = !!t.campaign || (t.conquer || 0) > 0.3 || (t.attackP || 0) >= 0.5;
+    if (gather) for (const vid of p.villages) {
+      if (vid === cap.id) continue; const v = s.villages[vid]; if (!v || v.reloc || hostileTo(v).length) continue;
+      DV.sync(v); const u = DV.zero(); let n = 0;
+      for (let i = 0; i < 9; i++) if (atk(i) && v.units[i]) { u[i] = v.units[i]; n += u[i]; }
+      if (n >= 40) DV.send(v, { kind: 'move', tx: cap.x, ty: cap.y, units: u });
+    }
+    if ((t.defWhenHit || 0) > 0.5 || t.protectAllies) {
+      DV.sync(cap); if (hostileTo(cap).length) return;
+      for (const vid of p.villages) {
+        if (vid === cap.id) continue; const v = s.villages[vid]; if (!v || v.reloc) continue;
+        const inc = hostileTo(v); if (!inc.length) continue;
+        const u = DV.zero(); let n = 0;
+        for (let i = 0; i < 9; i++) if (def(i) && cap.units[i]) { u[i] = Math.floor(cap.units[i] * 0.4); n += u[i]; }
+        if (n < 20) continue;
+        const sec = DV.travelSec(cap, v.x, v.y, u, null);
+        if (inc.some(m => m.tEnd > s.t + sec)) DV.send(cap, { kind: 'move', tx: v.x, ty: v.y, units: u });
+      }
+    }
+  }
+  DV.aiShuffle = aiShuffle;
   DV.aiDaily = function () {
     const s = S();
     const ais = Object.values(s.players).filter(p => !p.human && !p.natar && p.alive && p.villages.length);
     for (const p of ais) {
       const t = T(p);
+      aiShuffle(p, t);
       if (t.alliance === 'leader') {
         if (!p.alliance && DV.embassyMax(p.id) >= C().alliance.createEmbassy) {
           DV.createAlliance(p.id, 'Liên minh ' + p.name.split(' ').pop() + ' ' + (p.region || ''), (p.name.split(' ').pop().slice(0, 3) + (p.region || '').slice(0, 1) + p.id).toUpperCase().slice(0, 8));
@@ -3636,7 +3687,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.5';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.6';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -3704,7 +3755,7 @@ if(typeof module!=="undefined")module.exports=ART;
     countAct(el.dataset.act);
   });
   // đếm thao tác của anh (để biết máy này có tiến độ chưa đưa lên tài khoản); bỏ qua thao tác chỉ để xem
-  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY']);
+  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY', 'clMode', 'clMore', 'clRe', 'mvRe', 'mvPrev', 'mvMax', 'mvAll']);
   function countAct(a) { const s = DV.get(); if (s && !ST.onStart && !LOOK.has(a)) s.actN = (s.actN || 0) + 1; }
   document.addEventListener('change', e => {
     if (e.target.id === 'vsel') { ST.vid = +e.target.value; const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.render(); return; }
@@ -4120,17 +4171,18 @@ if(typeof module!=="undefined")module.exports=ART;
     const showU = (u, i) => v.units[i] && (!scoutMode || u.scout);
     const noScout = scoutMode && !U.some((u, i) => u.scout && v.units[i] > 0);
     return '<div class="send"><div class="row wrap"><label>X ' + UI.inp('sx', tx != null ? tx : '', 'inputmode="numeric" data-after="sendPrev"') + '</label><label>Y ' + UI.inp('sy', ty != null ? ty : '', 'inputmode="numeric" data-after="sendPrev"') + '</label>' +
-      '<label>Lệnh <select id="skind" data-chg="keep" data-after="sendKind">' + ['attack', 'raid', 'scout', 'reinforce', 'settle'].map(k => '<option value="' + k + '"' + (UI.fv('skind', 'raid') === k ? ' selected' : '') + '>' + DV.KIND_NAME[k] + '</option>').join('') + '</select></label></div>' +
+      '<label>Lệnh <select id="skind" data-chg="keep" data-after="sendKind">' + ['attack', 'raid', 'scout', 'reinforce', 'move', 'settle'].map(k => '<option value="' + k + '"' + (UI.fv('skind', 'raid') === k ? ' selected' : '') + '>' + DV.KIND_NAME[k] + '</option>').join('') + '</select></label></div>' +
       (scoutMode ? '<p class="small">Do thám chỉ gửi quân do thám và chỉ đấu với quân do thám bên kia. Lính khác, tướng và tường thành của hai bên không ảnh hưởng.' + (noScout ? ' <b>Thành này chưa có quân do thám ở nhà.</b>' : '') + '</p>' : '') +
       '<div class="ugrid">' + U.map((u, i) => (showU(u, i) ? '<label class="uin">' + UI.unitImg(tribe, i, 'ut') + '<span>' + esc(u.name) + ' <button class="mini" data-act="allU" data-i="' + i + '">' + N(v.units[i]) + '</button></span>' + UI.inp('su' + i, '', 'inputmode="numeric" data-after="sendPrev"') + '</label>' : '')).join('') + '</div>' +
-      (heroHere && !scoutMode ? '<label class="chk"><input type="checkbox" id="shero" data-inp="keep" data-after="sendPrev"' + (UI.fv('shero', false) ? ' checked' : '') + '> Tướng đi cùng (cấp ' + h.lvl + ', máu ' + Math.round(h.hp) + '%)</label>' : '') +
+      (UI.fv('skind', 'raid') === 'move' ? '<p class="small">Chuyển quân sang thành của anh: tới nơi, lính thành lính của thành đó và ăn lúa ở đó. Không mang theo tướng, không cần Đại bản doanh.</p>' : '') +
+      (heroHere && !scoutMode && UI.fv('skind', 'raid') !== 'move' ? '<label class="chk"><input type="checkbox" id="shero" data-inp="keep" data-after="sendPrev"' + (UI.fv('shero', false) ? ' checked' : '') + '> Tướng đi cùng (cấp ' + h.lvl + ', máu ' + Math.round(h.hp) + '%)</label>' : '') +
       (hasCata && rl >= 10 ? '<div class="row">Mục tiêu máy bắn đá: ' + cataSel(1) + (rl >= 20 ? cataSel(2) : '') + '</div>' : hasCata ? '<p class="muted small">Đại bản doanh dưới cấp 10: máy bắn đá trúng ngẫu nhiên.</p>' : '') +
       '<p id="sprev" class="muted">' + UI.sendPreview(v) + '</p><button class="pri" data-act="sendGo">Gửi quân</button></div>';
   };
   UI.readSend = function (v) {
     const kind = ST.form.skind || 'raid';
     const U = DV.unitsOf(DV.tribeOf(v)); const units = U.map((u, i) => kind === 'scout' && !u.scout ? 0 : Math.max(0, Math.floor(+(ST.form['su' + i] || 0))));
-    return { kind, tx: +(ST.form.sx), ty: +(ST.form.sy), units, hero: kind === 'scout' ? false : !!ST.form.shero, cata: [ST.form.cata1 || 'random', ST.form.cata2 || 'random'] };
+    return { kind, tx: +(ST.form.sx), ty: +(ST.form.sy), units, hero: kind === 'scout' || kind === 'move' ? false : !!ST.form.shero, cata: [ST.form.cata1 || 'random', ST.form.cata2 || 'random'] };
   };
   UI.sendPreview = function (v) {
     const o = UI.readSend(v); if (ST.form.sx == null || ST.form.sx === '' || ST.form.sy == null || ST.form.sy === '') return 'Nhập toạ độ đích.';
@@ -4281,7 +4333,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const v = UI.cur();
     return '<section class="mapv"><div class="mapbar"><label>X <input id="gx" inputmode="numeric" value="' + ST.mapX + '"></label><label>Y <input id="gy" inputmode="numeric" value="' + ST.mapY + '"></label><button data-act="mapGo">Tới</button><button data-act="mapHome">Về ' + esc(v.name) + '</button>' +
       '<button data-act="zoom" data-d="1" aria-label="Phóng to">+</button><button data-act="zoom" data-d="-1" aria-label="Thu nhỏ">−</button><span class="muted small">Kéo để đi, mũi tên bàn phím, bấm vào ô để xem. Hướng Bắc chỉ lên góc phải.</span></div>' +
-      '<div class="mapwrap"><canvas id="map" aria-label="Bản đồ thế giới"></canvas><canvas id="mini" width="220" height="220" aria-label="Bản đồ nhỏ"></canvas><div class="maphud" id="maphud" data-noxy></div></div></section>';
+      '<div class="mapwrap"><canvas id="map" aria-label="Bản đồ thế giới"></canvas><canvas id="mini" width="220" height="220" aria-label="Bản đồ nhỏ"></canvas><div class="maphud" id="maphud" data-noxy></div></div>' + UI.cityListHtml() + '</section>';
   };
   UI.ACT.mapGo = () => { ST.mapX = DV.clamp(Math.round(+UI.$('#gx').value || 0), -DV.get().R, DV.get().R); ST.mapY = DV.clamp(Math.round(+UI.$('#gy').value || 0), -DV.get().R, DV.get().R); UI.drawMap(); };
   UI.ACT.mapHome = () => { const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.drawMap(); };
@@ -4410,7 +4462,7 @@ if(typeof module!=="undefined")module.exports=ART;
       const rep = s.reports.find(r => r.type === 'scout' && r.ok && r.tv === tv.id);
       if (rep) h += '<p class="muted small">Do thám lúc ' + DV.fmtClock(rep.t) + ': tài nguyên ' + rep.info.res.map(N).join('/') + ', quân ' + UI.unitsShort(rep.info.units, rep.info.tribe) + ', tường ' + rep.info.wall + '.</p>';
       if (tv.owner !== 0) h += '<div class="row wrap">' + act('attack', 'Tấn công') + act('raid', 'Cướp') + act('scout', 'Do thám') + act('reinforce', 'Viện trợ') + '<button data-act="tileTrade" data-x="' + x + '" data-y="' + y + '">Gửi tài nguyên</button></div>';
-      else h += '<div class="row wrap"><button data-act="switchV" data-id="' + tv.id + '">Chọn thành này</button>' + (tv.id !== v.id ? act('reinforce', 'Gửi quân sang') + '<button data-act="tileTrade" data-x="' + x + '" data-y="' + y + '">Gửi tài nguyên</button>' : '') + '</div>';
+      else h += '<div class="row wrap"><button data-act="switchV" data-id="' + tv.id + '">Chọn thành này</button>' + (tv.id !== v.id ? act('move', 'Chuyển quân sang') + act('reinforce', 'Viện trợ') + '<button data-act="tileTrade" data-x="' + x + '" data-y="' + y + '">Gửi tài nguyên</button>' : '') + '</div>';
     } else if (T.kind === 'oasis') {
       const o = s.oases[T.key] ? DV.oasis(T.key) : null; const OT = C().oasisTypes[T.type];
       h = '<h3>' + OT.name + '</h3>' + h + '<p>Thưởng: ' + OT.b.map((b, i) => (b ? '+' + b + '% ' + C().resNames[i].toLowerCase() : '')).filter(Boolean).join(', ') + '.</p>';
@@ -4426,6 +4478,7 @@ if(typeof module!=="undefined")module.exports=ART;
       h += '<div class="row wrap">' + act('settle', 'Lập thành (5 thợ)') + '<button data-act="tileReloc" data-x="' + x + '" data-y="' + y + '">Dời ' + esc(v.name) + ' tới đây</button></div>';
       const rc = DV.checkReloc(v, x, y); h += '<p class="muted small">Dời thành: ' + (rc.ok ? 'được, giá ' + rc.cost.map(N).join('/') : esc(rc.why)) + '</p>';
     }
+    if (T.kind === 'village') { const op = s.players[T.v.owner]; if (op && op.villages.length > 1) h += '<details class="ownv"><summary>Các thành của ' + esc(op.name) + ' (' + op.villages.length + ')</summary><ul class="list">' + op.villages.map(id => s.villages[id]).filter(Boolean).map(w => '<li>' + (w.capital ? '★ ' : '') + esc(w.name) + ' ' + DV.fmtXY(w.x, w.y) + ' · dân ' + N(w.pop) + ' · cách ' + DV.dist(v.x, v.y, w.x, w.y).toFixed(1).replace('.', ',') + ' ô</li>').join('') + '</ul></details>'; }
     if (ST.form.tileSend && ST.form.tileSend === x + ',' + y) h += '<h4>Gửi quân từ ' + esc(v.name) + '</h4>' + UI.sendForm(v, x, y);
     return h;
   };
@@ -4639,7 +4692,8 @@ if(typeof module!=="undefined")module.exports=ART;
   UI.VIEWS.settings = function () {
     const s = DV.get();
     const slots = [1, 2, 3].map(n => { const m = UI.meta(n); const cm = UI.cloud && UI.cloud.on && UI.cloud.metas[n]; return '<div class="brow"><div class="grow"><b>Ô ' + n + (n === ST.slot ? ' (đang chơi)' : '') + '</b><br><span class="muted small">' + (m ? 'Máy này: ' + esc(m.name) + (String(m.name).includes(CONFIG.tribes[m.tribe].name) ? '' : ' · ' + CONFIG.tribes[m.tribe].name) + ' · dân ' + N(m.pop) + ' · ' + DV.fmtClock(m.t) + ' · lưu ' + UI.cloud.when(m.real) : 'Máy này: trống') + '</span>' + UI.cloudSlotLine(n) + '</div>' + (n !== ST.slot ? '<button data-act="saveTo" data-n="' + n + '">Lưu vào đây</button>' + (m || cm ? '<button data-act="loadSlot" data-n="' + n + '">Mở</button>' : '') : '<button data-act="saveTo" data-n="' + n + '">Lưu ngay</button>') + (m || cm || n === ST.slot ? '<button class="del" data-act="delSlot" data-n="' + n + '">' + (n === ST.slot ? 'Xóa ván này' : 'Xóa') + '</button>' : '') + '</div>'; }).join('');
-    return '<section class="pad"><h2>Cài đặt</h2><h3>Khi tắt game</h3><div class="row wrap"><label>Tốc độ vắng mặt <select data-chg="absence">' + CONFIG.absenceSpeeds.map(a => '<option value="' + a + '"' + (s.absence === a ? ' selected' : '') + '>' + (a === 0 ? 'Dừng hẳn' : a === -1 ? 'Theo thời gian thực (x' + s.speed + ', như lúc chơi)' : 'x' + a) + '</option>').join('') + '</select></label>' +
+    const mvRule = '<h3>Gộp / tách quân</h3><div class="row wrap"><label>Mở cho <select data-chg="moveRule"><option value="all"' + ((s.moveRule || 'all') === 'all' ? ' selected' : '') + '>Tất cả (máy cũng gộp/tách quân)</option><option value="human"' + (s.moveRule === 'human' ? ' selected' : '') + '>Chỉ người chơi</option></select></label></div><p class="muted small">Chuyển lính giữa các thành của mình: gộp về thủ đô hoặc tách sang thành con, ở trang Quân. Mở cho tất cả thì máy hiếu chiến dồn quân về thủ đô, máy thủ đưa lính sang thành con đang bị đánh.</p>';
+    return '<section class="pad"><h2>Cài đặt</h2>' + mvRule + '<h3>Khi tắt game</h3><div class="row wrap"><label>Tốc độ vắng mặt <select data-chg="absence">' + CONFIG.absenceSpeeds.map(a => '<option value="' + a + '"' + (s.absence === a ? ' selected' : '') + '>' + (a === 0 ? 'Dừng hẳn' : a === -1 ? 'Theo thời gian thực (x' + s.speed + ', như lúc chơi)' : 'x' + a) + '</option>').join('') + '</select></label>' +
       '<label class="chk"><input type="checkbox" data-chg="truce"' + (s.truce ? ' checked' : '') + '> Đình chiến lúc vắng mặt</label></div><p class="muted small">Tắt 8 tiếng ở x' + (s.absence === -1 ? s.speed : s.absence) + ' thì thế giới chạy ' + (8 * (s.absence === -1 ? s.speed : s.absence)) + ' giờ game. Đình chiến: máy không đánh, cướp, do thám anh, nhưng vẫn phát triển. Chọn <b>Theo thời gian thực</b> thì đóng trình duyệt bao lâu, mở lại game tính bù đúng bấy nhiêu như lúc đang chơi.</p>' +
       '<h3>Nhịp chơi của máy</h3><div class="row wrap">' + Object.entries(CONFIG.aiPaces).map(([k, p]) => '<button class="' + (s.aiPace === k ? 'on' : '') + '" data-act="pace" data-k="' + k + '">' + p.name + '</button>').join('') + '</div><p class="muted small">Máy quyết định mỗi ' + ((CONFIG.aiPaces[s.aiPace] || {}).interval || s.aiInterval) / 3600 + ' giờ game. Chậm thì máy xây, luyện và đi đánh thưa hơn.</p>' +
       '<h3>Ván đang chơi</h3><p class="muted small">Bản đồ ' + CONFIG.maps[s.map].name + ' (' + (2 * s.R + 1) + '×' + (2 * s.R + 1) + ') · ' + Object.values(s.players).filter(p => !p.human && !p.natar).length + ' máy · tốc độ x' + s.speed + (s.marchSpeed ? ', quân đi x' + s.marchSpeed : '') + ' · ' + CONFIG.difficulty[s.difficulty].name + (s.quick ? ' · vượt qua tân thủ' : '') + ' · ' + (s.mode === 'xung_de' ? 'Xưng Đế' : 'Tự do') + (s.scenario && CONFIG.scenarios[s.scenario] ? ' · kịch bản ' + CONFIG.scenarios[s.scenario].name : '') + ' · mã bản đồ ' + s.seed + '</p>' +
@@ -5739,6 +5793,111 @@ if(typeof module!=="undefined")module.exports=ART;
   document.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('xy')) { e.preventDefault(); e.stopPropagation(); UI.ACT.goXY(document.activeElement); }
   }, true);
+})();
+
+</script>
+<script>/* ui_cities.js */
+// Danh sách thành kèm tọa độ (dưới bản đồ) và Gộp / tách quân giữa các thành của anh (trang Quân).
+(function () {
+  const UI = window.UI, ST = UI.state, DV = window.DV;
+  const C = () => window.CONFIG;
+  const esc = UI.esc, N = n => DV.fmtN(n);
+  const ds = n => n.toFixed(1).replace('.', ',');
+
+  // ---------- danh sách thành ----------
+  const MODES = [['mine', 'Của anh'], ['near', 'Gần đây (25 ô)'], ['ally', 'Liên minh'], ['all', 'Tất cả']];
+  UI.cityListHtml = function () {
+    const s = DV.get(), v = UI.cur(), me = s.players[0], f = ST.form;
+    const mode = f.clMode || (me.villages.length > 1 ? 'mine' : 'near'); const q = String(f.clq || '').trim().toLowerCase();
+    const d = w => DV.dist(v.x, v.y, w.x, w.y);
+    let list = Object.values(s.villages).filter(w => s.players[w.owner]);
+    if (mode === 'mine') list = list.filter(w => w.owner === 0);
+    else if (mode === 'near') list = list.filter(w => d(w) <= 25);
+    else if (mode === 'ally') list = me.alliance ? list.filter(w => s.players[w.owner].alliance === me.alliance) : [];
+    if (q) list = list.filter(w => w.name.toLowerCase().includes(q) || s.players[w.owner].name.toLowerCase().includes(q));
+    list.sort(mode === 'mine' ? (a, b) => (b.capital ? 1 : 0) - (a.capital ? 1 : 0) || a.name.localeCompare(b.name, 'vi') : (a, b) => d(a) - d(b));
+    const lim = f.clMore ? 400 : 40, shown = list.slice(0, lim);
+    const incoming = {}; for (const m of UI.incomingHuman()) incoming[m.tv] = (incoming[m.tv] || 0) + 1;
+    const row = w => {
+      const p = s.players[w.owner], al = p.alliance ? s.alliances[p.alliance] : null, mine = w.owner === 0;
+      const units = mine ? w.units.reduce((a, b) => a + b, 0) : 0;
+      return '<li class="' + (mine ? 'mine' : '') + (w.id === v.id ? ' cur' : '') + '"><div><b>' + (w.capital ? '★ ' : '') + esc(w.name) + '</b> ' + DV.fmtXY(w.x, w.y) + '</div>' +
+        '<div class="muted small">' + (mine ? 'Dân ' + N(w.pop) + ' · quân ở nhà ' + N(units) + (incoming[w.id] ? ' · <span class="bad">' + incoming[w.id] + ' đoàn địch đến</span>' : '') + (w.id === v.id ? ' · đang chọn' : '')
+          : esc(p.name) + (al ? ' [' + esc(al.tag) + ']' : '') + (p.natar ? '' : ' · ' + esc(C().tribes[p.tribe].name)) + ' · dân ' + N(w.pop)) + (w.id !== v.id ? ' · cách ' + ds(d(w)) + ' ô' : '') + '</div>' +
+        (mine && w.id !== v.id ? '<button class="mini" data-act="switchV" data-id="' + w.id + '">Chọn</button>' : '') + '</li>';
+    };
+    return '<div class="clwrap"><h3>Danh sách thành</h3><div class="row wrap tabs">' + MODES.map(([k, t]) => '<button class="' + (k === mode ? 'pri' : '') + '" data-act="clMode" data-m="' + k + '" aria-pressed="' + (k === mode) + '">' + t + '</button>').join('') + '</div>' +
+      '<label class="clq">Tìm <input id="clq" data-inp="keep" data-chg="keep" data-after="clRe" value="' + esc(f.clq || '') + '" placeholder="tên thành hoặc người chơi" autocomplete="off"></label>' +
+      '<p class="muted small">' + list.length + ' thành' + (mode !== 'mine' ? ', xếp theo khoảng cách tới ' + esc(v.name) : '') + '. Bấm tọa độ để xem trên bản đồ.</p>' +
+      (shown.length ? '<ul class="clist">' + shown.map(row).join('') + '</ul>' : '<p class="muted">' + (mode === 'ally' && !me.alliance ? 'Anh chưa vào liên minh.' : 'Không có thành nào.') + '</p>') +
+      (list.length > lim ? '<button data-act="clMore">Xem thêm ' + (list.length - lim) + ' thành</button>' : '') + '</div>';
+  };
+  UI.ACT.clMode = el => { ST.form.clMode = el.dataset.m; ST.form.clMore = false; UI.render(); };
+  UI.ACT.clMore = () => { ST.form.clMore = true; UI.render(); };
+  UI.ACT.clRe = () => UI.render();
+
+  // ---------- gộp / tách quân ----------
+  const ownVs = () => { const s = DV.get(); return [...new Set(s.players[0].villages)].map(id => s.villages[id]).filter(Boolean); };
+  function pair() {
+    const s = DV.get(), p = s.players[0], vs = ownVs(); const cap = s.villages[p.cap] || vs[0];
+    let from = vs.find(w => w.id === +ST.form.mvf) || UI.cur(); if (from.owner !== 0) from = cap;
+    let to = vs.find(w => w.id === +ST.form.mvt && w.id !== from.id);
+    if (!to) to = from.id === cap.id ? vs.find(w => w.id !== cap.id) : cap;
+    return { from, to, cap, vs };
+  }
+  function readUnits(from) { return DV.zero().map((_, i) => Math.max(0, Math.min(from.units[i], Math.floor(+(ST.form['mu' + i] || 0))))); }
+  UI.movePreview = function () {
+    const { from, to } = pair(); const u = readUnits(from); const n = u.reduce((a, b) => a + b, 0);
+    if (!n) return 'Chưa chọn lính.';
+    const sec = DV.travelSec(from, to.x, to.y, u, null);
+    return N(n) + ' lính từ ' + esc(from.name) + ' tới ' + esc(to.name) + ' sau ' + DV.fmtDur(sec) + ' (lúc ' + DV.fmtClock(DV.get().t + sec) + ').';
+  };
+  UI.moveSectionHtml = function () {
+    const s = DV.get(), p = s.players[0], vs = ownVs();
+    let h = '<h3 id="gop">Gộp / tách quân</h3>';
+    if (vs.length < 2) return h + '<p class="muted">Có từ 2 thành trở lên thì chuyển được lính giữa các thành (gộp về thủ đô hoặc tách sang thành con).</p>';
+    if (!DV.moveAllowed(0)) return h + '<p class="muted">Đang tắt. Bật trong Cài đặt.</p>';
+    const { from, to, cap } = pair(); DV.sync(from);
+    const U = DV.unitsOf(p.tribe);
+    const kids = vs.filter(w => w.id !== cap.id && w.units.some((n, i) => n && i < 9));
+    h += '<p class="muted small">Lính tới nơi thành lính của thành nhận và ăn lúa ở đó (khác Viện trợ). Không cần Đại bản doanh, không mang theo tướng. Thợ và thuyết khách cũng chuyển được.</p>';
+    h += '<div class="row wrap"><button data-act="mergeAll"' + (kids.length ? '' : ' disabled') + '>Gộp hết lính thành con về thủ đô' + (kids.length ? ' (' + kids.length + ' thành)' : '') + '</button></div>';
+    const opt = (sel, ex) => vs.filter(w => w.id !== ex).map(w => '<option value="' + w.id + '"' + (w.id === sel ? ' selected' : '') + '>' + (w.capital ? '★ ' : '') + esc(w.name) + ' (' + w.x + '|' + w.y + ')</option>').join('');
+    h += '<div class="row wrap"><label>Từ <select id="mvf" data-chg="keep" data-after="mvRe">' + opt(from.id) + '</select></label><label>sang <select id="mvt" data-chg="keep" data-after="mvRe">' + opt(to.id, from.id) + '</select></label></div>';
+    const has = U.map((u, i) => from.units[i] > 0);
+    h += has.some(Boolean) ? '<div class="ugrid">' + U.map((u, i) => has[i] ? '<label class="uin">' + UI.unitImg(p.tribe, i, 'ut') + '<span>' + esc(u.name) + ' <button class="mini" data-act="mvMax" data-i="' + i + '">' + N(from.units[i]) + '</button></span>' + UI.inp('mu' + i, '', 'inputmode="numeric" data-after="mvPrev"') + '</label>' : '').join('') + '</div>' +
+      '<p class="small" id="mvprev">' + UI.movePreview() + '</p><div class="row wrap"><button data-act="mvAll">Chọn hết</button><button class="pri" data-act="moveGo">Chuyển quân</button></div>'
+      : '<p class="muted">' + esc(from.name) + ' không có lính ở nhà.</p>';
+    return h;
+  };
+  // chèn vào trang Quân, ngay dưới bảng quân các thành
+  const T0 = UI.VIEWS.troops;
+  UI.VIEWS.troops = function () { const h = T0(); const k = h.indexOf('</table></div>'); return k < 0 ? h : h.slice(0, k + 14) + UI.moveSectionHtml() + h.slice(k + 14); };
+
+  UI.ACT.mvRe = () => { const { from } = pair(); for (let i = 0; i < 11; i++) ST.form['mu' + i] = ''; ST.form.mvf = from.id; UI.render(); };
+  UI.ACT.mvPrev = () => { const e = UI.$('#mvprev'); if (e) e.innerHTML = UI.movePreview(); };
+  UI.ACT.mvMax = el => { const { from } = pair(); const i = +el.dataset.i; ST.form['mu' + i] = String(from.units[i]); const e = UI.$('#mu' + i); if (e) e.value = from.units[i]; UI.ACT.mvPrev(); };
+  UI.ACT.mvAll = () => { const { from } = pair(); for (let i = 0; i < 11; i++) { ST.form['mu' + i] = from.units[i] ? String(from.units[i]) : ''; const e = UI.$('#mu' + i); if (e) e.value = ST.form['mu' + i]; } UI.ACT.mvPrev(); };
+  UI.ACT.moveGo = () => {
+    const { from, to } = pair(); const u = readUnits(from);
+    const r = DV.send(from, { kind: 'move', tx: to.x, ty: to.y, units: u });
+    if (!r.ok) return UI.toast(r.why, 'bad');
+    for (let i = 0; i < 11; i++) ST.form['mu' + i] = '';
+    UI.toast('Đã chuyển ' + N(u.reduce((a, b) => a + b, 0)) + ' lính sang ' + to.name + ', tới sau ' + DV.fmtDur(r.sec || DV.travelSec(from, to.x, to.y, u, null)));
+    UI.save(); UI.render();
+  };
+  // gộp hết: mọi thành con gửi hết lính (trừ thợ, thuyết khách) về thủ đô
+  UI.ACT.mergeAll = () => {
+    const s = DV.get(), p = s.players[0], cap = s.villages[p.cap]; if (!cap) return;
+    const plan = ownVs().filter(w => w.id !== cap.id).map(w => { DV.sync(w); const u = w.units.map((n, i) => (i < 9 ? n : 0)); const n = u.reduce((a, b) => a + b, 0); return { w, u, n, sec: n ? DV.travelSec(w, cap.x, cap.y, u, null) : 0 }; }).filter(x => x.n);
+    if (!plan.length) return UI.toast('Thành con không có lính để gộp');
+    UI.confirm('Gộp về <b>' + esc(cap.name) + '</b>:<br>' + plan.map(x => esc(x.w.name) + ': ' + N(x.n) + ' lính, tới sau ' + DV.fmtDur(x.sec)).join('<br>') + '<br><span class="muted small">Thợ và thuyết khách ở lại. Thành con sẽ không còn lính thủ.</span>', () => {
+      let ok = 0; for (const x of plan) { const r = DV.send(x.w, { kind: 'move', tx: cap.x, ty: cap.y, units: x.u }); if (r.ok) ok++; else UI.toast(x.w.name + ': ' + r.why, 'bad'); }
+      if (ok) UI.toast('Đã gộp lính từ ' + ok + ' thành về ' + cap.name);
+      UI.save(); UI.render();
+    });
+  };
+  UI.ACT.moveRule = el => { const s = DV.get(); s.moveRule = el.value === 'human' ? 'human' : 'all'; UI.save(null, false, true); UI.toast(s.moveRule === 'all' ? 'Gộp/tách quân mở cho tất cả, máy cũng dùng' : 'Gộp/tách quân chỉ mở cho anh'); UI.render(); };
 })();
 
 </script>
