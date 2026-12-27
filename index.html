@@ -21,6 +21,7 @@ input,select{font-size:16px}input{width:90px}textarea{width:100%;font-size:13px}
 .row{display:flex;gap:8px;align-items:center;margin:8px 0}.wrap{flex-wrap:wrap}.grow{flex:1}.col{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .scroll{overflow-x:auto}pre{overflow-x:auto;font-size:12px}code{overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.ren{min-height:34px;padding:4px 8px;display:inline-flex;align-items:center}.ren svg{width:18px;height:18px;display:block}
 .bell{position:relative;min-height:34px;padding:4px 9px;display:inline-flex;align-items:center}.bell svg{width:20px;height:20px;display:block}.bell.ring svg{animation:ring 1.4s ease-in-out 2}@keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}}
 .bell em{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#C8321F;color:#fff;font:700 11px/19px system-ui,sans-serif;font-style:normal;text-align:center;border:2px solid #211910}.bell em[hidden]{display:none}.bell.hot em{background:#E0441E;animation:pulse 1.2s infinite}
 #bellBox{position:fixed;z-index:55;top:calc(var(--toph,96px) - 6px);right:12px;width:min(420px,calc(100vw - 24px));max-height:min(70vh,560px);display:flex;flex-direction:column;overflow:hidden;background:var(--pan,#2A2118);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.55)}#bellBox[hidden]{display:none}
@@ -903,6 +904,25 @@ if(typeof module!=="undefined")module.exports=ART;
     const max = C().field.maxNormal; let fields = 0, levels = 0;
     for (const f of old.fields) if (f.l > max) { fields++; levels += f.l - max; }
     return { fields, levels };
+  };
+  // đổi tên thành: chỉ người chơi, thành của mình, 2–24 ký tự, không trùng tên thành khác của mình
+  DV.NAME_MAX = 24;
+  DV.cleanName = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, DV.NAME_MAX).trim();
+  DV.checkRename = function (v, name) {
+    if (!v) return { ok: false, why: 'Không có thành' };
+    const p = S.players[v.owner]; if (!p || !p.human) return { ok: false, why: 'Chỉ đổi tên được thành của anh' };
+    const n = DV.cleanName(name);
+    if (!n) return { ok: false, why: 'Tên trống' };
+    if ([...n].length < 2) return { ok: false, why: 'Tên cần ít nhất 2 ký tự' };
+    if (n === v.name) return { ok: false, why: 'Tên mới giống tên cũ' };
+    const low = n.toLocaleLowerCase('vi');
+    const dup = p.villages.map(id => S.villages[id]).find(w => w && w.id !== v.id && w.name.toLocaleLowerCase('vi') === low);
+    if (dup) return { ok: false, why: 'Anh đã có thành tên ' + dup.name };
+    return { ok: true, name: n };
+  };
+  DV.renameVillage = function (v, name) {
+    const c = DV.checkRename(v, name); if (!c.ok) return c;
+    const old = v.name; v.name = c.name; return { ok: true, old, name: c.name };
   };
   DV.checkSetCapital = function (v) {
     if (!v) return { ok: false, why: 'Không có thành' };
@@ -4033,7 +4053,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.12.1';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.13';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -4050,6 +4070,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const vs = p.villages.map(id => s.villages[id]);
     return '<div class="tb1"><span class="brand">Đế Vương</span>' +
       '<select id="vsel" aria-label="Chọn thành">' + vs.map(x => '<option value="' + x.id + '"' + (x.id === v.id ? ' selected' : '') + '>' + esc(x.name) + ' ' + esc('(' + x.x + '|' + x.y + ')') + '</option>').join('') + '</select>' +
+      '<button class="ghost ren" data-act="renameV" aria-label="Đổi tên thành ' + esc(v.name) + '" title="Đổi tên thành"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.3V20h2.7L17.4 9.3l-2.7-2.7L4 17.3zm15.7-9.4a1 1 0 0 0 0-1.4l-2.2-2.2a1 1 0 0 0-1.4 0l-1.7 1.7 2.7 2.7 1.6-1.6z" fill="currentColor"/></svg></button>' +
       '<span class="meta">' + esc(DV.zone(v.x, v.y)) + ' · ' + C().tribes[p.tribe].name + ' · ' + DV.rankName(rk) + ' · dân ' + N(pop) + ' · danh vọng ' + N(p.cp) + '</span>' +
       '<span class="clock"><span id="clock">' + DV.fmtClock() + '</span> <button class="spd" data-act="speedMenu" aria-label="Tốc độ game x' + s.speed + ', bấm để đổi" title="Đổi tốc độ game">x' + s.speed + (ST.devMul !== 1 ? ' ×' + ST.devMul : '') + '</button></span>' +
       '<button class="ghost bell" id="bell" data-act="bell" aria-label="Thông báo" aria-haspopup="dialog" aria-expanded="' + (ST.bell ? 'true' : 'false') + '" title="Thông báo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c-3.1 0-5.4 2.4-5.4 5.6v3.6c0 1-.4 2-1.1 2.7L4.3 16.4c-.5.5-.1 1.3.6 1.3h14.2c.7 0 1.1-.8.6-1.3l-1.2-1.3c-.7-.7-1.1-1.7-1.1-2.7V8.8c0-3.2-2.3-5.6-5.4-5.6z" fill="#E2B84A" stroke="#24160C" stroke-width="1.2" stroke-linejoin="round"/><path d="M9.6 19.2a2.5 2.5 0 0 0 4.8 0" fill="none" stroke="#E2B84A" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="2.6" r="1.1" fill="#E2B84A"/></svg><em id="bellN" hidden></em></button>' +
@@ -4103,7 +4124,7 @@ if(typeof module!=="undefined")module.exports=ART;
     countAct(el.dataset.act);
   });
   // đếm thao tác của anh (để biết máy này có tiến độ chưa đưa lên tài khoản); bỏ qua thao tác chỉ để xem
-  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY', 'clMode', 'clMore', 'clRe', 'mvRe', 'mvPrev', 'mvMax', 'mvAll', 'mPrev', 'mDst', 'mFit', 'guide', 'guideClose', 'gsec', 'guidePause', 'gselect', 'speedMenu', 'ceaseMenu']);
+  const LOOK = new Set(['go', 'renameV', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY', 'clMode', 'clMore', 'clRe', 'mvRe', 'mvPrev', 'mvMax', 'mvAll', 'mPrev', 'mDst', 'mFit', 'guide', 'guideClose', 'gsec', 'guidePause', 'gselect', 'speedMenu', 'ceaseMenu']);
   function countAct(a) { const s = DV.get(); if (s && !ST.onStart && !LOOK.has(a)) s.actN = (s.actN || 0) + 1; }
   document.addEventListener('change', e => {
     if (e.target.id === 'vsel') { ST.vid = +e.target.value; const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.render(); return; }
@@ -6308,7 +6329,7 @@ if(typeof module!=="undefined")module.exports=ART;
       return '<li class="' + (mine ? 'mine' : '') + (w.id === v.id ? ' cur' : '') + '"><div><b>' + (w.capital ? '★ ' : '') + esc(w.name) + '</b> ' + DV.fmtXY(w.x, w.y) + '</div>' +
         '<div class="muted small">' + (mine ? 'Dân ' + N(w.pop) + ' · quân ở nhà ' + N(units) + (incoming[w.id] ? ' · <span class="bad">' + incoming[w.id] + ' đoàn địch đến</span>' : '') + (w.id === v.id ? ' · đang chọn' : '')
           : esc(p.name) + (al ? ' [' + esc(al.tag) + ']' : '') + (p.natar ? '' : ' · ' + esc(C().tribes[p.tribe].name)) + ' · dân ' + N(w.pop)) + (w.id !== v.id ? ' · cách ' + ds(d(w)) + ' ô' : '') + '</div>' +
-        (mine && w.id !== v.id ? '<button class="mini" data-act="switchV" data-id="' + w.id + '">Chọn</button>' : '') + '</li>';
+        (mine ? '<div class="row wrap">' + (w.id !== v.id ? '<button class="mini" data-act="switchV" data-id="' + w.id + '">Chọn</button>' : '') + '<button class="mini" data-act="renameV" data-id="' + w.id + '">Đổi tên</button></div>' : '') + '</li>';
     };
     return '<div class="clwrap"><h3>Danh sách thành</h3><div class="row wrap tabs">' + MODES.map(([k, t]) => '<button class="' + (k === mode ? 'pri' : '') + '" data-act="clMode" data-m="' + k + '" aria-pressed="' + (k === mode) + '">' + t + '</button>').join('') + '</div>' +
       '<label class="clq">Tìm <input id="clq" data-inp="keep" data-chg="keep" data-after="clRe" value="' + esc(f.clq || '') + '" placeholder="tên thành hoặc người chơi" autocomplete="off"></label>' +
@@ -6357,6 +6378,24 @@ if(typeof module!=="undefined")module.exports=ART;
       : '<p class="muted">' + esc(from.name) + ' không có lính ở nhà.</p>';
     return h;
   };
+  // ---------- đổi tên thành ----------
+  UI.ACT.renameV = el => {
+    const s = DV.get(); const v = (el && el.dataset && el.dataset.id ? s.villages[+el.dataset.id] : null) || UI.cur(); if (!v || v.owner !== 0) return;
+    UI.modal('<h3>Đổi tên thành</h3><p class="muted small">Tên hiện tại: <b>' + (v.capital ? '★ ' : '') + esc(v.name) + '</b> ' + DV.fmtXY(v.x, v.y) + '. Từ 2 tới ' + DV.NAME_MAX + ' ký tự, không trùng tên thành khác của anh. Đổi bao nhiêu lần cũng được, không tốn gì.</p>' +
+      '<label class="clq">Tên mới <input id="vnew" maxlength="' + DV.NAME_MAX + '" value="' + esc(v.name) + '" autocomplete="off" aria-label="Tên thành mới"></label><p class="why small" id="vnwhy" aria-live="polite"></p>' +
+      '<div class="row"><button class="pri" data-act="renameVGo" data-id="' + v.id + '">Lưu tên</button><button data-act="closeModal">Huỷ</button></div>');
+    // laptop: đặt sẵn con trỏ vào ô tên; điện thoại: không tự bật bàn phím, chạm vào ô mới gõ
+    const e = UI.$('#vnew'); const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (e && !touch) setTimeout(() => { try { e.focus({ preventScroll: true }); e.select(); } catch (er) { } }, 60);
+    if (e) { e.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); UI.ACT.renameVGo({ dataset: { id: String(v.id) } }); } }); }
+  };
+  UI.ACT.renameVGo = el => {
+    const s = DV.get(); const v = s.villages[+el.dataset.id]; const inp = UI.$('#vnew'); if (!v || !inp) return;
+    const r = DV.renameVillage(v, inp.value);
+    if (!r.ok) { const w = UI.$('#vnwhy'); if (w) w.textContent = r.why; return UI.toast(r.why, 'bad'); }
+    UI.closeModal(); UI.toast('Đã đổi tên ' + r.old + ' thành ' + r.name); UI.save(); UI.render();
+  };
+
   // ---------- điều tướng giữa các thành ----------
   // vì sao tướng chưa điều đi được (null là đi được)
   UI.heroMoveWhy = function (h) {
@@ -6571,7 +6610,7 @@ if(typeof module!=="undefined")module.exports=ART;
   // 3
   sec('man_hinh', 'Màn hình và các nút', () =>
     h4('Thanh trên cùng') + ul([
-      '<b>Ô chọn thành</b>: chuyển giữa các thành của anh (kèm tọa độ).',
+      '<b>Ô chọn thành</b>: chuyển giữa các thành của anh (kèm tọa độ). Nút bút chì cạnh ô này để đổi tên thành đang chọn: từ 2 tới ' + DV.NAME_MAX + ' ký tự, không trùng tên thành khác của anh, đổi bao nhiêu lần cũng được, không tốn gì. Báo cáo cũ giữ tên lúc xảy ra.',
       'Dòng thông tin: vùng, tộc, cấp bậc, tổng dân và danh vọng.',
       '<b>Đồng hồ game</b> và nút tốc độ ván (ví dụ x100): bấm để đổi tốc độ game.',
       '<b>Chuông thông báo</b>: chỉ báo chiến sự (quân địch đang tới, trận đánh, do thám, chiếm hoặc mất thành, quân chết đói). Số đỏ là tin chưa xem; chuông nhấp nháy khi có quân địch đang tới. Bấm một tin để mở báo cáo hoặc trang liên quan. Ô “Hiện tin nổi” bật/tắt các tin bật lên ở góc màn hình.',
@@ -6845,7 +6884,7 @@ if(typeof module!=="undefined")module.exports=ART;
       'Kéo để di chuyển, dùng bản đồ nhỏ ở góc để nhảy nhanh. Thành hiện màu cờ của chủ; thủ đô có chữ “thủ đô”.',
       'Bấm một ô để xem thông tin và các lệnh có thể làm với ô đó: Tấn công, Cướp, Do thám, Viện trợ, Gửi tài nguyên, Chuyển quân sang (thành của anh), Lập thành (ô trống).',
       'Bảng thành của người khác có mục “Các thành của …” liệt kê mọi thành của người đó kèm tọa độ.',
-      'Dưới bản đồ có Danh sách thành: lọc Của anh, Gần đây (trong 25 ô), Liên minh, Tất cả, và ô tìm theo tên thành hoặc người chơi. Thành của anh ghi thêm quân ở nhà, số đoàn đang tới và nút Chọn.',
+      'Dưới bản đồ có Danh sách thành: lọc Của anh, Gần đây (trong 25 ô), Liên minh, Tất cả, và ô tìm theo tên thành hoặc người chơi. Thành của anh ghi thêm quân ở nhà, số đoàn đang tới, nút Chọn và nút Đổi tên.',
     ]) +
     h4('Thung lũng (ô trống)') + p('Ô trống lập thành được. Bấm vào ô trống để xem kiểu ruộng của nó (xem bảng kiểu thung lũng ở mục Tài nguyên).') +
     h4('Bộ lạc thú') +
