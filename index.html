@@ -154,7 +154,9 @@ if(typeof module!=="undefined")module.exports=ART;
     defaultSpeed: 100,
     marchSpeeds: [0, 50, 25, 10],          // 0 = bằng tốc độ game
     absenceSpeeds: [0, 1, 5, 10, 20, -1],  // -1 = bằng tốc độ khi chơi
-    wakeGapSeconds: 90,                    // tab ngủ lâu hơn chừng này (giây thật) thì tính bù như lúc tắt game
+    wakeGapSeconds: 10,                    // rời game (ẩn tab, tắt màn hình, máy treo) lâu hơn chừng này giây thật thì tính theo tốc độ vắng mặt
+    quietAwaySeconds: 120,                 // rời dưới 2 phút: tính bù lặng lẽ, chỉ hiện tin ngắn (trừ khi có trận đánh)
+    idleAwayMinutes: [5, 10, 30, 0],       // không chạm/bấm chừng này phút thì coi như rời game (0 = không bao giờ); mặc định 10
     defaultAbsence: -1,                    // tắt game vẫn chạy như lúc chơi (anh chọn được x0–x20 khi tạo ván hoặc trong Cài đặt)
     protectionDays: 7,
     demolish: { timeFactor: 0.5 },
@@ -3630,16 +3632,18 @@ if(typeof module!=="undefined")module.exports=ART;
     const me = s.villages[ST.vid]; if (me) { ST.mapX = me.x; ST.mapY = me.y; }
     const gone = (Date.now() - (s.realSaved || Date.now())) / 1000;
     UI.boot();
-    if (gone > 5 && !s.won) UI.catchUp(gone);
+    if (gone >= CONFIG.wakeGapSeconds && !s.won) UI.catchUp(gone, null, gone < CONFIG.quietAwaySeconds);
+    else if (gone > 0 && !s.won) DV.advance(s.t + gone * s.speed);   // tải lại trang trong vài giây: coi như vẫn đang chơi
     return true;
   };
-  UI.catchUp = function (realSec, title) {
+  UI.catchUp = function (realSec, title, quiet) {
     const s = DV.get(); const g = DV.absenceGameSec(realSec);
-    s.realNow = Date.now(); s.graceUntil = Date.now() + CONFIG.graceRealSeconds * 1000;
-    if (g <= 0) { UI.modal('<h3>' + (title || 'Chào anh trở lại') + '</h3><p>Thế giới đứng yên trong lúc anh vắng mặt (tốc độ vắng mặt: dừng hẳn).</p>' + UI.absRealHtml(), { key: 'away' }); return; }
+    s.realNow = Date.now(); s.graceUntil = Date.now() + Math.min(CONFIG.graceRealSeconds, realSec) * 1000;   // rời ngắn thì ân hạn ngắn, khỏi lợi dụng
+    ST.lastAway = { real: realSec, game: g, at: Date.now() };
+    if (g <= 0) { if (quiet) UI.toast('Anh rời game ' + fmtReal(realSec) + ' · thế giới đứng yên'); else UI.modal('<h3>' + (title || 'Chào anh trở lại') + '</h3><p>Thế giới đứng yên trong lúc anh vắng mặt (tốc độ vắng mặt: dừng hẳn).</p>' + UI.absRealHtml(), { key: 'away' }); return; }
     DV.beginAway(g);
     const to = s.t + g; const from = s.t; const step = Math.max(600, g / 200);
-    UI.modal('<h3>Đang tính lại thế giới…</h3><p>Anh vắng ' + fmtReal(realSec) + ', thế giới chạy ' + UI.durG(g) + ' giờ game.</p><div class="bar"><i id="cuBar" style="width:0%"></i></div><p class="muted" id="cuTxt"></p>', { key: 'cu' });
+    if (!quiet) UI.modal('<h3>Đang tính lại thế giới…</h3><p>Anh vắng ' + fmtReal(realSec) + ', thế giới chạy ' + UI.durG(g) + ' giờ game.</p><div class="bar"><i id="cuBar" style="width:0%"></i></div><p class="muted" id="cuTxt"></p>', { key: 'cu' });
     ST.catching = true;
     const tick = () => {
       const t0 = performance.now();
@@ -3648,7 +3652,9 @@ if(typeof module!=="undefined")module.exports=ART;
       const tx = $('#cuTxt'); if (tx) tx.textContent = DV.fmtClock();
       if (s.t < to) return setTimeout(tick, 0);
       ST.catching = false;
-      const sum = DV.endAway(); s.toasts.length = 0; UI.awaySummary(sum, realSec, title);   // tin lúc vắng đã nằm trong chuông, khỏi bật hàng loạt
+      const sum = DV.endAway(); s.toasts.length = 0;   // tin lúc vắng đã nằm trong chuông, khỏi bật hàng loạt
+      if (quiet && !sum.reports.some(r => r.type === 'battle')) { UI.toast('Anh rời game ' + fmtReal(realSec) + (s.absence === -1 ? '' : ' · thế giới chạy x' + s.absence + ' trong lúc đó')); UI.render(); }
+      else UI.awaySummary(sum, realSec, title);
     };
     setTimeout(tick, 30);
   };
@@ -3685,14 +3691,23 @@ if(typeof module!=="undefined")module.exports=ART;
   UI.loop = function () {
     const now = performance.now(); const s = DV.get();
     if (!s || ST.catching) { last = now; ST.wall = Date.now(); return; }
-    s.realNow = Date.now();
-    // tab bị trình duyệt cho ngủ hay máy tắt màn hình rồi mới tỉnh: tính bù như lúc tắt game (theo tốc độ vắng mặt)
-    const wall = Date.now(), gap = ST.wall ? (wall - ST.wall) / 1000 : 0; ST.wall = wall;
-    let dt = (now - last) / 1000; last = now; if (dt > CONFIG.wakeGapSeconds) dt = CONFIG.wakeGapSeconds;   // ngắt dưới 90 giây vẫn tính đủ ở tốc độ chơi
-    if (gap > CONFIG.wakeGapSeconds && !ST.paused && !s.won) {
-      if (UI.tabs && !UI.tabs.mayRun()) return;
-      return UI.catchUp(gap, 'Chào anh trở lại');
+    // rời game: tab bị ẩn (chuyển tab, thu nhỏ, tắt màn hình, chuyển app, đóng trình duyệt) hoặc lâu không thao tác.
+    // Lúc rời thế giới đứng chờ; quay lại thì tính bù cả quãng theo tốc độ vắng mặt (có đình chiến nếu bật).
+    const bg = ST.bot && !UI.OFFICIAL;   // bảng Thử nghiệm cho máy tự chơi thì vẫn chạy ngầm
+    if (!bg && (document.hidden || ST.idleAway)) {
+      if (!ST.awayAt && !ST.onStart) { ST.awayAt = Date.now(); UI.save(null, false, true); }
+      last = now; ST.wall = Date.now(); return;
     }
+    s.realNow = Date.now();
+    const wall = Date.now(); let gap = ST.wall ? (wall - ST.wall) / 1000 : 0; ST.wall = wall;
+    if (ST.awayAt) { gap = Math.max(gap, (wall - ST.awayAt) / 1000); ST.awayAt = 0; }
+    let dt = (now - last) / 1000; last = now;
+    if (gap >= CONFIG.wakeGapSeconds && !ST.paused && !s.won) {
+      if (UI.tabs && !UI.tabs.mayRun()) return;
+      return UI.catchUp(gap, 'Chào anh trở lại', gap < CONFIG.quietAwaySeconds);
+    }
+    if (dt > CONFIG.wakeGapSeconds) dt = CONFIG.wakeGapSeconds;
+    if (gap > dt) dt = gap;   // rời dưới 10 giây: tính đủ ở tốc độ chơi
     if (!ST.paused && !s.won) {
       DV.advance(s.t + dt * s.speed * ST.devMul);
       if (s.dirty) { evSince++; s.dirty = false; }
@@ -3701,10 +3716,29 @@ if(typeof module!=="undefined")module.exports=ART;
     // tin báo
     while (s.toasts.length) { const x = s.toasts.shift(); if (UI.showToasts) UI.toast(x.msg); }
     if (now - lastLive > 250) { lastLive = now; UI.live(); }
+    if (now - (UI._idleT || 0) > 5000) { UI._idleT = now; UI.idleCheck(); }
     if ((now - lastRender > 1000 && evSince > 0) || now - lastRender > 15000) { lastRender = now; evSince = 0; UI.softRender(); }
     if (Date.now() - ST.lastSave > CONFIG.autosaveRealSeconds * 1000) UI.save(null, true);
     if (s.won && !ST.wonShown) { ST.wonShown = true; UI.render(); UI.modal('<h3>' + (s.won.human ? 'Thiên hạ quy về một mối' : 'Ván đấu kết thúc') + '</h3><p>' + esc(s.won.human ? 'Đế Đài cấp 20 đã hoàn thành ở ' + s.won.vname + '. Anh thắng ván.' : DV.get().players[s.won.pid].name + ' xây xong Đế Đài ở ' + s.won.vname + '.') + '</p><div class="row"><button class="pri" data-act="continueFree">Chơi tiếp tự do</button><button data-act="closeModal">Đóng</button></div>'); }
   };
+  // lâu không chạm/bấm thì coi như rời game (chỉnh trong Cài đặt, lưu theo máy)
+  UI.idleMin = () => { const k = +(UI.ls('devuong_idle') ?? 10); return CONFIG.idleAwayMinutes.includes(k) ? k : 10; };
+  ST.lastInput = Date.now();
+  const touched = () => {
+    ST.lastInput = Date.now();
+    if (ST.idleAway) { ST.idleAway = false; const m = $('#modal'); if (m && !m.hidden && ST.modal === 'idle') UI.closeModal(); }
+  };
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, touched, { capture: true, passive: true });
+  let lastMove = 0; addEventListener('pointermove', () => { const n = Date.now(); if (n - lastMove > 5000) { lastMove = n; touched(); } }, { passive: true });
+  UI.idleCheck = function () {
+    const s = DV.get(); const mins = UI.idleMin();
+    if (!s || !mins || ST.idleAway || ST.catching || ST.onStart || ST.paused || ST.bot || document.hidden || s.won) return;
+    if (Date.now() - ST.lastInput > mins * 60000) {
+      ST.idleAway = true;
+      UI.modal('<h3>Anh đang rời game</h3><p>Không thấy anh chạm hay bấm gì ' + mins + ' phút nên game chuyển sang chế độ vắng mặt' + (s.absence === -1 ? '' : ' (thế giới chạy ' + (s.absence ? 'x' + s.absence : 'dừng hẳn') + ' thay vì x' + s.speed + ')') + (s.truce ? ', có đình chiến' : '') + '.</p><p class="muted small">Đổi số phút trong Cài đặt → Khi tắt game.</p><div class="row"><button class="pri" data-act="closeModal">Tôi quay lại rồi</button></div>', { key: 'idle' });
+    }
+  };
+  UI.ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   UI.start = function () { last = performance.now(); const f = () => { try { UI.loop(); } catch (e) { console.error(e); UI.err(e); } requestAnimationFrame(f); }; requestAnimationFrame(f); setInterval(() => { if (document.hidden) { try { UI.loop(); } catch (e) { } } }, 1000); };
   UI.err = function (e) { const s = DV.get(); if (s) { s.stats.uiErrors = (s.stats.uiErrors || 0) + 1; s.lastUiError = String(e && e.stack || e); } };
 
@@ -3820,11 +3854,11 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.7.1';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.7.2';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
-    ST.onStart = false;
+    ST.onStart = false; ST.awayAt = 0; ST.idleAway = false; ST.lastInput = Date.now(); ST.wall = Date.now();
     $('#app').innerHTML = '<header id="top"></header><nav id="nav">' + UI.NAV.map(([k, t]) => '<button data-act="go" data-v="' + k + '" id="nav-' + k + '">' + t + (k === 'reports' ? ' <em id="repN" hidden></em>' : '') + '</button>').join('') + '</nav><main id="main"></main>';
     location.hash && UI.NAV.some(n => n[0] === location.hash.slice(1)) && (ST.view = location.hash.slice(1));
     setTimeout(UI.watchTop, 0);
@@ -3903,7 +3937,8 @@ if(typeof module!=="undefined")module.exports=ART;
     if (ST.view === 'map' && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '') && UI.mapKey) UI.mapKey(e);
   });
   addEventListener('pagehide', () => { if (DV.get() && !ST.catching && !ST.onStart) UI.save(null, false, true); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && DV.get() && !ST.catching && !ST.onStart) UI.save(null, false, true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && DV.get() && !ST.catching && !ST.onStart) { if (!ST.awayAt) ST.awayAt = Date.now(); UI.save(null, false, true); } });
+  addEventListener('freeze', () => { if (DV.get() && !ST.catching && !ST.onStart) UI.save(null, false, true); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (UI.NAV.some(n => n[0] === h) && h !== ST.view && DV.get()) { ST.view = h; UI.render(); } });
 })();
 
@@ -4902,7 +4937,9 @@ if(typeof module!=="undefined")module.exports=ART;
     const slots = [1, 2, 3].map(n => { const m = UI.meta(n); const cm = UI.cloud && UI.cloud.on && UI.cloud.metas[n]; return '<div class="brow"><div class="grow"><b>Ô ' + n + (n === ST.slot ? ' (đang chơi)' : '') + '</b><br><span class="muted small">' + (m ? 'Máy này: ' + esc(m.name) + (String(m.name).includes(CONFIG.tribes[m.tribe].name) ? '' : ' · ' + CONFIG.tribes[m.tribe].name) + ' · dân ' + N(m.pop) + ' · ' + DV.fmtClock(m.t) + ' · lưu ' + UI.cloud.when(m.real) : 'Máy này: trống') + '</span>' + UI.cloudSlotLine(n) + '</div>' + (n !== ST.slot ? '<button data-act="saveTo" data-n="' + n + '">Lưu vào đây</button>' + (m || cm ? '<button data-act="loadSlot" data-n="' + n + '">Mở</button>' : '') : '<button data-act="saveTo" data-n="' + n + '">Lưu ngay</button>') + (m || cm || n === ST.slot ? '<button class="del" data-act="delSlot" data-n="' + n + '">' + (n === ST.slot ? 'Xóa ván này' : 'Xóa') + '</button>' : '') + '</div>'; }).join('');
     const mvRule = '<h3>Gộp / tách quân</h3><div class="row wrap"><label>Mở cho <select data-chg="moveRule"><option value="all"' + ((s.moveRule || 'all') === 'all' ? ' selected' : '') + '>Tất cả (máy cũng gộp/tách quân)</option><option value="human"' + (s.moveRule === 'human' ? ' selected' : '') + '>Chỉ người chơi</option></select></label></div><p class="muted small">Chuyển lính giữa các thành của mình: gộp về thủ đô hoặc tách sang thành con, ở trang Quân. Mở cho tất cả thì máy hiếu chiến dồn quân về thủ đô, máy thủ đưa lính sang thành con đang bị đánh.</p>';
     return '<section class="pad"><h2>Cài đặt</h2>' + mvRule + '<h3>Khi tắt game</h3><div class="row wrap"><label>Tốc độ vắng mặt <select data-chg="absence">' + CONFIG.absenceSpeeds.map(a => '<option value="' + a + '"' + (s.absence === a ? ' selected' : '') + '>' + (a === 0 ? 'Dừng hẳn' : a === -1 ? 'Theo thời gian thực (x' + s.speed + ', như lúc chơi)' : 'x' + a) + '</option>').join('') + '</select></label>' +
-      '<label class="chk"><input type="checkbox" data-chg="truce"' + (s.truce ? ' checked' : '') + '> Đình chiến lúc vắng mặt</label></div><p class="muted small">Tắt 8 tiếng ở x' + (s.absence === -1 ? s.speed : s.absence) + ' thì thế giới chạy ' + (8 * (s.absence === -1 ? s.speed : s.absence)) + ' giờ game. Đình chiến: máy không đánh, cướp, do thám anh, nhưng vẫn phát triển. Chọn <b>Theo thời gian thực</b> thì đóng trình duyệt bao lâu, mở lại game tính bù đúng bấy nhiêu như lúc đang chơi.</p>' +
+      '<label class="chk"><input type="checkbox" data-chg="truce"' + (s.truce ? ' checked' : '') + '> Đình chiến lúc vắng mặt</label>' +
+      '<label>Coi như rời game khi không chạm/bấm <select data-chg="idleMin">' + CONFIG.idleAwayMinutes.map(m => '<option value="' + m + '"' + (UI.idleMin() === m ? ' selected' : '') + '>' + (m ? m + ' phút' : 'không bao giờ') + '</option>').join('') + '</select></label></div>' +
+      '<p class="muted small">Game coi là anh rời đi ngay khi chuyển tab, thu nhỏ, tắt màn hình, chuyển app hay đóng trình duyệt quá ' + CONFIG.wakeGapSeconds + ' giây, hoặc lâu không chạm/bấm. Lúc đó thế giới chạy theo tốc độ vắng mặt; quay lại thì tính bù. Rời dưới ' + CONFIG.wakeGapSeconds + ' giây vẫn tính như đang chơi.' + (ST.lastAway ? ' Lần rời gần nhất: ' + UI.fmtReal(ST.lastAway.real) + ' thật = ' + UI.durG(ST.lastAway.game) + ' game.' : '') + '</p><p class="muted small">Tắt 8 tiếng ở x' + (s.absence === -1 ? s.speed : s.absence) + ' thì thế giới chạy ' + (8 * (s.absence === -1 ? s.speed : s.absence)) + ' giờ game. Đình chiến: máy không đánh, cướp, do thám anh, nhưng vẫn phát triển. Chọn <b>Theo thời gian thực</b> thì đóng trình duyệt bao lâu, mở lại game tính bù đúng bấy nhiêu như lúc đang chơi.</p>' +
       '<h3>Nhịp chơi của máy</h3><div class="row wrap">' + Object.entries(CONFIG.aiPaces).map(([k, p]) => '<button class="' + (s.aiPace === k ? 'on' : '') + '" data-act="pace" data-k="' + k + '">' + p.name + '</button>').join('') + '</div><p class="muted small">Máy quyết định mỗi ' + ((CONFIG.aiPaces[s.aiPace] || {}).interval || s.aiInterval) / 3600 + ' giờ game. Chậm thì máy xây, luyện và đi đánh thưa hơn.</p>' +
       '<h3>Ván đang chơi</h3><p class="muted small">Bản đồ ' + CONFIG.maps[s.map].name + ' (' + (2 * s.R + 1) + '×' + (2 * s.R + 1) + ') · ' + Object.values(s.players).filter(p => !p.human && !p.natar).length + ' máy · tốc độ x' + s.speed + (s.marchSpeed ? ', quân đi x' + s.marchSpeed : '') + ' · ' + CONFIG.difficulty[s.difficulty].name + (s.quick ? ' · vượt qua tân thủ' : '') + ' · ' + (s.mode === 'xung_de' ? 'Xưng Đế' : 'Tự do') + (s.scenario && CONFIG.scenarios[s.scenario] ? ' · kịch bản ' + CONFIG.scenarios[s.scenario].name : '') + ' · mã bản đồ ' + s.seed + '</p>' +
       '<h3>Hình ảnh</h3><label class="chk"><input type="checkbox" data-chg="scenesToggle"' + (UI.scenesOn() ? ' checked' : '') + '> Hiện cảnh minh hoạ lớn khi mở công trình và ruộng</label><p class="muted small">Tắt nếu máy yếu. Bấm vào cảnh để xem toàn màn hình.</p>' +
@@ -4922,6 +4959,7 @@ if(typeof module!=="undefined")module.exports=ART;
   };
   UI.ACT.cZoom = () => { const on = !UI.cZoomOn(); try { localStorage.setItem('devuong_czoom', on ? '1' : '0'); } catch (e) { } UI.render(); if (on) UI.cZoomCenter(); };
   UI.ACT.absence = el => { DV.get().absence = +el.value; UI.save(); UI.render(); };
+  UI.ACT.idleMin = el => { try { localStorage.setItem('devuong_idle', el.value); } catch (e) { } ST.lastInput = Date.now(); UI.toast(+el.value ? 'Không thao tác ' + el.value + ' phút thì coi như rời game' : 'Không tự chuyển sang vắng mặt khi đứng yên'); };
   UI.ACT.truce = el => { DV.get().truce = el.checked; UI.save(); UI.render(); };
   UI.ACT.saveTo = el => { const n = +el.dataset.n; if (n !== ST.slot && (UI.meta(n) || UI.cloud.metas[n])) return UI.confirm('Ô ' + n + ' đang có ván khác. Ghi đè ván đó bằng ván này, cả trong máy này lẫn trên tài khoản?', () => saveTo(n)); saveTo(n); };
   function saveTo(n) { UI.cloud.claim(n); if (UI.save(n, false, true)) { ST.slot = n; UI.toast('Đã lưu vào ô ' + n); } UI.render(); }
