@@ -25,6 +25,14 @@ Trang Quân có mục **Gộp / tách quân**: chuyển lính giữa các thành
 
 Dưới bản đồ có **Danh sách thành** kèm tọa độ: của anh, gần đây, liên minh, tất cả, và ô tìm theo tên.
 
+## Học viện riêng, Lò rèn chung
+
+**Học viện** tính riêng từng thành: thành nào nghiên cứu thì thành đó mới luyện được loại quân ấy. **Lò rèn** dùng chung cả nước: rèn ở thành nào thì lính loại đó ở mọi thành đều lên cấp, kể cả lính đang đi đánh, viện trợ hay chuyển quân. Cấp mới không vượt cấp Lò rèn của thành đang rèn; mỗi Lò rèn rèn 1 loại một lúc, mỗi loại chỉ rèn ở 1 thành một lúc. Bản lưu cũ tự lấy cấp rèn cao nhất của các thành.
+
+## Điều tướng giữa các thành
+
+Mỗi lúc chỉ dùng 1 tướng. Trang Tướng → **Điều tướng**: chọn thành rồi bấm, tướng đi một mình tới thành đó và đóng hẳn ở đó (thủ thành đó, đi đánh từ đó). Tướng phủ mỗi thành có nút **Điều tướng về** thành đó. Chuyển quân hoặc Viện trợ sang thành của anh có đánh dấu Tướng đi cùng cũng đưa tướng về thành đó. Không cần Đại bản doanh hay Tướng phủ ở thành nhận.
+
 ## Quân viện trợ
 
 Trang Quân có mục **Quân viện trợ**: quân của anh đang đóng nơi khác (nút **Gọi về**, **Gọi về hết**) và quân người khác đang đóng trong thành anh (nút **Trả về**, **Trả về hết**). Bảng thành trên bản đồ cũng có nút Gọi về / Trả về. Thành giữ quân hết lúa thì quân viện trợ tự trở về thành gốc, không chết đói ở đó; lính chỉ chết đói ở chính thành sở hữu nó.
@@ -85,4 +93,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.11. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.12. Toàn bộ game nằm trong một tệp `index.html`.
