@@ -71,6 +71,9 @@ body.gopen{overflow:hidden}
 .gmain{flex:1;overflow:auto;padding:12px 20px 60px;line-height:1.55;max-width:980px}.gmain:focus{outline:none}
 .gsec{margin-bottom:26px}.gsec[hidden]{display:none}.gsec h3{color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:6px;margin:18px 0 8px}.gsec h4{margin:16px 0 6px;color:var(--ink)}.gsec ul{padding-left:20px;margin:6px 0}.gsec li{margin:4px 0}
 .gscroll{overflow-x:auto;margin:6px 0 10px}.gtab{border-collapse:collapse;min-width:100%}.gtab th,.gtab td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}.gtab th{background:var(--pan2)}.gtab.small{font-size:12px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}.cgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px;text-align:left}
+.cbadge{color:#9fd7a0;border-color:#4f7a4f}.tip.cease{margin:6px 0 10px}
+@media (max-width:760px){.cbadge span{display:none}}
 button.spd{background:none;border:1px solid var(--line);border-radius:8px;padding:2px 8px;color:var(--gold);font-weight:700;cursor:pointer;min-height:0}button.spd:hover{border-color:var(--gold)}
 .spdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:10px 0}.spdgrid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px}.spdgrid button b{font-size:18px}
 .gbtn svg{width:20px;height:20px;fill:currentColor;vertical-align:-4px}.gbtn span{margin-left:4px}
@@ -709,8 +712,19 @@ if(typeof module!=="undefined")module.exports=ART;
     if (cur >= cap) return add < 0 ? Math.max(0, cur + add) : cur;
     return Math.max(0, Math.min(cap, cur + add));
   }
+  // thành sắp/đang hết lúa: lúa dư âm và kho lương còn chưa tới 2 giờ game
+  DV.cropShort = v => { const r = DV.netRates(v)[3]; return r < 0 && v.res[3] < -r * 2; };
   function starveKill(v) {
     const tribe = DV.tribeOf(v); const U = DV.unitsOf(tribe);
+    // thành đang giữ quân viện trợ hết lúa: trả hết quân viện trợ về thành gốc, không để chết đói ở đây.
+    // Lính chỉ chết đói ở chính thành sở hữu nó.
+    if (v.reinf.some(r => r.units.some(n => n > 0) || r.hero)) {
+      const sent = v.reinf.filter(r => r.units.some(n => n > 0) || r.hero).map(r => ({ owner: r.owner, from: r.from, units: r.units.slice(), tribe: r.tribe }));
+      for (let gi = v.reinf.length - 1; gi >= 0; gi--) DV.recall(v.id, gi, null, true);
+      v.starve = 0;
+      DV.noteReinfStarve && DV.noteReinfStarve(v, sent);
+      return;
+    }
     let guard = 0;
     while (v.starve > 0 && guard++ < 100000) {
       // tìm lính ăn nhiều lúa nhất trong thành (của mình hoặc viện trợ)
@@ -1149,6 +1163,41 @@ if(typeof module!=="undefined")module.exports=ART;
     return Math.round(DV.dist(v.x, v.y, tx, ty) / m.speed * 3600 * DV.marchFactor());
   };
 
+  // ---------- đình chiến (người chơi bật/tắt) ----------
+  // 'off': tắt · 'human': không ai đánh người chơi, người chơi cũng không đánh ai · 'all': không ai đánh ai.
+  // Chỉ chặn tấn công, cướp, do thám vào thành và bộ lạc đã có chủ; đánh bộ lạc thú hoang, viện trợ, lái buôn, lập thành vẫn được.
+  DV.CEASE_NAME = { off: 'tắt', human: 'riêng người chơi', all: 'tất cả' };
+  DV.ceasefireBlocks = function (a, b) {
+    const s = S(); const m = s.ceasefire || 'off'; if (m === 'off' || a == null || b == null || a === b) return false;
+    if (m === 'all') return true;
+    return !!((s.players[a] && s.players[a].human) || (s.players[b] && s.players[b].human));
+  };
+  DV.moveTargetOwner = function (m) {
+    const s = S(); if (m.tv && s.villages[m.tv]) return s.villages[m.tv].owner;
+    const o = s.oases && s.oases[m.tx + ',' + m.ty]; if (o && o.owner && s.villages[o.owner]) return s.villages[o.owner].owner;
+    return null;
+  };
+  DV.setCeasefire = function (mode) {
+    const s = S(); if (!DV.CEASE_NAME[mode]) return { ok: false, why: 'Không hợp lệ' };
+    const from = s.ceasefire || 'off'; if (from === mode) return { ok: false, why: 'Đình chiến đang ' + DV.CEASE_NAME[mode] };
+    s.ceasefire = mode;
+    // đoàn tấn công, cướp, do thám đang đi trong phạm vi đình chiến: quay về ngay
+    let back = 0, backMine = 0, backIn = 0;
+    if (mode !== 'off') for (const m of Object.values(s.moves)) {
+      if (!HOSTILE[m.kind] || m.tEnd <= s.t) continue;
+      const tOwner = DV.moveTargetOwner(m); if (tOwner == null || !DV.ceasefireBlocks(m.owner, tOwner)) continue;
+      delete s.moves[m.id];
+      const f = Math.max(0, Math.min(1, (s.t - m.tStart) / Math.max(1, m.tEnd - m.tStart)));
+      const fx = m.sx + (m.tx - m.sx) * f, fy = m.sy + (m.ty - m.sy) * f;
+      DV.goHome(m, m.units.slice(), [0, 0, 0, 0], fx, fy);
+      back++; if (m.owner === 0) backMine++; if (tOwner === 0) backIn++;
+    }
+    const txt = mode === 'off' ? 'Đã tắt đình chiến: mọi người đánh nhau lại được.' : 'Đình chiến ' + DV.CEASE_NAME[mode] + ': ' + (mode === 'all' ? 'không ai tấn công, cướp, do thám ai.' : 'không ai tấn công, cướp, do thám anh, anh cũng không đánh ai.') + (back ? ' ' + back + ' đoàn đang đi đã quay về' + (backMine ? ' (' + backMine + ' đoàn của anh' + (backIn ? ', ' + backIn + ' đoàn đang đánh anh' : '') + ')' : backIn ? ' (' + backIn + ' đoàn đang đánh anh)' : '') + '.' : '');
+    DV.report(0, { type: 'news', title: mode === 'off' ? 'Hết đình chiến' : 'Đình chiến ' + DV.CEASE_NAME[mode], text: txt });
+    if (mode === 'all' || from === 'all') DV.news(mode === 'off' ? 'Thiên hạ hết đình chiến.' : mode === 'all' ? 'Thiên hạ đình chiến: không ai đánh ai.' : 'Đình chiến chỉ còn áp dụng cho ' + S().players[0].name + '.');
+    return { ok: true, from, to: mode, back, backMine, backIn, txt };
+  };
+
   DV.protectedUntil = () => C().protectionDays * 86400;
   DV.isProtected = () => S().t < DV.protectedUntil();
 
@@ -1182,6 +1231,10 @@ if(typeof module!=="undefined")module.exports=ART;
       const tp = s.players[T.v.owner]; if (tp.protUntil > s.t) return { ok: false, why: tp.name + ' mới vào, còn bảo hộ tới ' + DV.fmtClock(tp.protUntil) };
     }
     if (HOSTILE[o.kind] && T.kind === 'valley') return { ok: false, why: 'Ô trống, không có gì để đánh' };
+    if (HOSTILE[o.kind]) {   // đình chiến
+      const tOwner = T.kind === 'village' ? T.v.owner : (T.kind === 'oasis' && T.o && T.o.owner && s.villages[T.o.owner] ? s.villages[T.o.owner].owner : null);
+      if (tOwner != null && DV.ceasefireBlocks(v.owner, tOwner)) return { ok: false, why: 'Đang đình chiến (' + DV.CEASE_NAME[s.ceasefire] + '): không ' + DV.KIND_NAME[o.kind].toLowerCase() + ' được' };
+    }
     if (o.kind === 'reinforce') {
       if (T.kind === 'oasis') { if (!T.o || !T.o.owner || S().villages[T.o.owner].owner !== v.owner) return { ok: false, why: 'Chỉ viện trợ được bộ lạc của mình' }; }
       else if (T.kind !== 'village') return { ok: false, why: 'Chỉ viện trợ được thành hoặc bộ lạc' };
@@ -1389,6 +1442,7 @@ if(typeof module!=="undefined")module.exports=ART;
   const resTxt = r => { const N = C().resNames; const t = r.map((n, i) => n > 0 ? DV.fmtN(Math.floor(n)) + ' ' + N[i].toLowerCase() : '').filter(Boolean).join(', '); return t || 'không có gì'; };
   DV.resTxt = resTxt;
   const UI_units = m => { const U = DV.unitsOf(m.tribe); return m.units.map((n, i) => n ? DV.fmtN(n) + ' ' + U[i].name : '').filter(Boolean).join(', '); };
+  DV.unitsText = (units, tribe) => UI_units({ units, tribe }) || 'không còn lính';
   function arriveSettle(m, T) {
     const s = S(); const p = s.players[m.owner]; const from = s.villages[m.from];
     const need = DV.cultureNeed(p.villages.length + 1);
@@ -1433,10 +1487,22 @@ if(typeof module!=="undefined")module.exports=ART;
     DV.goHome(m, m.units, [0, 0, 0, 0]);
   }
   // gọi quân viện trợ về: host là làng hoặc bộ lạc
-  DV.recall = function (hostVid, gi, oasisKey) {
+  // thành giữ quân hết lúa → quân viện trợ được trả về: báo cho người chơi nếu dính tới anh
+  DV.noteReinfStarve = function (v, sent) {
+    const s = S(); const hostP = s.players[v.owner];
+    const nm = v.name + ' ' + DV.fmtXY(v.x, v.y);
+    if (hostP && hostP.human) {
+      DV.report(0, { type: 'reinf', title: v.name + ' hết lúa: trả quân viện trợ', vid: v.id, text: nm + ' hết lúa nên quân viện trợ được trả về thành gốc: ' + sent.map(g => (s.players[g.owner] ? s.players[g.owner].name : '?') + ' (' + DV.unitsText(g.units, g.tribe) + ')').join('; ') + '. Quân viện trợ không chết đói ở thành giữ quân.' });
+    }
+    for (const g of sent) if (g.owner !== v.owner && s.players[g.owner] && s.players[g.owner].human) {
+      const home = s.villages[g.from];
+      DV.report(0, { type: 'reinf', title: 'Quân viện trợ trở về từ ' + v.name, vid: home ? home.id : null, text: nm + (hostP ? ' của ' + hostP.name : '') + ' hết lúa nên quân viện trợ của anh (' + DV.unitsText(g.units, g.tribe) + ') đang trở về ' + (home ? home.name + ' ' + DV.fmtXY(home.x, home.y) : 'thủ đô') + '.' });
+    }
+  };
+  DV.recall = function (hostVid, gi, oasisKey, noSync) {
     const s = S(); let list, hx, hy;
     if (oasisKey) { const o = s.oases[oasisKey]; list = o.reinf; [hx, hy] = oasisKey.split(',').map(Number); }
-    else { const hv = s.villages[hostVid]; DV.sync(hv); list = hv.reinf; hx = hv.x; hy = hv.y; }
+    else { const hv = s.villages[hostVid]; if (!noSync) DV.sync(hv); list = hv.reinf; hx = hv.x; hy = hv.y; }
     const g = list[gi]; if (!g) return false;
     list.splice(gi, 1);
     const home = s.villages[g.from];
@@ -3099,6 +3165,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = ctx.s; const tp = s.players[tv.owner];
     if (tv.owner === ctx.p.id || tp.natar) return false;
     if (tp.protUntil > s.t) return false;
+    if (DV.ceasefireBlocks(ctx.p.id, tv.owner)) return false;
     const rel = DV.relation(ctx.p.id, tv.owner); if (rel === 'member' || rel === 'ally' || rel === 'nap') return false;
     if (tp.human) { if (!DV.aiMayHitHuman()) return false; if ((ctx.p.aff || 0) >= 40) return false; if (s.difficulty === 'de' && DV.rand() < 0.5) return false; }
     return true;
@@ -3186,6 +3253,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const friends = Object.values(s.players).filter(q => q.id !== p.id && q.alive && !q.natar && (DV.relation(p.id, q.id) === 'member' || DV.relation(p.id, q.id) === 'ally'));
     for (const q of friends) for (const vid of q.villages) {
       const tv = s.villages[vid]; if (!tv || (done[vid] && s.t - done[vid] < 86400)) continue;
+      if (DV.cropShort(tv)) continue;   // thành đang thiếu lúa: gửi sang cũng bị trả về
       const inc = DV.incoming(vid).filter(m => (m.kind === 'attack' || m.kind === 'raid') && m.owner !== p.id && DV.relation(p.id, m.owner) !== 'member' && m.tEnd > s.t + 900);
       if (!inc.length) continue;
       const tArr = Math.min(...inc.map(m => m.tEnd));
@@ -3278,7 +3346,7 @@ if(typeof module!=="undefined")module.exports=ART;
       const v = s.villages[vid]; const inc = DV.incoming(vid).filter(m => m.kind === 'attack' && !m.fake && m.tEnd - s.t < s.aiInterval * 1.5 && m.tEnd > s.t);
       if (!inc.length) continue;
       const r = roles(ctx.U); const offIds = r.off.filter(i => v.units[i] > 0); if (!offIds.length) continue;
-      const host = p.villages.map(id => s.villages[id]).filter(x => x.id !== vid).sort((a, b) => DV.dist(v.x, v.y, a.x, a.y) - DV.dist(v.x, v.y, b.x, b.y))[0];
+      const host = p.villages.map(id => s.villages[id]).filter(x => x.id !== vid && !DV.cropShort(x)).sort((a, b) => DV.dist(v.x, v.y, a.x, a.y) - DV.dist(v.x, v.y, b.x, b.y))[0];
       if (!host) continue;
       const units = DV.zero(); for (const i of offIds) units[i] = v.units[i];
       const res = DV.send(v, { kind: 'reinforce', tx: host.x, ty: host.y, units });
@@ -3924,7 +3992,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.10';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.11';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -3944,6 +4012,7 @@ if(typeof module!=="undefined")module.exports=ART;
       '<span class="meta">' + esc(DV.zone(v.x, v.y)) + ' · ' + C().tribes[p.tribe].name + ' · ' + DV.rankName(rk) + ' · dân ' + N(pop) + ' · danh vọng ' + N(p.cp) + '</span>' +
       '<span class="clock"><span id="clock">' + DV.fmtClock() + '</span> <button class="spd" data-act="speedMenu" aria-label="Tốc độ game x' + s.speed + ', bấm để đổi" title="Đổi tốc độ game">x' + s.speed + (ST.devMul !== 1 ? ' ×' + ST.devMul : '') + '</button></span>' +
       '<button class="ghost bell" id="bell" data-act="bell" aria-label="Thông báo" aria-haspopup="dialog" aria-expanded="' + (ST.bell ? 'true' : 'false') + '" title="Thông báo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c-3.1 0-5.4 2.4-5.4 5.6v3.6c0 1-.4 2-1.1 2.7L4.3 16.4c-.5.5-.1 1.3.6 1.3h14.2c.7 0 1.1-.8.6-1.3l-1.2-1.3c-.7-.7-1.1-1.7-1.1-2.7V8.8c0-3.2-2.3-5.6-5.4-5.6z" fill="#E2B84A" stroke="#24160C" stroke-width="1.2" stroke-linejoin="round"/><path d="M9.6 19.2a2.5 2.5 0 0 0 4.8 0" fill="none" stroke="#E2B84A" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="2.6" r="1.1" fill="#E2B84A"/></svg><em id="bellN" hidden></em></button>' +
+      (s.ceasefire && s.ceasefire !== 'off' ? '<button class="ghost cbadge" data-act="ceaseMenu" title="Đang đình chiến" aria-label="Đang đình chiến ' + DV.CEASE_NAME[s.ceasefire] + '">🕊<span> Đình chiến</span></button>' : '') +
       '<button class="ghost gbtn" data-act="guide" aria-label="Hướng dẫn" title="Hướng dẫn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.25"/></svg><span>Hướng dẫn</span></button>' +
       '<button class="ghost" data-act="pause" aria-label="Tạm dừng">' + (ST.paused ? '▶' : '❚❚') + '</button>' +
       '<button id="alarm" class="alarm" data-act="go" data-v="troops" hidden>Quân địch đến: <b>0</b></button></div>' +
@@ -3993,7 +4062,7 @@ if(typeof module!=="undefined")module.exports=ART;
     countAct(el.dataset.act);
   });
   // đếm thao tác của anh (để biết máy này có tiến độ chưa đưa lên tài khoản); bỏ qua thao tác chỉ để xem
-  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY', 'clMode', 'clMore', 'clRe', 'mvRe', 'mvPrev', 'mvMax', 'mvAll', 'mPrev', 'mDst', 'mFit', 'guide', 'guideClose', 'gsec', 'guidePause', 'gselect', 'speedMenu']);
+  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY', 'clMode', 'clMore', 'clRe', 'mvRe', 'mvPrev', 'mvMax', 'mvAll', 'mPrev', 'mDst', 'mFit', 'guide', 'guideClose', 'gsec', 'guidePause', 'gselect', 'speedMenu', 'ceaseMenu']);
   function countAct(a) { const s = DV.get(); if (s && !ST.onStart && !LOOK.has(a)) s.actN = (s.actN || 0) + 1; }
   document.addEventListener('change', e => {
     if (e.target.id === 'vsel') { ST.vid = +e.target.value; const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.render(); return; }
@@ -4789,6 +4858,8 @@ if(typeof module!=="undefined")module.exports=ART;
       const rep = s.reports.find(r => r.type === 'scout' && r.ok && r.tv === tv.id);
       if (rep) h += '<p class="muted small">Do thám lúc ' + DV.fmtClock(rep.t) + ': tài nguyên ' + rep.info.res.map(N).join('/') + ', quân ' + UI.unitsShort(rep.info.units, rep.info.tribe) + ', tường ' + rep.info.wall + '.</p>';
       if (tv.owner !== 0) h += '<div class="row wrap">' + act('attack', 'Tấn công') + act('raid', 'Cướp') + act('scout', 'Do thám') + act('reinforce', 'Viện trợ') + '<button data-act="tileTrade" data-x="' + x + '" data-y="' + y + '">Gửi tài nguyên</button></div>';
+      h += UI.tileReinfHtml(tv);
+      if (tv.owner !== 0 && DV.ceasefireBlocks(0, tv.owner)) h += '<p class="small why">🕊 Đang đình chiến (' + DV.CEASE_NAME[s.ceasefire] + '): không tấn công, cướp, do thám ' + esc(p.name) + ' được.</p>';
       else h += '<div class="row wrap"><button data-act="switchV" data-id="' + tv.id + '">Chọn thành này</button>' + (tv.id !== v.id ? act('move', 'Chuyển quân sang') + act('reinforce', 'Viện trợ') + '<button data-act="tileTrade" data-x="' + x + '" data-y="' + y + '">Gửi tài nguyên</button>' : '') + '</div>';
     } else if (T.kind === 'oasis') {
       const o = s.oases[T.key] ? DV.oasis(T.key) : null; const OT = C().oasisTypes[T.type];
@@ -5024,7 +5095,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = DV.get();
     const slots = [1, 2, 3].map(n => { const m = UI.meta(n); const cm = UI.cloud && UI.cloud.on && UI.cloud.metas[n]; return '<div class="brow"><div class="grow"><b>Ô ' + n + (n === ST.slot ? ' (đang chơi)' : '') + '</b><br><span class="muted small">' + (m ? 'Máy này: ' + esc(m.name) + (String(m.name).includes(CONFIG.tribes[m.tribe].name) ? '' : ' · ' + CONFIG.tribes[m.tribe].name) + ' · dân ' + N(m.pop) + ' · ' + DV.fmtClock(m.t) + ' · lưu ' + UI.cloud.when(m.real) : 'Máy này: trống') + '</span>' + UI.cloudSlotLine(n) + '</div>' + (n !== ST.slot ? '<button data-act="saveTo" data-n="' + n + '">Lưu vào đây</button>' + (m || cm ? '<button data-act="loadSlot" data-n="' + n + '">Mở</button>' : '') : '<button data-act="saveTo" data-n="' + n + '">Lưu ngay</button>') + (m || cm || n === ST.slot ? '<button class="del" data-act="delSlot" data-n="' + n + '">' + (n === ST.slot ? 'Xóa ván này' : 'Xóa') + '</button>' : '') + '</div>'; }).join('');
     const mvRule = '<h3>Gộp / tách quân</h3><div class="row wrap"><label>Mở cho <select data-chg="moveRule"><option value="all"' + ((s.moveRule || 'all') === 'all' ? ' selected' : '') + '>Tất cả (máy cũng gộp/tách quân)</option><option value="human"' + (s.moveRule === 'human' ? ' selected' : '') + '>Chỉ người chơi</option></select></label></div><p class="muted small">Chuyển lính giữa các thành của mình: gộp về thủ đô hoặc tách sang thành con, ở trang Quân. Mở cho tất cả thì máy hiếu chiến dồn quân về thủ đô, máy thủ đưa lính sang thành con đang bị đánh.</p>';
-    return '<section class="pad"><h2>Cài đặt</h2>' + mvRule + '<h3>Khi tắt game</h3><div class="row wrap"><label>Tốc độ vắng mặt <select data-chg="absence">' + CONFIG.absenceSpeeds.map(a => '<option value="' + a + '"' + (s.absence === a ? ' selected' : '') + '>' + (a === 0 ? 'Dừng hẳn' : a === -1 ? 'Theo thời gian thực (x' + s.speed + ', như lúc chơi)' : 'x' + a) + '</option>').join('') + '</select></label>' +
+    return '<section class="pad"><h2>Cài đặt</h2>' + mvRule + '<h3>Đình chiến</h3>' + UI.ceaseRowHtml() + '<h3>Khi tắt game</h3><div class="row wrap"><label>Tốc độ vắng mặt <select data-chg="absence">' + CONFIG.absenceSpeeds.map(a => '<option value="' + a + '"' + (s.absence === a ? ' selected' : '') + '>' + (a === 0 ? 'Dừng hẳn' : a === -1 ? 'Theo thời gian thực (x' + s.speed + ', như lúc chơi)' : 'x' + a) + '</option>').join('') + '</select></label>' +
       '<label class="chk"><input type="checkbox" data-chg="truce"' + (s.truce ? ' checked' : '') + '> Đình chiến lúc vắng mặt</label>' +
       '<label>Coi như rời game khi không chạm/bấm <select data-chg="idleMin">' + CONFIG.idleAwayMinutes.map(m => '<option value="' + m + '"' + (UI.idleMin() === m ? ' selected' : '') + '>' + (m ? m + ' phút' : 'không bao giờ') + '</option>').join('') + '</select></label></div>' +
       '<p class="muted small">Game coi là anh rời đi ngay khi chuyển tab, thu nhỏ, tắt màn hình, chuyển app hay đóng trình duyệt quá ' + CONFIG.wakeGapSeconds + ' giây, hoặc lâu không chạm/bấm. Lúc đó thế giới chạy theo tốc độ vắng mặt; quay lại thì tính bù. Rời dưới ' + CONFIG.wakeGapSeconds + ' giây vẫn tính như đang chơi.' + (ST.lastAway ? ' Lần rời gần nhất: ' + UI.fmtReal(ST.lastAway.real) + ' thật = ' + UI.durG(ST.lastAway.game) + ' game.' : '') + '</p><p class="muted small">Tắt 8 tiếng ở x' + (s.absence === -1 ? s.speed : s.absence) + ' thì thế giới chạy ' + (8 * (s.absence === -1 ? s.speed : s.absence)) + ' giờ game. Đình chiến: máy không đánh, cướp, do thám anh, nhưng vẫn phát triển. Chọn <b>Theo thời gian thực</b> thì đóng trình duyệt bao lâu, mở lại game tính bù đúng bấy nhiêu như lúc đang chơi.</p>' +
@@ -6233,9 +6304,70 @@ if(typeof module!=="undefined")module.exports=ART;
       : '<p class="muted">' + esc(from.name) + ' không có lính ở nhà.</p>';
     return h;
   };
-  // chèn vào trang Quân, ngay dưới bảng quân các thành
+  // ---------- quân viện trợ: gọi về / trả về ----------
+  function reinfLists() {
+    const s = DV.get(); const out = [], inn = [];
+    for (const hv of Object.values(s.villages)) hv.reinf.forEach((g, gi) => {
+      if (g.owner === 0 && hv.owner !== 0) out.push({ hv, g, gi });
+      else if (g.owner === 0 && hv.owner === 0 && g.from !== hv.id) out.push({ hv, g, gi, own: true });
+      if (hv.owner === 0 && g.owner !== 0) inn.push({ hv, g, gi });
+    });
+    for (const o of Object.values(s.oases)) (o.reinf || []).forEach((g, gi) => { if (g.owner === 0) out.push({ o, g, gi }); });
+    return { out, inn };
+  }
+  const who = g => { const s = DV.get(); const f = s.villages[g.from]; return f ? esc(f.name) + ' ' + DV.fmtXY(f.x, f.y) : '?'; };
+  UI.reinfSectionHtml = function () {
+    const s = DV.get(); const { out, inn } = reinfLists();
+    let h = '<h3 id="vientro">Quân viện trợ</h3>';
+    h += '<h4>Quân của anh đang đóng nơi khác (' + out.length + ')</h4>';
+    h += out.length ? '<ul class="list">' + out.map(x => '<li>' + (x.hv ? '<b>' + esc(x.hv.name) + '</b> ' + DV.fmtXY(x.hv.x, x.hv.y) + (x.own ? '' : ' · của ' + esc(s.players[x.hv.owner].name)) + (DV.cropShort(x.hv) ? ' · <span class="why">đang thiếu lúa</span>' : '') : '<b>Bộ lạc</b> (' + x.o.key.replace(',', '|') + ')') + '<br><span class="small">' + UI.unitsShort(x.g.units, x.g.tribe) + (x.g.hero ? ' + tướng' : '') + ' · từ ' + who(x.g) + '</span> <button class="mini" data-act="recall" data-h="' + (x.hv ? x.hv.id : '') + '" data-o="' + (x.o ? x.o.key : '') + '" data-gi="' + x.gi + '">Gọi về</button></li>').join('') + '</ul>' +
+      (out.length > 1 ? '<div class="row"><button data-act="recallAll">Gọi về hết (' + out.length + ' nhóm)</button></div>' : '') : '<p class="muted small">Không có quân nào của anh đang đóng ở thành khác.</p>';
+    h += '<h4>Quân người khác đang đóng trong thành anh (' + inn.length + ')</h4>';
+    h += inn.length ? '<ul class="list">' + inn.map(x => '<li><b>' + esc(s.players[x.g.owner].name) + '</b> → ' + esc(x.hv.name) + '<br><span class="small">' + UI.unitsShort(x.g.units, x.g.tribe) + (x.g.hero ? ' + tướng' : '') + ' · từ ' + who(x.g) + ' · ăn lúa của ' + esc(x.hv.name) + '</span> <button class="mini" data-act="sendBackAt" data-h="' + x.hv.id + '" data-gi="' + x.gi + '">Trả về</button></li>').join('') + '</ul>' +
+      (inn.length > 1 ? '<div class="row"><button data-act="sendBackAll">Trả về hết (' + inn.length + ' nhóm)</button></div>' : '') : '<p class="muted small">Không có quân viện trợ nào đang đóng trong thành anh.</p>';
+    return h + '<p class="muted small">Quân viện trợ ăn lúa của thành đang giữ. Thành giữ quân hết lúa thì quân viện trợ tự trở về thành gốc, không chết đói ở đó.</p>';
+  };
+  // bảng thành trên bản đồ: quân của anh đóng ở đây / quân người khác đóng trong thành anh
+  UI.tileReinfHtml = function (tv) {
+    const s = DV.get(); let h = '';
+    const mine = []; tv.reinf.forEach((g, gi) => { if (g.owner === 0 && g.from !== tv.id) mine.push({ g, gi }); });
+    if (mine.length) h += '<p class="small"><b>Quân của anh đang đóng ở đây:</b> ' + mine.map(x => UI.unitsShort(x.g.units, x.g.tribe) + (x.g.hero ? ' + tướng' : '') + ' (từ ' + who(x.g) + ') <button class="mini" data-act="recall" data-h="' + tv.id + '" data-o="" data-gi="' + x.gi + '">Gọi về</button>').join(' · ') + '</p>';
+    if (tv.owner === 0) { const fo = []; tv.reinf.forEach((g, gi) => { if (g.owner !== 0) fo.push({ g, gi }); }); if (fo.length) h += '<p class="small"><b>Viện trợ đang đóng ở đây:</b> ' + fo.map(x => esc(s.players[x.g.owner].name) + ': ' + UI.unitsShort(x.g.units, x.g.tribe) + ' <button class="mini" data-act="sendBackAt" data-h="' + tv.id + '" data-gi="' + x.gi + '">Trả về</button>').join(' · ') + '</p>'; }
+    return h;
+  };
+  UI.ACT.sendBackAt = el => { const s = DV.get(); const hv = s.villages[+el.dataset.h]; if (!hv || hv.owner !== 0) return; const g = hv.reinf[+el.dataset.gi]; if (!g) return; DV.recall(hv.id, +el.dataset.gi); UI.toast('Đã trả quân của ' + s.players[g.owner].name + ' về'); if (UI.state.panel) UI.reopenPanel(); UI.render(); };
+  UI.ACT.recallAll = () => { const { out } = reinfLists(); out.sort((a, b) => b.gi - a.gi); for (const x of out) { if (x.o) DV.recall(null, x.gi, x.o.key); else DV.recall(x.hv.id, x.gi); } UI.toast('Đã gọi ' + out.length + ' nhóm quân về'); UI.render(); };
+  UI.ACT.sendBackAll = () => { const { inn } = reinfLists(); inn.sort((a, b) => b.gi - a.gi); for (const x of inn) DV.recall(x.hv.id, x.gi); UI.toast('Đã trả ' + inn.length + ' nhóm quân về'); UI.render(); };
+
+  // ---------- đình chiến ----------
+  const ceaseCount = mode => { const s = DV.get(); const old = s.ceasefire; s.ceasefire = mode; let n = 0, mine = 0, inc = 0; for (const m of Object.values(s.moves)) { if (!DV.HOSTILE[m.kind] || m.tEnd <= s.t) continue; const to = DV.moveTargetOwner(m); if (to != null && DV.ceasefireBlocks(m.owner, to)) { n++; if (m.owner === 0) mine++; if (to === 0) inc++; } } s.ceasefire = old; return { n, mine, inc }; };
+  UI.ceaseRowHtml = function () {
+    const s = DV.get(); const m = s.ceasefire || 'off';
+    return '<div class="tip cease"><b>🕊 Đình chiến: ' + DV.CEASE_NAME[m] + '</b>' + (m === 'off' ? '' : m === 'human' ? ' · không ai đánh anh, anh cũng không đánh ai' : ' · không ai đánh ai') + ' <button class="mini" data-act="ceaseMenu">Đổi</button></div>';
+  };
+  UI.ACT.ceaseMenu = () => {
+    const s = DV.get(); const cur = s.ceasefire || 'off';
+    const opt = (k, title, desc) => '<button data-act="ceaseSet" data-m="' + k + '"' + (k === cur ? ' class="pri" aria-pressed="true"' : ' aria-pressed="false"') + '><b>' + title + '</b><span class="small">' + desc + '</span></button>';
+    UI.modal('<h3>🕊 Đình chiến</h3><p class="small">Đình chiến chặn lệnh tấn công, cướp và do thám vào thành (và bộ lạc đã có chủ). Viện trợ, lái buôn, lập thành, đánh bộ lạc thú hoang vẫn làm được. Bật đình chiến thì các đoàn đánh đang đi trong phạm vi đình chiến quay về ngay.</p>' +
+      '<div class="cgrid">' + opt('off', 'Tắt', 'Đánh nhau bình thường') + opt('human', 'Riêng người chơi', 'Không ai đánh anh, anh cũng không đánh ai. Máy vẫn đánh nhau.') + opt('all', 'Tất cả', 'Không ai đánh ai, cả anh lẫn máy.') + '</div>' +
+      '<p class="muted small">Khác với “Đình chiến lúc vắng mặt” trong Cài đặt: mục đó chỉ có tác dụng lúc anh rời game.</p><div class="row"><button data-act="closeModal">Đóng</button></div>', { key: 'cease' });
+  };
+  UI.ACT.ceaseSet = el => {
+    const s = DV.get(); const mode = el.dataset.m || el.value; if ((s.ceasefire || 'off') === mode) { if (UI.state.modal === 'cease') UI.closeModal(); return; }
+    const go = () => { const r = UI.res(DV.setCeasefire(mode)); if (r.ok) { UI.save(null, false, true); UI.toast(r.txt); } if (UI.state.modal === 'cease') UI.closeModal(); UI.render(); };
+    const c = mode === 'off' ? { n: 0 } : ceaseCount(mode);
+    if (c.n) UI.confirm('Bật đình chiến ' + DV.CEASE_NAME[mode] + '? ' + c.n + ' đoàn tấn công, cướp, do thám đang đi sẽ quay về' + (c.mine ? ' (' + c.mine + ' đoàn của anh)' : '') + (c.inc ? (c.mine ? ', trong đó ' : ' (') + c.inc + ' đoàn đang đánh anh' + (c.mine ? '' : ')') : '') + '.', go);
+    else go();
+  };
+
+  // chèn vào trang Quân: dòng đình chiến ở đầu; gộp/tách quân và quân viện trợ dưới bảng quân các thành
   const T0 = UI.VIEWS.troops;
-  UI.VIEWS.troops = function () { const h = T0(); const k = h.indexOf('</table></div>'); return k < 0 ? h : h.slice(0, k + 14) + UI.moveSectionHtml() + h.slice(k + 14); };
+  UI.VIEWS.troops = function () {
+    let h = T0(); const k = h.indexOf('</table></div>');
+    if (k >= 0) h = h.slice(0, k + 14) + UI.moveSectionHtml() + UI.reinfSectionHtml() + h.slice(k + 14);
+    const j = h.indexOf('</h2>'); if (j >= 0) h = h.slice(0, j + 5) + UI.ceaseRowHtml() + h.slice(j + 5);
+    return h;
+  };
 
   UI.ACT.mvRe = () => { const { from } = pair(); for (let i = 0; i < 11; i++) ST.form['mu' + i] = ''; ST.form.mvf = from.id; UI.render(); };
   UI.ACT.mvPrev = () => { const e = UI.$('#mvprev'); if (e) e.innerHTML = UI.movePreview(); };
@@ -6338,13 +6470,14 @@ if(typeof module!=="undefined")module.exports=ART;
       '<b>Hướng dẫn</b>: mở trang này.',
       '<b>Tạm dừng</b> (❚❚ / ▶): dừng hoặc chạy lại đồng hồ game.',
       '<b>Quân địch đến</b>: nút đỏ hiện khi có đoàn địch đang tới thành anh; bấm để sang trang Quân.',
+      '<b>🕊 Đình chiến</b>: hiện khi đang đình chiến; bấm để đổi hoặc tắt.',
       '<b>4 ô tài nguyên</b>: số đang có / sức chứa, và sản lượng mỗi giờ game (lúa là phần dư sau khi trừ dân và lính ăn). Số đỏ: kho đầy hoặc sản lượng âm. Số cam, ghi “vượt kho”: đang có nhiều hơn sức chứa, loại đó ngừng tăng.',
     ]) +
     h4('Các trang') + tbl(['Trang', 'Nội dung'], [
       ['Ruộng', '18 ô ruộng mỏ quanh thành (gỗ, gạch, sắt, lúa). Bấm một ô để xem và nâng cấp.'],
       ['Thành', 'Lưới công trình trong thành, tường thành và Đại bản doanh ngoài cổng. Bấm ô trống để xây mới, bấm công trình để mở bảng của nó.'],
       ['Bản đồ', 'Thế giới quanh thành. Bấm một ô để xem và ra lệnh. Dưới bản đồ có Danh sách thành kèm tọa độ.'],
-      ['Quân', 'Quân ở nhà, quân viện trợ, quân đang đi, quân địch đang tới, và mục Gộp / tách quân.'],
+      ['Quân', 'Dòng Đình chiến; quân ở nhà các thành; Gộp / tách quân; Quân viện trợ (gọi về, trả về); quân địch đang tới; đoàn của anh.'],
       ['Tướng', 'Tướng đang dùng, tướng dự bị, điểm, máu, kinh nghiệm, công pháp.'],
       ['Giang Hồ', 'Bảng bí kíp (ai đang giữ cuốn nào) và Giang Hồ Thương Hội.'],
       ['Xếp hạng', 'Thứ hạng theo dân, cấp bậc, số người chơi còn sắp vào.'],
@@ -6417,6 +6550,7 @@ if(typeof module!=="undefined")module.exports=ART;
         'Mỗi lính ăn một lượng lúa mỗi giờ (cột “Lúa/giờ” trong bảng quân). Quân đi đánh hoặc đang trên đường vẫn ăn lúa của thành gửi. Quân viện trợ ăn lúa của thành đang giữ.',
         'Không xây hoặc nâng được thứ gì làm lúa dư âm: bảng sẽ báo “Thiếu lúa nuôi dân”.',
         'Lúa dư âm và kho lương cạn thì quân chết đói: mỗi giờ game chết số lính ăn tổng cộng khoảng 1/3 phần thiếu (ít nhất 1 lính), loại ăn nhiều lúa chết trước. Chuông báo “Thiếu lúa”.',
+        'Thành đang giữ quân viện trợ mà hết lúa: toàn bộ quân viện trợ được trả về thành gốc, không chết đói ở đó; phần thiếu do quân khách ăn được xoá. Lính chỉ chết đói ở chính thành sở hữu nó. Có báo cáo cho chủ thành và chủ quân.',
       ]) +
       h4('Hầm ngầm') +
       p('Mỗi cấp Hầm ngầm giấu ' + C().cranny.perLevel + ' mỗi loại tài nguyên khỏi bị cướp. Xây được nhiều Hầm ngầm, sức giấu cộng lại. Hầm của Sunda giấu gấp ' + C().cranny.sundaMul + '. Khi quân Mongo đi cướp, hầm của thành bị cướp chỉ giấu được ' + Math.round(C().cranny.vsMongoMul * 100) + '% sức giấu.') +
@@ -6483,7 +6617,7 @@ if(typeof module!=="undefined")module.exports=ART;
       ['Tấn công', 'Đánh tới khi một bên hết quân. Chùy phá tường, máy bắn đá phá công trình, thuyết khách hạ lòng trung thành.'],
       ['Cướp', 'Đánh ngắn, hai bên đều chết ít hơn tấn công; quân còn sống mang tài nguyên về.'],
       ['Do thám', 'Chỉ gửi quân do thám. Xem quân, tài nguyên, tường, hầm và công trình của thành đó.'],
-      ['Viện trợ', 'Gửi quân sang giữ thành của mình, đồng minh hay thành khác. Quân ở lại và ăn lúa của thành đó; gọi về ở trang Quân.'],
+      ['Viện trợ', 'Gửi quân sang giữ thành của mình, đồng minh hay thành khác. Quân ở lại và ăn lúa của thành đó. Gọi về: trang Quân → Quân viện trợ → Gọi về (hoặc Gọi về hết), hoặc nút Gọi về trong bảng thành đó trên bản đồ. Quân người khác đóng trong thành anh: bấm Trả về.'],
       ['Chuyển quân', 'Chuyển hẳn quân sang thành khác của anh: tới nơi thì thành lính của thành nhận (xem mục Mở rộng → Gộp / tách quân).'],
       ['Lập thành', 'Gửi thợ tới ô trống để lập thành mới (xem mục Mở rộng).'],
     ]) +
@@ -6531,6 +6665,13 @@ if(typeof module!=="undefined")module.exports=ART;
       'Lòng trung thành về 0 thì thành đổi chủ, giữ công trình và ruộng. Quân nhà của chủ cũ trong thành mất; quân chủ cũ đang đi từ thành này về thủ đô của chủ cũ. Nghiên cứu, cấp rèn và các hàng xây, luyện của thành trở về như mới.',
       'Lòng trung thành hồi ' + C().loyaltyRegenPerHour + ' mỗi giờ game, tối đa 100.',
       'Thủ đô không bị chiếm. Chiếm thành cần suất trống ở Cung điện và đủ danh vọng như khi lập thành mới.',
+    ]) +
+    h4('Đình chiến') + ul([
+      'Bật ở trang Quân (dòng Đình chiến → Đổi), Cài đặt → Đình chiến, hoặc huy hiệu 🕊 trên thanh trên cùng khi đang bật.',
+      '<b>Tắt</b>: đánh nhau bình thường. <b>Riêng người chơi</b>: không ai tấn công, cướp, do thám anh, anh cũng không làm vậy với ai; máy vẫn đánh nhau. <b>Tất cả</b>: không ai tấn công, cướp, do thám ai.',
+      'Đình chiến chặn lệnh vào thành và bộ lạc đã có chủ (kể cả Cấm Thành). Đánh bộ lạc thú hoang, viện trợ, chuyển quân, lái buôn, lập thành vẫn làm được.',
+      'Lúc bật, các đoàn tấn công, cướp, do thám đang đi trong phạm vi đình chiến quay về ngay, mất đúng quãng thời gian đã đi. Game hỏi lại trước nếu có đoàn sẽ quay về.',
+      'Đình chiến này khác “Đình chiến lúc vắng mặt” trong Cài đặt: mục đó chỉ có tác dụng trong lúc anh rời game.',
     ]) +
     h4('Giới hạn của máy') +
     p('Mỗi ngày game, máy gửi vào anh tối đa ' + Object.entries(C().humanHitsPerDay).map(([k, n]) => n + ' đoàn đánh hoặc cướp (' + C().difficulty[k].name + ')').join(', ') + '. Máy có thiện cảm với anh từ 40 trở lên thì không đánh anh.') +
@@ -6710,6 +6851,7 @@ if(typeof module!=="undefined")module.exports=ART;
   sec('cai_dat', 'Cài đặt', () =>
     tbl(['Mục', 'Làm gì'], [
       ['Gộp / tách quân', 'Mở cho Tất cả (máy cũng gộp/tách quân) hoặc Chỉ người chơi.'],
+      ['Đình chiến', 'Tắt, Riêng người chơi hoặc Tất cả (xem mục Trận đánh).'],
       ['Khi tắt game', 'Tốc độ vắng mặt, Đình chiến lúc vắng mặt, số phút không chạm/bấm thì coi như rời game (lưu theo từng máy), và lần rời gần nhất.'],
       ['Nhịp chơi của máy', Object.values(C().aiPaces).map(x => x.name).join(', ') + '.'],
       ['Ván đang chơi', 'Đổi tốc độ game; thông tin ván: bản đồ, số máy, tốc độ game và hành quân, mức khó, khởi đầu, chế độ, kịch bản.'],

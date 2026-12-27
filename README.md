@@ -25,6 +25,14 @@ Trang Quân có mục **Gộp / tách quân**: chuyển lính giữa các thành
 
 Dưới bản đồ có **Danh sách thành** kèm tọa độ: của anh, gần đây, liên minh, tất cả, và ô tìm theo tên.
 
+## Quân viện trợ
+
+Trang Quân có mục **Quân viện trợ**: quân của anh đang đóng nơi khác (nút **Gọi về**, **Gọi về hết**) và quân người khác đang đóng trong thành anh (nút **Trả về**, **Trả về hết**). Bảng thành trên bản đồ cũng có nút Gọi về / Trả về. Thành giữ quân hết lúa thì quân viện trợ tự trở về thành gốc, không chết đói ở đó; lính chỉ chết đói ở chính thành sở hữu nó.
+
+## Đình chiến
+
+Trang Quân (dòng Đình chiến → Đổi) hoặc Cài đặt: **Tắt**, **Riêng người chơi** (không ai đánh anh, anh cũng không đánh ai; máy vẫn đánh nhau) hoặc **Tất cả** (không ai đánh ai). Bật lên thì các đoàn tấn công, cướp, do thám đang đi trong phạm vi đình chiến quay về ngay. Đang đình chiến thì thanh trên cùng có huy hiệu 🕊.
+
 ## Đổi tốc độ game giữa ván
 
 Bấm nút tốc độ cạnh đồng hồ (ví dụ **x100**) hoặc vào **Cài đặt → Ván đang chơi → Tốc độ game**, chọn x1, x5, x10, x20, x50, x100, x200 hoặc x500. Có hiệu lực ngay. Việc đang xây, luyện và quân đang đi vẫn xong đúng giờ game cũ; chỉ thời gian thật còn lại thay đổi. Tốc độ hành quân và tốc độ khi tắt game không bao giờ nhanh hơn tốc độ game.
@@ -77,4 +85,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.10. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.11. Toàn bộ game nằm trong một tệp `index.html`.
