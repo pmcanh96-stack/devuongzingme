@@ -25,6 +25,10 @@ Trang Quân có mục **Gộp / tách quân**: chuyển lính giữa các thành
 
 Dưới bản đồ có **Danh sách thành** kèm tọa độ: của anh, gần đây, liên minh, tất cả, và ô tìm theo tên.
 
+## Đổi tốc độ game giữa ván
+
+Bấm nút tốc độ cạnh đồng hồ (ví dụ **x100**) hoặc vào **Cài đặt → Ván đang chơi → Tốc độ game**, chọn x1, x5, x10, x20, x50, x100, x200 hoặc x500. Có hiệu lực ngay. Việc đang xây, luyện và quân đang đi vẫn xong đúng giờ game cũ; chỉ thời gian thật còn lại thay đổi. Tốc độ hành quân và tốc độ khi tắt game không bao giờ nhanh hơn tốc độ game.
+
 ## Tốc độ khi tắt game
 
 Ván mới mặc định **chạy theo thời gian thực**: tắt màn hình, chuyển app hay đóng trình duyệt thì xây nhà, luyện quân, quân đi vẫn chạy đúng tốc độ đã chọn (x100…). Ván cũ đang để x10 thì đổi trong **Cài đặt → Khi tắt game**, hoặc bấm nút ngay trong bảng luyện quân.
@@ -73,4 +77,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.9. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.10. Toàn bộ game nằm trong một tệp `index.html`.

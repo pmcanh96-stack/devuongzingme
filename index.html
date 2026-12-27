@@ -71,6 +71,8 @@ body.gopen{overflow:hidden}
 .gmain{flex:1;overflow:auto;padding:12px 20px 60px;line-height:1.55;max-width:980px}.gmain:focus{outline:none}
 .gsec{margin-bottom:26px}.gsec[hidden]{display:none}.gsec h3{color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:6px;margin:18px 0 8px}.gsec h4{margin:16px 0 6px;color:var(--ink)}.gsec ul{padding-left:20px;margin:6px 0}.gsec li{margin:4px 0}
 .gscroll{overflow-x:auto;margin:6px 0 10px}.gtab{border-collapse:collapse;min-width:100%}.gtab th,.gtab td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}.gtab th{background:var(--pan2)}.gtab.small{font-size:12px}
+button.spd{background:none;border:1px solid var(--line);border-radius:8px;padding:2px 8px;color:var(--gold);font-weight:700;cursor:pointer;min-height:0}button.spd:hover{border-color:var(--gold)}
+.spdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:10px 0}.spdgrid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px}.spdgrid button b{font-size:18px}
 .gbtn svg{width:20px;height:20px;fill:currentColor;vertical-align:-4px}.gbtn span{margin-left:4px}
 .gselw{display:none}
 @media (max-width:760px){.gselw{display:block;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--pan)}.gsel{width:100%}.gbody{flex-direction:column;overflow:auto}.gtoc{display:none}.gmain{overflow:visible;padding:10px 12px 60px;max-width:none}.gbtn span{display:none}}
@@ -162,7 +164,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   const CONFIG = {
     version: 1,
-    speeds: [20, 50, 100, 200],
+    speeds: [1, 5, 10, 20, 50, 100, 200, 500],   // chọn khi tạo ván, đổi được giữa ván (nút ×tốc độ cạnh đồng hồ, hoặc Cài đặt)
     defaultSpeed: 100,
     marchSpeeds: [0, 50, 25, 10],          // 0 = bằng tốc độ game
     absenceSpeeds: [0, 1, 5, 10, 20, -1],  // -1 = bằng tốc độ khi chơi
@@ -1128,7 +1130,7 @@ if(typeof module!=="undefined")module.exports=ART;
     if (hero) s = Math.min(s, U[hero.u].s);
     return s === Infinity ? 0 : s;
   };
-  DV.marchFactor = () => (S().marchSpeed > 0 ? S().speed / S().marchSpeed : 1);
+  DV.marchFactor = () => (S().marchSpeed > 0 && S().marchSpeed < S().speed ? S().speed / S().marchSpeed : 1);   // quân đi chậm hơn tốc độ game, không bao giờ nhanh hơn
   DV.travelHours = function (v, dist, speed, sp) {   // sp: % tốc từ khinh công
     if (speed <= 0) return Infinity;
     const vt = v ? DV.bLevel(v, 'vo_truong') : 0;
@@ -2658,8 +2660,18 @@ if(typeof module!=="undefined")module.exports=ART;
     return n;
   };
   // Tính bù thời gian vắng mặt. realSec: số giây thật đã tắt game.
+  // tốc độ thế giới lúc vắng mặt: không bao giờ nhanh hơn lúc chơi (đổi tốc độ game xuống thấp hơn tốc độ vắng mặt cũng vậy)
+  DV.absenceRate = function (sp, ab) { const s = S(); sp = sp != null ? sp : s.speed; ab = ab != null ? ab : s.absence; return ab === -1 ? sp : Math.min(ab, sp); };
+  DV.absenceLabel = function () { const s = S(); const r = DV.absenceRate(); return s.absence === -1 ? 'theo thời gian thực (x' + s.speed + ')' : r === 0 ? 'dừng hẳn' : 'x' + r; };
+  // đổi tốc độ game giữa ván: chỉ đổi nhịp đồng hồ game so với thời gian thật; mọi việc đang chạy giữ nguyên giờ game xong
+  DV.setSpeed = function (sp) {
+    const s = S(); sp = +sp; if (!C().speeds.includes(sp)) return { ok: false, why: 'Tốc độ không hợp lệ' };
+    if (sp === s.speed) return { ok: false, why: 'Đang ở x' + sp + ' rồi' };
+    const from = s.speed; s.speed = sp; s.speedLog = (s.speedLog || []).concat([[s.t, from, sp]]).slice(-20);
+    return { ok: true, from, to: sp };
+  };
   DV.absenceGameSec = function (realSec) {
-    const s = S(); const a = s.absence === -1 ? s.speed : s.absence; return Math.max(0, realSec * a);
+    return Math.max(0, realSec * DV.absenceRate());
   };
   DV.beginAway = function (gameSec) {
     const s = S(); s.away = true; s.awayFrom = s.t; s.awayTo = s.t + gameSec; s.awayReports = s.reports.length ? s.reports[0].id : 0;
@@ -3711,7 +3723,7 @@ if(typeof module!=="undefined")module.exports=ART;
       if (s.t < to) return setTimeout(tick, 0);
       ST.catching = false;
       const sum = DV.endAway(); s.toasts.length = 0;   // tin lúc vắng đã nằm trong chuông, khỏi bật hàng loạt
-      if (quiet && !sum.reports.some(r => r.type === 'battle')) { UI.toast('Anh rời game ' + fmtReal(realSec) + (s.absence === -1 ? '' : ' · thế giới chạy x' + s.absence + ' trong lúc đó')); UI.render(); }
+      if (quiet && !sum.reports.some(r => r.type === 'battle')) { UI.toast('Anh rời game ' + fmtReal(realSec) + (s.absence === -1 || DV.absenceRate() === s.speed ? '' : ' · thế giới chạy ' + DV.absenceLabel() + ' trong lúc đó')); UI.render(); }
       else UI.awaySummary(sum, realSec, title);
     };
     setTimeout(tick, 30);
@@ -3730,8 +3742,8 @@ if(typeof module!=="undefined")module.exports=ART;
   // dòng nhắc tốc độ vắng mặt, kèm nút chuyển sang chạy theo thời gian thực
   UI.absRealHtml = function () {
     const s = DV.get(); if (!s) return '';
-    if (s.absence === -1) return '<p class="small">Lúc vắng mặt thế giới chạy <b>theo thời gian thực</b> (x' + s.speed + ', như lúc đang chơi).</p>';
-    return '<p class="small">Lúc vắng mặt thế giới chạy <b>' + (s.absence === 0 ? 'dừng hẳn' : 'x' + s.absence) + '</b>, chậm hơn lúc chơi (x' + s.speed + ').</p><div class="row"><button data-act="absReal">Từ nay chạy theo thời gian thực khi tắt game</button></div>';
+    if (DV.absenceRate() === s.speed) return '<p class="small">Lúc vắng mặt thế giới chạy <b>như lúc đang chơi</b> (x' + s.speed + ').</p>';
+    return '<p class="small">Lúc vắng mặt thế giới chạy <b>' + DV.absenceLabel() + '</b>, chậm hơn lúc chơi (x' + s.speed + ').</p><div class="row"><button data-act="absReal">Từ nay chạy theo thời gian thực khi tắt game</button></div>';
   };
 
   // ---------- áp bản vá cấu hình (bảng Thử nghiệm) ----------
@@ -3793,7 +3805,7 @@ if(typeof module!=="undefined")module.exports=ART;
     if (!s || !mins || ST.idleAway || ST.catching || ST.onStart || ST.paused || ST.bot || document.hidden || s.won) return;
     if (Date.now() - ST.lastInput > mins * 60000) {
       ST.idleAway = true;
-      UI.modal('<h3>Anh đang rời game</h3><p>Không thấy anh chạm hay bấm gì ' + mins + ' phút nên game chuyển sang chế độ vắng mặt' + (s.absence === -1 ? '' : ' (thế giới chạy ' + (s.absence ? 'x' + s.absence : 'dừng hẳn') + ' thay vì x' + s.speed + ')') + (s.truce ? ', có đình chiến' : '') + '.</p><p class="muted small">Đổi số phút trong Cài đặt → Khi tắt game.</p><div class="row"><button class="pri" data-act="closeModal">Tôi quay lại rồi</button></div>', { key: 'idle' });
+      UI.modal('<h3>Anh đang rời game</h3><p>Không thấy anh chạm hay bấm gì ' + mins + ' phút nên game chuyển sang chế độ vắng mặt' + (DV.absenceRate() === s.speed ? '' : ' (thế giới chạy ' + DV.absenceLabel() + ' thay vì x' + s.speed + ')') + (s.truce ? ', có đình chiến' : '') + '.</p><p class="muted small">Đổi số phút trong Cài đặt → Khi tắt game.</p><div class="row"><button class="pri" data-act="closeModal">Tôi quay lại rồi</button></div>', { key: 'idle' });
     }
   };
   UI.ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3912,7 +3924,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.9';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.10';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -3930,7 +3942,7 @@ if(typeof module!=="undefined")module.exports=ART;
     return '<div class="tb1"><span class="brand">Đế Vương</span>' +
       '<select id="vsel" aria-label="Chọn thành">' + vs.map(x => '<option value="' + x.id + '"' + (x.id === v.id ? ' selected' : '') + '>' + esc(x.name) + ' ' + esc('(' + x.x + '|' + x.y + ')') + '</option>').join('') + '</select>' +
       '<span class="meta">' + esc(DV.zone(v.x, v.y)) + ' · ' + C().tribes[p.tribe].name + ' · ' + DV.rankName(rk) + ' · dân ' + N(pop) + ' · danh vọng ' + N(p.cp) + '</span>' +
-      '<span class="clock"><span id="clock">' + DV.fmtClock() + '</span> <span class="muted">x' + s.speed + (ST.devMul !== 1 ? ' ×' + ST.devMul : '') + '</span></span>' +
+      '<span class="clock"><span id="clock">' + DV.fmtClock() + '</span> <button class="spd" data-act="speedMenu" aria-label="Tốc độ game x' + s.speed + ', bấm để đổi" title="Đổi tốc độ game">x' + s.speed + (ST.devMul !== 1 ? ' ×' + ST.devMul : '') + '</button></span>' +
       '<button class="ghost bell" id="bell" data-act="bell" aria-label="Thông báo" aria-haspopup="dialog" aria-expanded="' + (ST.bell ? 'true' : 'false') + '" title="Thông báo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c-3.1 0-5.4 2.4-5.4 5.6v3.6c0 1-.4 2-1.1 2.7L4.3 16.4c-.5.5-.1 1.3.6 1.3h14.2c.7 0 1.1-.8.6-1.3l-1.2-1.3c-.7-.7-1.1-1.7-1.1-2.7V8.8c0-3.2-2.3-5.6-5.4-5.6z" fill="#E2B84A" stroke="#24160C" stroke-width="1.2" stroke-linejoin="round"/><path d="M9.6 19.2a2.5 2.5 0 0 0 4.8 0" fill="none" stroke="#E2B84A" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="2.6" r="1.1" fill="#E2B84A"/></svg><em id="bellN" hidden></em></button>' +
       '<button class="ghost gbtn" data-act="guide" aria-label="Hướng dẫn" title="Hướng dẫn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.25"/></svg><span>Hướng dẫn</span></button>' +
       '<button class="ghost" data-act="pause" aria-label="Tạm dừng">' + (ST.paused ? '▶' : '❚❚') + '</button>' +
@@ -3981,7 +3993,7 @@ if(typeof module!=="undefined")module.exports=ART;
     countAct(el.dataset.act);
   });
   // đếm thao tác của anh (để biết máy này có tiến độ chưa đưa lên tài khoản); bỏ qua thao tác chỉ để xem
-  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY', 'clMode', 'clMore', 'clRe', 'mvRe', 'mvPrev', 'mvMax', 'mvAll', 'mPrev', 'mDst', 'mFit', 'guide', 'guideClose', 'gsec', 'guidePause', 'gselect']);
+  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY', 'clMode', 'clMore', 'clRe', 'mvRe', 'mvPrev', 'mvMax', 'mvAll', 'mPrev', 'mDst', 'mFit', 'guide', 'guideClose', 'gsec', 'guidePause', 'gselect', 'speedMenu']);
   function countAct(a) { const s = DV.get(); if (s && !ST.onStart && !LOOK.has(a)) s.actN = (s.actN || 0) + 1; }
   document.addEventListener('change', e => {
     if (e.target.id === 'vsel') { ST.vid = +e.target.value; const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.render(); return; }
@@ -4393,7 +4405,8 @@ if(typeof module!=="undefined")module.exports=ART;
     });
     const Q = v.tq[bkey].map(x => '<li>' + x.n + ' ' + esc(U[x.u].name) + ' · lính tiếp ' + UI.timer(x.tNext) + ' · xong cả đợt ' + UI.timer(x.tNext + (x.n - 1) * x.each) + '</li>').join('');
     const g = DV.get(); let away = '';
-    if (g.absence !== -1) away = '<div class="tip">Đang mở game lính ra đúng x' + g.speed + '. Tắt màn hình, chuyển app hay đóng trình duyệt quá 90 giây thì thế giới ' + (g.absence === 0 ? 'dừng hẳn, lính không ra thêm' : 'chạy x' + g.absence + ', lính ra chậm hơn ' + Math.round(g.speed / g.absence) + ' lần') + '.<div class="row"><button data-act="absReal">Chạy x' + g.speed + ' cả khi tắt game</button></div></div>';
+    const ar = DV.absenceRate();
+    if (ar < g.speed) away = '<div class="tip">Đang mở game lính ra đúng x' + g.speed + '. Tắt màn hình, chuyển app hay đóng trình duyệt quá ' + CONFIG.wakeGapSeconds + ' giây thì thế giới ' + (ar === 0 ? 'dừng hẳn, lính không ra thêm' : 'chạy x' + ar + ', lính ra chậm hơn ' + Math.round(g.speed / ar) + ' lần') + '.<div class="row"><button data-act="absReal">Chạy x' + g.speed + ' cả khi tắt game</button></div></div>';
     return away + rows.join('') + (Q ? '<h4>Hàng luyện</h4><ul class="list">' + Q + '</ul>' : '');
   }
   UI.ACT.maxTrain = el => { const v = UI.cur(); const i = +el.dataset.i; ST.form['tr' + i] = String(DV.maxTrain(v, i)); UI.reopenPanel(); };
@@ -5016,7 +5029,7 @@ if(typeof module!=="undefined")module.exports=ART;
       '<label>Coi như rời game khi không chạm/bấm <select data-chg="idleMin">' + CONFIG.idleAwayMinutes.map(m => '<option value="' + m + '"' + (UI.idleMin() === m ? ' selected' : '') + '>' + (m ? m + ' phút' : 'không bao giờ') + '</option>').join('') + '</select></label></div>' +
       '<p class="muted small">Game coi là anh rời đi ngay khi chuyển tab, thu nhỏ, tắt màn hình, chuyển app hay đóng trình duyệt quá ' + CONFIG.wakeGapSeconds + ' giây, hoặc lâu không chạm/bấm. Lúc đó thế giới chạy theo tốc độ vắng mặt; quay lại thì tính bù. Rời dưới ' + CONFIG.wakeGapSeconds + ' giây vẫn tính như đang chơi.' + (ST.lastAway ? ' Lần rời gần nhất: ' + UI.fmtReal(ST.lastAway.real) + ' thật = ' + UI.durG(ST.lastAway.game) + ' game.' : '') + '</p><p class="muted small">Tắt 8 tiếng ở x' + (s.absence === -1 ? s.speed : s.absence) + ' thì thế giới chạy ' + (8 * (s.absence === -1 ? s.speed : s.absence)) + ' giờ game. Đình chiến: máy không đánh, cướp, do thám anh, nhưng vẫn phát triển. Chọn <b>Theo thời gian thực</b> thì đóng trình duyệt bao lâu, mở lại game tính bù đúng bấy nhiêu như lúc đang chơi.</p>' +
       '<h3>Nhịp chơi của máy</h3><div class="row wrap">' + Object.entries(CONFIG.aiPaces).map(([k, p]) => '<button class="' + (s.aiPace === k ? 'on' : '') + '" data-act="pace" data-k="' + k + '">' + p.name + '</button>').join('') + '</div><p class="muted small">Máy quyết định mỗi ' + ((CONFIG.aiPaces[s.aiPace] || {}).interval || s.aiInterval) / 3600 + ' giờ game. Chậm thì máy xây, luyện và đi đánh thưa hơn.</p>' +
-      '<h3>Ván đang chơi</h3><p class="muted small">Bản đồ ' + CONFIG.maps[s.map].name + ' (' + (2 * s.R + 1) + '×' + (2 * s.R + 1) + ') · ' + Object.values(s.players).filter(p => !p.human && !p.natar).length + ' máy · tốc độ x' + s.speed + (s.marchSpeed ? ', quân đi x' + s.marchSpeed : '') + ' · ' + CONFIG.difficulty[s.difficulty].name + (s.quick ? ' · vượt qua tân thủ' : '') + ' · ' + (s.mode === 'xung_de' ? 'Xưng Đế' : 'Tự do') + (s.scenario && CONFIG.scenarios[s.scenario] ? ' · kịch bản ' + CONFIG.scenarios[s.scenario].name : '') + ' · mã bản đồ ' + s.seed + '</p>' +
+      '<h3>Ván đang chơi</h3><div class="row wrap"><label>Tốc độ game <select data-chg="speedSel">' + CONFIG.speeds.map(x => '<option value="' + x + '"' + (x === s.speed ? ' selected' : '') + '>x' + x + ' · 1 ngày game = ' + UI.span(86400 / x) + ' thật</option>').join('') + '</select></label></div>' + UI.speedInfoHtml() + '<p class="muted small">Bản đồ ' + CONFIG.maps[s.map].name + ' (' + (2 * s.R + 1) + '×' + (2 * s.R + 1) + ') · ' + Object.values(s.players).filter(p => !p.human && !p.natar).length + ' máy · tốc độ x' + s.speed + (s.marchSpeed ? ', quân đi x' + s.marchSpeed : '') + ' · ' + CONFIG.difficulty[s.difficulty].name + (s.quick ? ' · vượt qua tân thủ' : '') + ' · ' + (s.mode === 'xung_de' ? 'Xưng Đế' : 'Tự do') + (s.scenario && CONFIG.scenarios[s.scenario] ? ' · kịch bản ' + CONFIG.scenarios[s.scenario].name : '') + ' · mã bản đồ ' + s.seed + '</p>' +
       '<h3>Hình ảnh</h3><label class="chk"><input type="checkbox" data-chg="scenesToggle"' + (UI.scenesOn() ? ' checked' : '') + '> Hiện cảnh minh hoạ lớn khi mở công trình và ruộng</label><p class="muted small">Tắt nếu máy yếu. Bấm vào cảnh để xem toàn màn hình.</p>' +
       UI.cloudSettingsHtml() +
       '<h3>Lưu game</h3><p class="muted small">Tự lưu mỗi phút vào ô đang chơi, trong trình duyệt này.' + (UI.store ? '' : ' Trình duyệt chặn bộ nhớ nên không lưu được.') + '</p>' + slots +
@@ -5033,6 +5046,33 @@ if(typeof module!=="undefined")module.exports=ART;
     else UI.render();
   };
   UI.ACT.cZoom = () => { const on = !UI.cZoomOn(); try { localStorage.setItem('devuong_czoom', on ? '1' : '0'); } catch (e) { } UI.render(); if (on) UI.cZoomCenter(); };
+  // ---------- đổi tốc độ game giữa ván ----------
+  // thời gian thật ngắn gọn, bỏ phần bằng 0, tối đa 2 đơn vị: 1 ngày · 4 giờ 48 phút · 14 phút 24 giây · 36 giây
+  const span = sec => { sec = Math.round(sec); const u = [[86400, 'ngày'], [3600, 'giờ'], [60, 'phút'], [1, 'giây']]; const out = [];
+    for (const [n, w] of u) { if (out.length === 2) break; const k = Math.floor(sec / n); if (k > 0) { out.push(k + ' ' + w); sec -= k * n; } else if (out.length) break; }
+    return out.join(' ') || '0 giây'; };
+  UI.span = span;
+  const realOf = (gameSec, sp) => span(gameSec / sp);
+  UI.speedInfoHtml = function () {
+    const s = DV.get(); const notes = [];
+    if (s.marchSpeed > 0) notes.push(s.marchSpeed < s.speed ? 'Quân và lái buôn đi x' + s.marchSpeed + ' (chậm hơn tốc độ game, theo lựa chọn lúc tạo ván).' : 'Quân và lái buôn đi bằng tốc độ game (lúc tạo ván chọn x' + s.marchSpeed + ', không nhanh hơn tốc độ game).');
+    if (s.absence !== -1 && s.absence > 0) notes.push(DV.absenceRate() < s.speed ? 'Lúc vắng mặt thế giới chạy x' + DV.absenceRate() + '.' : 'Lúc vắng mặt thế giới chạy như lúc chơi (tốc độ vắng mặt x' + s.absence + ' không nhanh hơn tốc độ game).');
+    return '<p class="small muted">Đổi tốc độ chỉ đổi nhịp đồng hồ game so với thời gian thật. Việc đang xây, luyện, nghiên cứu và quân đang đi vẫn xong đúng giờ game cũ; thời gian thật còn lại tự tính lại theo tốc độ mới. Sản lượng mỗi giờ game không đổi.' + (notes.length ? ' ' + notes.join(' ') : '') + '</p>';
+  };
+  UI.ACT.speedMenu = () => {
+    const s = DV.get(); if (!s) return;
+    UI.modal('<h3>Tốc độ game</h3><p>Đang <b>x' + s.speed + '</b>: 1 giờ game = ' + realOf(3600, s.speed) + ' thật, 1 ngày game = ' + realOf(86400, s.speed) + ' thật.</p>' +
+      '<div class="spdgrid">' + CONFIG.speeds.map(x => '<button data-act="setSpeed" data-sp="' + x + '"' + (x === s.speed ? ' class="pri" aria-pressed="true"' : ' aria-pressed="false"') + '><b>x' + x + '</b><span class="small">1 ngày = ' + realOf(86400, x) + '</span></button>').join('') + '</div>' +
+      UI.speedInfoHtml() + '<div class="row"><button data-act="closeModal">Đóng</button></div>', { key: 'speed' });
+  };
+  UI.ACT.setSpeed = el => {
+    if (UI.state.catching) return UI.toast('Đợi tính lại thế giới xong đã', 'bad');
+    const r = DV.setSpeed(+(el.dataset.sp || el.value)); if (!r.ok) { if (UI.state.modal === 'speed') UI.closeModal(); return UI.toast(r.why); }
+    UI.save(null, false, true); UI.toast('Tốc độ game: x' + r.from + ' → x' + r.to);
+    if (UI.state.modal === 'speed') UI.closeModal();
+    UI.render();
+  };
+  UI.ACT.speedSel = el => UI.ACT.setSpeed(el);
   UI.ACT.absence = el => { DV.get().absence = +el.value; UI.save(); UI.render(); };
   UI.ACT.idleMin = el => { try { localStorage.setItem('devuong_idle', el.value); } catch (e) { } ST.lastInput = Date.now(); UI.toast(+el.value ? 'Không thao tác ' + el.value + ' phút thì coi như rời game' : 'Không tự chuyển sang vắng mặt khi đứng yên'); };
   UI.ACT.truce = el => { DV.get().truce = el.checked; UI.save(); UI.render(); };
@@ -5473,7 +5513,7 @@ if(typeof module!=="undefined")module.exports=ART;
       // thế giới vẫn chạy trong lúc tắt game: ước giờ game hiện tại theo tốc độ vắng mặt
       let live = '';
       if (m.sp && m.ab !== undefined && !m.won && m.real) {
-        const away = Math.max(0, (Date.now() - m.real) / 1000), a = m.ab === -1 ? m.sp : m.ab, nowT = m.t + away * a;
+        const away = Math.max(0, (Date.now() - m.real) / 1000), a = m.ab === -1 ? m.sp : Math.min(m.ab, m.sp), nowT = m.t + away * a;
         live = '<br><span class="small">' + (a > 0 ? 'Thế giới đang chạy ' + (m.ab === -1 ? 'theo thời gian thực (x' + m.sp + ')' : 'x' + a) + ': đã tới khoảng <b>' + DV.fmtClock(nowT) + '</b> sau ' + UI.fmtReal(away) + ' anh vắng. Bấm Chơi tiếp để tính bù.' : 'Thế giới đứng yên trong lúc anh vắng (tốc độ vắng mặt: dừng hẳn).') + '</span>';
       }
       return '<div class="brow"><div class="grow"><b>Ô ' + n + '</b> · ' + esc(m.name) + tr + ' · dân ' + N(m.pop) + ' · lưu lúc ' + DV.fmtClock(m.t) + live + '<br><span class="muted small">' + note + '</span></div><div class="row slotbtn"><button class="pri" data-act="loadSlot2" data-n="' + n + '">Chơi tiếp</button><button class="del" data-act="delSlot" data-n="' + n + '" aria-label="Xóa ván ở ô ' + n + '">Xóa</button></div></div>';
@@ -6272,9 +6312,9 @@ if(typeof module!=="undefined")module.exports=ART;
         ['Tộc', 'Sunda, Arabia hoặc Mongo. Mỗi tộc có quân, tường, lái buôn và điểm riêng (xem mục Quân đội và 3 tộc).'],
         ['Vùng xuất phát', 'Bắc, Nam, Đông, Tây hoặc Ngẫu nhiên. Bốn vùng có tài nguyên và luật như nhau.'],
         ['Cỡ bản đồ', Object.values(C().maps).map(m => m.name + ' ' + (2 * m.R + 1) + '×' + (2 * m.R + 1) + ' với ' + m.ai + ' máy').join('; ') + '.'],
-        ['Tốc độ game', C().speeds.map(x => 'x' + x).join(', ') + '. Tốc độ nhân mọi thứ: sản lượng, xây, luyện, hành quân.'],
-        ['Tốc độ hành quân', 'Bằng tốc độ game, hoặc ' + C().marchSpeeds.filter(Boolean).map(x => 'x' + x).join(', ') + ': quân và lái buôn đi theo tốc độ này thay cho tốc độ game, vì vậy đi lâu hơn.'],
-        ['Tốc độ khi tắt game', 'Tốc độ thế giới chạy lúc anh rời game: Dừng hẳn, ' + C().absenceSpeeds.filter(a => a > 0).map(a => 'x' + a).join(', ') + ', hoặc Theo thời gian thực (như lúc chơi, mặc định).'],
+        ['Tốc độ game', C().speeds.map(x => 'x' + x).join(', ') + '. Tốc độ nhân mọi thứ: sản lượng, xây, luyện, hành quân. Đổi được giữa ván (xem mục Thời gian, tốc độ và rời game).'],
+        ['Tốc độ hành quân', 'Bằng tốc độ game, hoặc ' + C().marchSpeeds.filter(Boolean).map(x => 'x' + x).join(', ') + ': quân và lái buôn đi theo tốc độ này thay cho tốc độ game, vì vậy đi lâu hơn. Không bao giờ nhanh hơn tốc độ game.'],
+        ['Tốc độ khi tắt game', 'Tốc độ thế giới chạy lúc anh rời game: Dừng hẳn, ' + C().absenceSpeeds.filter(a => a > 0).map(a => 'x' + a).join(', ') + ', hoặc Theo thời gian thực (như lúc chơi, mặc định). Không bao giờ nhanh hơn tốc độ game.'],
         ['Lúc vắng mặt', 'Đình chiến: trong lúc anh rời game, máy không gửi đoàn tấn công, cướp hay do thám mới vào anh. Không đình chiến: máy đánh như bình thường.'],
         ['Chế độ', 'Xưng Đế hoặc Tự do.'],
         ['Khởi đầu', 'Vượt qua tân thủ: ruộng gỗ, gạch, sắt cấp ' + C().quickStart.fields[0] + ', ruộng lúa cấp ' + C().quickStart.fields[3] + ', có sẵn ' + C().quickStart.buildings.map(([id, l]) => bname(id) + ' ' + l).join(', ') + ', và ' + N(C().quickStart.res) + ' mỗi loại tài nguyên. Bình thường: ruộng cấp 0, chỉ có Dinh thự cấp 1.'],
@@ -6293,7 +6333,7 @@ if(typeof module!=="undefined")module.exports=ART;
     h4('Thanh trên cùng') + ul([
       '<b>Ô chọn thành</b>: chuyển giữa các thành của anh (kèm tọa độ).',
       'Dòng thông tin: vùng, tộc, cấp bậc, tổng dân và danh vọng.',
-      '<b>Đồng hồ game</b> và tốc độ ván (ví dụ x100).',
+      '<b>Đồng hồ game</b> và nút tốc độ ván (ví dụ x100): bấm để đổi tốc độ game.',
       '<b>Chuông thông báo</b>: chỉ báo chiến sự (quân địch đang tới, trận đánh, do thám, chiếm hoặc mất thành, quân chết đói). Số đỏ là tin chưa xem; chuông nhấp nháy khi có quân địch đang tới. Bấm một tin để mở báo cáo hoặc trang liên quan. Ô “Hiện tin nổi” bật/tắt các tin bật lên ở góc màn hình.',
       '<b>Hướng dẫn</b>: mở trang này.',
       '<b>Tạm dừng</b> (❚❚ / ▶): dừng hoặc chạy lại đồng hồ game.',
@@ -6322,6 +6362,12 @@ if(typeof module!=="undefined")module.exports=ART;
   // 4
   sec('thoi_gian', 'Thời gian, tốc độ và rời game', () =>
     p('Đồng hồ game chạy bằng tốc độ ván nhân với thời gian thật. Mọi việc trong thế giới (sản lượng, xây, luyện, nghiên cứu, hành quân, máy ra quyết định) đều tính theo đồng hồ game.') +
+    h4('Đổi tốc độ game') + ul([
+      'Bấm nút tốc độ cạnh đồng hồ (ví dụ x100) hoặc vào Cài đặt → Ván đang chơi → Tốc độ game. Chọn ' + C().speeds.map(x => 'x' + x).join(', ') + '. Đổi bao nhiêu lần cũng được, có hiệu lực ngay.',
+      'Đổi tốc độ chỉ đổi nhịp đồng hồ game so với thời gian thật. Việc đang xây, luyện, nghiên cứu, phá dỡ và quân, lái buôn đang đi vẫn xong đúng giờ game cũ; thời gian thật còn lại tự tính lại theo tốc độ mới.',
+      'Sản lượng mỗi giờ game, giá và thời gian game của mọi thứ không đổi. Máy cũng chạy theo đồng hồ game như anh.',
+      'Tốc độ hành quân và tốc độ khi tắt game không bao giờ nhanh hơn tốc độ game: hạ tốc độ game xuống thấp hơn hai mức này thì quân đi và thế giới lúc vắng mặt chạy bằng tốc độ game.',
+    ]) +
     h4('Rời game') + ul([
       'Game coi là anh rời đi khi tab game bị ẩn (chuyển tab, thu nhỏ, tắt màn hình, chuyển app, đóng trình duyệt) quá ' + C().wakeGapSeconds + ' giây, hoặc khi anh không chạm/bấm gì trong số phút chọn ở Cài đặt (5, 10, 30 phút hoặc không bao giờ; mặc định 10).',
       'Lúc rời, game lưu ngay và thế giới đứng chờ. Khi anh quay lại, game tính bù cả quãng vắng mặt theo <b>Tốc độ khi tắt game</b>. Ví dụ vắng 8 giờ thật ở x10 thì thế giới chạy 80 giờ game.',
@@ -6666,7 +6712,7 @@ if(typeof module!=="undefined")module.exports=ART;
       ['Gộp / tách quân', 'Mở cho Tất cả (máy cũng gộp/tách quân) hoặc Chỉ người chơi.'],
       ['Khi tắt game', 'Tốc độ vắng mặt, Đình chiến lúc vắng mặt, số phút không chạm/bấm thì coi như rời game (lưu theo từng máy), và lần rời gần nhất.'],
       ['Nhịp chơi của máy', Object.values(C().aiPaces).map(x => x.name).join(', ') + '.'],
-      ['Ván đang chơi', 'Thông tin ván: bản đồ, số máy, tốc độ game và hành quân, mức khó, khởi đầu, chế độ, kịch bản.'],
+      ['Ván đang chơi', 'Đổi tốc độ game; thông tin ván: bản đồ, số máy, tốc độ game và hành quân, mức khó, khởi đầu, chế độ, kịch bản.'],
       ['Hình ảnh', 'Bật/tắt cảnh minh họa lớn trong bảng công trình.'],
       ['Lưu game', '3 ô lưu: lưu, mở, xóa.'],
       ['Chuyển ván qua Google Drive', 'Lưu ra tệp, Chép đoạn mã, Dán đoạn mã.'],
