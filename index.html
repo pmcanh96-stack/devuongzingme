@@ -62,6 +62,18 @@ main{max-width:1320px;margin:0 auto}
 .scene .slot{cursor:pointer}.scene .slot:hover>g,.scene .slot:focus>g{filter:brightness(1.15) drop-shadow(0 0 6px #FFE08A)}.scene .slot:focus{outline:none}
 .lvl{fill:#1A140E;stroke:var(--gold);stroke-width:2.5}.lvl.up{stroke:var(--grn);stroke-dasharray:6 3}	.lvt{fill:var(--ink);font:700 20px "Be Vietnam Pro";text-anchor:middle}
 .plot{fill:#8A7448;stroke:#5A4A2A;stroke-width:2;stroke-dasharray:6 4}.plot.store{fill:#7D7466;stroke:#4A4438}.scene .hit{fill:transparent;stroke:none}.clwrap{margin-top:14px}.clwrap .tabs button{padding:6px 12px}.clist{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}.clist li{position:relative;padding:8px 10px;border:1px solid var(--line,#4A3A28);border-radius:10px;background:rgba(0,0,0,.18)}.clist li.mine{border-color:#7A6236}.clist li.cur{background:rgba(242,196,107,.08)}.clist li .mini{position:absolute;right:8px;top:8px}.clq{display:flex;gap:8px;align-items:center;margin:8px 0}.clq input{flex:1;min-width:0}details.ownv{margin:8px 0}
+.guide{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}.guide[hidden]{display:none}
+body.gopen{overflow:hidden}
+.ghead{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--pan)}.ghead b{font-size:18px;color:var(--gold)}.ghead input{flex:1;min-width:0}
+.gpause{display:inline-flex;margin:4px 0 0;color:var(--mut)}
+.gbody{flex:1;display:flex;min-height:0}
+.gtoc{width:260px;flex:none;overflow:auto;border-right:1px solid var(--line);padding:8px 0;background:var(--pan)}.gtoc a{display:block;padding:7px 14px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.35}.gtoc a:hover{background:var(--pan2);color:var(--gold)}.gtoc a[hidden]{display:none}
+.gmain{flex:1;overflow:auto;padding:12px 20px 60px;line-height:1.55;max-width:980px}.gmain:focus{outline:none}
+.gsec{margin-bottom:26px}.gsec[hidden]{display:none}.gsec h3{color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:6px;margin:18px 0 8px}.gsec h4{margin:16px 0 6px;color:var(--ink)}.gsec ul{padding-left:20px;margin:6px 0}.gsec li{margin:4px 0}
+.gscroll{overflow-x:auto;margin:6px 0 10px}.gtab{border-collapse:collapse;min-width:100%}.gtab th,.gtab td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}.gtab th{background:var(--pan2)}.gtab.small{font-size:12px}
+.gbtn svg{width:20px;height:20px;fill:currentColor;vertical-align:-4px}.gbtn span{margin-left:4px}
+.gselw{display:none}
+@media (max-width:760px){.gselw{display:block;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--pan)}.gsel{width:100%}.gbody{flex-direction:column;overflow:auto}.gtoc{display:none}.gmain{overflow:visible;padding:10px 12px 60px;max-width:none}.gbtn span{display:none}}
 details.demo{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}details.demo summary{cursor:pointer;font-weight:700;color:var(--mut)}button.bad{background:#4A2018;border-color:var(--red);color:#FFD9CF}details.ownv summary{cursor:pointer;font-weight:700}.xy{color:#F2C46B;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;border-radius:4px;white-space:nowrap}.xy:hover,.xy:focus{color:#FFE08A;text-decoration-style:solid;outline:none;background:rgba(242,196,107,.12)}.cbox{position:relative;min-width:0}.cwrap{overflow:auto;border-radius:14px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.cwrap .scene{display:block}.cwrap.zoom .scene{width:170%;max-width:none}@media(min-width:900px){.cwrap.zoom .scene{width:135%}}.czoom{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(20,12,6,.78);color:#F7EBD0;border:1px solid #C79A45;font-weight:700;font-size:14px;z-index:2}.czoom:hover{background:rgba(60,40,15,.92)}.cwrap.zoom .land{display:none}.gridl{stroke:#7E6A43;stroke-width:1.2;stroke-dasharray:3 5;opacity:.7}.chipT{fill:#F7EBD0;font:700 15px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scene .land{cursor:pointer}.scene .land:hover rect,.scene .land:focus rect{fill:rgba(60,40,15,.85)}.scene .land:focus{outline:none}.plot.up{stroke:var(--grn)}.plus{fill:#EFE6D2;font:700 22px "Be Vietnam Pro";text-anchor:middle;pointer-events:none}.scap{fill:var(--ink);font:700 20px "Playfair Display";text-anchor:middle}
 .side{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;align-self:start}
 .list{list-style:none;padding:0;margin:4px 0;display:flex;flex-direction:column;gap:4px}.list li{background:#1A140E;border-radius:6px;padding:5px 8px;font-size:14px}.list li.hostile{border-left:3px solid var(--red)}
@@ -159,9 +171,9 @@ if(typeof module!=="undefined")module.exports=ART;
     idleAwayMinutes: [5, 10, 30, 0],       // không chạm/bấm chừng này phút thì coi như rời game (0 = không bao giờ); mặc định 10
     defaultAbsence: -1,                    // tắt game vẫn chạy như lúc chơi (anh chọn được x0–x20 khi tạo ván hoặc trong Cài đặt)
     protectionDays: 7,
-    demolish: { timeFactor: 0.5 },
+    demolish: { timeFactor: 0.5 },          // phá 1 cấp mất nửa thời gian xây cấp đó
     // người chơi máy vào ván dần: lúc đầu một phần, còn lại vào theo đợt trong 'days' ngày game, mỗi đợt cách nhau 1–2 ngày; người mới vào có bảo hộ riêng
-    join: { startShare: 0.3, minStart: 4, days: 24, protectDays: 3 },   // phá 1 cấp mất nửa thời gian xây cấp đó
+    join: { startShare: 0.3, minStart: 4, days: 24, protectDays: 3 },
     graceRealSeconds: 300,                 // 5 phút thật sau khi mở lại máy chưa gửi đoàn đánh mới
     autosaveRealSeconds: 60,
     aiTickGame: 1800,                      // máy quyết định mỗi 30 phút game
@@ -3900,7 +3912,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.8';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.9';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -3920,6 +3932,7 @@ if(typeof module!=="undefined")module.exports=ART;
       '<span class="meta">' + esc(DV.zone(v.x, v.y)) + ' · ' + C().tribes[p.tribe].name + ' · ' + DV.rankName(rk) + ' · dân ' + N(pop) + ' · danh vọng ' + N(p.cp) + '</span>' +
       '<span class="clock"><span id="clock">' + DV.fmtClock() + '</span> <span class="muted">x' + s.speed + (ST.devMul !== 1 ? ' ×' + ST.devMul : '') + '</span></span>' +
       '<button class="ghost bell" id="bell" data-act="bell" aria-label="Thông báo" aria-haspopup="dialog" aria-expanded="' + (ST.bell ? 'true' : 'false') + '" title="Thông báo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c-3.1 0-5.4 2.4-5.4 5.6v3.6c0 1-.4 2-1.1 2.7L4.3 16.4c-.5.5-.1 1.3.6 1.3h14.2c.7 0 1.1-.8.6-1.3l-1.2-1.3c-.7-.7-1.1-1.7-1.1-2.7V8.8c0-3.2-2.3-5.6-5.4-5.6z" fill="#E2B84A" stroke="#24160C" stroke-width="1.2" stroke-linejoin="round"/><path d="M9.6 19.2a2.5 2.5 0 0 0 4.8 0" fill="none" stroke="#E2B84A" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="2.6" r="1.1" fill="#E2B84A"/></svg><em id="bellN" hidden></em></button>' +
+      '<button class="ghost gbtn" data-act="guide" aria-label="Hướng dẫn" title="Hướng dẫn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.25"/></svg><span>Hướng dẫn</span></button>' +
       '<button class="ghost" data-act="pause" aria-label="Tạm dừng">' + (ST.paused ? '▶' : '❚❚') + '</button>' +
       '<button id="alarm" class="alarm" data-act="go" data-v="troops" hidden>Quân địch đến: <b>0</b></button></div>' +
       '<div class="tb2">' + [0, 1, 2, 3].map(i => '<div class="rs" id="r' + i + '" title="' + C().resNames[i] + '">' + UI.RES_ICON[i] + '<b>' + N(v.res[i]) + '</b><span class="muted">/' + N(i < 3 ? cap[0] : cap[1]) + '</span><span class="rate ' + (net[i] < 0 ? 'neg' : '') + '">' + (net[i] >= 0 ? '+' : '') + N(net[i]) + '/giờ</span><i></i></div>').join('') + '</div>';
@@ -3968,7 +3981,7 @@ if(typeof module!=="undefined")module.exports=ART;
     countAct(el.dataset.act);
   });
   // đếm thao tác của anh (để biết máy này có tiến độ chưa đưa lên tài khoản); bỏ qua thao tác chỉ để xem
-  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY', 'clMode', 'clMore', 'clRe', 'mvRe', 'mvPrev', 'mvMax', 'mvAll', 'mPrev', 'mDst', 'mFit']);
+  const LOOK = new Set(['go', 'closeModal', 'field', 'slot', 'mapGo', 'mapHome', 'zoom', 'openRep', 'switchV', 'ntribe', 'copyExp', 'exportSave', 'importSave', 'pause', 'maxTrain', 'allU', 'sendPrev', 'relocCheck', 'loadSlot', 'loadSlot2', 'backGame', 'newGameUI', 'newGo', 'newQuick', 'cloudTake', 'cloudLocal', 'cloudKeep', 'cloudNow', 'cloudPull', 'cloudRetry', 'yes', 'no', 'saveTo', 'doImport', 'saveFile', 'openSaveFile', 'impGo', 'closeModalQuiet', 'bell', 'bellGo', 'bellReps', 'bellClear', 'bellToasts', 'botPers', 'sceneZoom', 'sceneClose', 'scenesToggle', 'delSlot', 'delGo', 'delHere', 'newInto', 'tabTake', 'tabRecheck', 'tabBack', 'absReal', 'cZoom', 'sendKind', 'goXY', 'clMode', 'clMore', 'clRe', 'mvRe', 'mvPrev', 'mvMax', 'mvAll', 'mPrev', 'mDst', 'mFit', 'guide', 'guideClose', 'gsec', 'guidePause', 'gselect']);
   function countAct(a) { const s = DV.get(); if (s && !ST.onStart && !LOOK.has(a)) s.actN = (s.actN || 0) + 1; }
   document.addEventListener('change', e => {
     if (e.target.id === 'vsel') { ST.vid = +e.target.value; const v = UI.cur(); ST.mapX = v.x; ST.mapY = v.y; UI.render(); return; }
@@ -5095,7 +5108,7 @@ if(typeof module!=="undefined")module.exports=ART;
     for (const id of ['bellFab', 'bellBox']) { const e = document.getElementById(id); if (e) e.hidden = true; }
     const tribeCard = (k, d) => '<label class="tcard"><input type="radio" name="tribe" value="' + k + '"' + (k === (ST.form.ntribe || 'sunda') ? ' checked' : '') + ' data-chg="ntribe"><svg viewBox="0 0 200 200">' + ART.u[k][11] + '</svg><b>' + CONFIG.tribes[k].name + '</b><span>' + d + '</span></label>';
     const sel = (id, opts, def) => '<select id="' + id + '">' + opts.map(([v, t]) => '<option value="' + v + '"' + (String(v) === String(def) ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
-    document.getElementById('app').innerHTML = '<section class="start"><div class="hero-art"><svg viewBox="0 0 240 200" aria-hidden="true">' + ART.b.de_dai + '</svg><div><h1>Đế Vương</h1><p>Dựng làng, luyện binh, tranh bá thiên hạ với máy. ' + (UI.OFFICIAL ? 'Chơi offline, tắt game thì thế giới vẫn chạy.' : 'Bản thử nghiệm chơi offline, tắt game thì thế giới vẫn chạy.') + '</p></div></div>' +
+    document.getElementById('app').innerHTML = '<section class="start"><div class="hero-art"><svg viewBox="0 0 240 200" aria-hidden="true">' + ART.b.de_dai + '</svg><div><h1>Đế Vương</h1><p>Dựng làng, luyện binh, tranh bá thiên hạ với máy. ' + (UI.OFFICIAL ? 'Chơi offline, tắt game thì thế giới vẫn chạy.' : 'Bản thử nghiệm chơi offline, tắt game thì thế giới vẫn chạy.') + '</p><button class="pri" data-act="guide">Hướng dẫn cho người mới</button></div></div>' +
       (fromGame ? '' : '<div id="contSlots">' + UI.contSlotsHtml() + '</div><div class="row wrap">' + UI.fileBtn('Mở tệp bản lưu (từ Drive)') + '<button data-act="importSave">Dán đoạn mã bản lưu</button></div>') +
       '<h2>Ván mới</h2><div class="tribes">' + tribeCard('sunda', 'Cân bằng công thủ. Hầm giấu gấp đôi.') + tribeCard('arabia', 'Thủ tốt nhất, đi chậm, xây 2 thứ cùng lúc.') + tribeCard('mongo', 'Đi nhanh nhất, kỵ binh mạnh nhất, thủ yếu.') + '</div>' +
       '<div class="form"><label>Vùng xuất phát ' + sel('nreg', [['random', 'Ngẫu nhiên'], ['Bắc', 'Bắc'], ['Nam', 'Nam'], ['Đông', 'Đông'], ['Tây', 'Tây']], 'random') + '</label>' +
@@ -6208,6 +6221,507 @@ if(typeof module!=="undefined")module.exports=ART;
     });
   };
   UI.ACT.moveRule = el => { const s = DV.get(); s.moveRule = el.value === 'human' ? 'human' : 'all'; UI.save(null, false, true); UI.toast(s.moveRule === 'all' ? 'Gộp/tách quân mở cho tất cả, máy cũng dùng' : 'Gộp/tách quân chỉ mở cho anh'); UI.render(); };
+})();
+
+</script>
+<script>/* ui_guide.js */
+// Hướng dẫn cho người chơi mới: giải thích mọi chi tiết của game (không có mẹo chơi).
+// Số liệu lấy thẳng từ CONFIG nên luôn khớp với luật đang chạy.
+(function () {
+  const C = () => CONFIG;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const N = n => DV.fmtN(Math.round(n));
+  const P = x => (Math.round(x * 1000) / 10).toLocaleString('vi-VN') + '%';
+  const T = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); };
+  const RES = () => C().resNames;
+  const cost = c => c.map((n, i) => N(n) + ' ' + RES()[i].toLowerCase()).join(' · ');
+  const p = t => '<p>' + t + '</p>';
+  const ul = a => '<ul>' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+  const tbl = (head, rows, cls) => '<div class="gscroll"><table class="gtab' + (cls ? ' ' + cls : '') + '"><thead><tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  const h4 = t => '<h4>' + t + '</h4>';
+  const bname = id => C().buildings[id] ? C().buildings[id].name : id;
+  const reqTxt = req => {
+    const out = [];
+    for (const k in req || {}) {
+      if (k === 'special') { if (req[k] === 'dedai') out.push('Cấm Thành đã chiếm, ' + C().deDai.villages + ' thành, cấp bậc ' + C().ranks[C().deDai.rank][1]); continue; }
+      if (k.startsWith('field')) { out.push(C().fieldNames[+k.slice(5)] + ' ' + req[k]); continue; }
+      out.push(bname(k) + ' ' + req[k]);
+    }
+    return out.length ? out.join(', ') : '—';
+  };
+  const store = l => l <= 0 ? C().storage.base : C().storage.l1 * Math.pow(C().storage.growth, l - 1);
+  const tribeKeys = () => Object.keys(C().tribes);
+  const unitKind = u => u.settler ? 'Thợ lập thành' : u.chief ? 'Thuyết khách' : u.scout ? 'Do thám' : u.siege === 'ram' ? 'Phá tường' : u.siege ? (u.wallToo ? 'Bắn đá, phá cả tường' : 'Bắn đá') : u.t === 'cav' ? 'Kỵ binh' : 'Bộ binh';
+  const D = x => Number(x).toLocaleString('vi-VN');   // số thập phân kiểu Việt: 0,9
+
+  const S = [];
+  const sec = (id, title, html) => S.push({ id, title, html });
+
+  // 1
+  sec('gioi_thieu', 'Đế Vương là gì', () =>
+    p('Đế Vương là game chiến thuật dựng thành, luyện quân và tranh bá, chơi một mình với các người chơi máy. Mỗi người bắt đầu với một thành, lấy tài nguyên từ ruộng mỏ quanh thành để xây công trình, luyện quân, lập hoặc chiếm thêm thành.') +
+    p('Thế giới chạy liên tục theo đồng hồ game. Mọi thời gian ghi trong game (xây, luyện, hành quân) là <b>thời gian game</b>; thời gian thật bằng thời gian game chia cho tốc độ của ván. Ví dụ ở x100, 1 giờ game dài 36 giây thật và 1 ngày game dài 14,4 phút thật.') +
+    p('Có hai chế độ: <b>Xưng Đế</b> (người đầu tiên xây Đế Đài lên cấp ' + C().deDai.level + ' trong một Cấm Thành thì thắng ván) và <b>Tự do</b> (không có điều kiện thắng, chơi mãi).') +
+    p('Hướng dẫn này giải thích từng phần của game: màn hình, luật, chỉ số và các con số. Bấm một mục ở mục lục để nhảy tới, hoặc gõ vào ô tìm.'));
+
+  // 2
+  sec('tao_van', 'Tạo ván mới', () => {
+    const maps = Object.values(C().maps).map(m => [m.name, (2 * m.R + 1) + '×' + (2 * m.R + 1) + ' ô', m.ai + ' máy', '4 Cấm Thành ở Trung Tâm']);
+    return p('Màn hình đầu có danh sách <b>Chơi tiếp</b> các ván đã lưu, nút mở tệp bản lưu, nút dán đoạn mã bản lưu, và phần <b>Ván mới</b>.') +
+      tbl(['Lựa chọn', 'Ý nghĩa'], [
+        ['Tộc', 'Sunda, Arabia hoặc Mongo. Mỗi tộc có quân, tường, lái buôn và điểm riêng (xem mục Quân đội và 3 tộc).'],
+        ['Vùng xuất phát', 'Bắc, Nam, Đông, Tây hoặc Ngẫu nhiên. Bốn vùng có tài nguyên và luật như nhau.'],
+        ['Cỡ bản đồ', Object.values(C().maps).map(m => m.name + ' ' + (2 * m.R + 1) + '×' + (2 * m.R + 1) + ' với ' + m.ai + ' máy').join('; ') + '.'],
+        ['Tốc độ game', C().speeds.map(x => 'x' + x).join(', ') + '. Tốc độ nhân mọi thứ: sản lượng, xây, luyện, hành quân.'],
+        ['Tốc độ hành quân', 'Bằng tốc độ game, hoặc ' + C().marchSpeeds.filter(Boolean).map(x => 'x' + x).join(', ') + ': quân và lái buôn đi theo tốc độ này thay cho tốc độ game, vì vậy đi lâu hơn.'],
+        ['Tốc độ khi tắt game', 'Tốc độ thế giới chạy lúc anh rời game: Dừng hẳn, ' + C().absenceSpeeds.filter(a => a > 0).map(a => 'x' + a).join(', ') + ', hoặc Theo thời gian thực (như lúc chơi, mặc định).'],
+        ['Lúc vắng mặt', 'Đình chiến: trong lúc anh rời game, máy không gửi đoàn tấn công, cướp hay do thám mới vào anh. Không đình chiến: máy đánh như bình thường.'],
+        ['Chế độ', 'Xưng Đế hoặc Tự do.'],
+        ['Khởi đầu', 'Vượt qua tân thủ: ruộng gỗ, gạch, sắt cấp ' + C().quickStart.fields[0] + ', ruộng lúa cấp ' + C().quickStart.fields[3] + ', có sẵn ' + C().quickStart.buildings.map(([id, l]) => bname(id) + ' ' + l).join(', ') + ', và ' + N(C().quickStart.res) + ' mỗi loại tài nguyên. Bình thường: ruộng cấp 0, chỉ có Dinh thự cấp 1.'],
+        ['Kịch bản thế giới', Object.values(C().scenarios).map(sc => '<b>' + sc.name + '</b>: ' + esc(sc.desc)).join('<br>')],
+        ['Người chơi khác', 'Vào dần theo đợt (mặc định): lúc đầu khoảng ' + Math.round(C().join.startShare * 100) + '% số máy (ít nhất ' + C().join.minStart + '), số còn lại vào theo đợt trong ' + C().join.days + ' ngày game. Vào cùng lúc: tất cả máy xuất phát ngay từ đầu.'],
+        ['Nhịp chơi của máy', Object.values(C().aiPaces).map(x => x.name + ': máy ra quyết định mỗi ' + (x.interval >= 3600 ? x.interval / 3600 + ' giờ' : x.interval / 60 + ' phút') + ' game').join('; ') + '.'],
+        ['Mức khó', 'Dễ: máy sinh ' + P(C().difficulty.de.prod) + ' tài nguyên, nửa số lần định đánh anh thì bỏ, và không do thám trước. Thường: máy sinh như anh, do thám trước khi đánh. Khó: máy sinh ' + P(C().difficulty.kho.prod) + ', biết rút quân khỏi thành trước đòn đánh và gửi đoàn giả.'],
+        ['Tên anh', 'Tên hiện trên bản đồ, xếp hạng và báo cáo.'],
+      ]) +
+      h4('Bản đồ theo cỡ') + tbl(['Cỡ', 'Kích thước', 'Số máy', 'Trung Tâm'], maps) +
+      p('<b>Ván thử nhanh</b>: tạo ngay ván bản Nhỏ, x200, làng xây sẵn. <b>Quay lại ván đang chơi</b> hiện khi anh mở màn hình này từ trong ván.');
+  });
+
+  // 3
+  sec('man_hinh', 'Màn hình và các nút', () =>
+    h4('Thanh trên cùng') + ul([
+      '<b>Ô chọn thành</b>: chuyển giữa các thành của anh (kèm tọa độ).',
+      'Dòng thông tin: vùng, tộc, cấp bậc, tổng dân và danh vọng.',
+      '<b>Đồng hồ game</b> và tốc độ ván (ví dụ x100).',
+      '<b>Chuông thông báo</b>: chỉ báo chiến sự (quân địch đang tới, trận đánh, do thám, chiếm hoặc mất thành, quân chết đói). Số đỏ là tin chưa xem; chuông nhấp nháy khi có quân địch đang tới. Bấm một tin để mở báo cáo hoặc trang liên quan. Ô “Hiện tin nổi” bật/tắt các tin bật lên ở góc màn hình.',
+      '<b>Hướng dẫn</b>: mở trang này.',
+      '<b>Tạm dừng</b> (❚❚ / ▶): dừng hoặc chạy lại đồng hồ game.',
+      '<b>Quân địch đến</b>: nút đỏ hiện khi có đoàn địch đang tới thành anh; bấm để sang trang Quân.',
+      '<b>4 ô tài nguyên</b>: số đang có / sức chứa, và sản lượng mỗi giờ game (lúa là phần dư sau khi trừ dân và lính ăn). Số đỏ: kho đầy hoặc sản lượng âm. Số cam, ghi “vượt kho”: đang có nhiều hơn sức chứa, loại đó ngừng tăng.',
+    ]) +
+    h4('Các trang') + tbl(['Trang', 'Nội dung'], [
+      ['Ruộng', '18 ô ruộng mỏ quanh thành (gỗ, gạch, sắt, lúa). Bấm một ô để xem và nâng cấp.'],
+      ['Thành', 'Lưới công trình trong thành, tường thành và Đại bản doanh ngoài cổng. Bấm ô trống để xây mới, bấm công trình để mở bảng của nó.'],
+      ['Bản đồ', 'Thế giới quanh thành. Bấm một ô để xem và ra lệnh. Dưới bản đồ có Danh sách thành kèm tọa độ.'],
+      ['Quân', 'Quân ở nhà, quân viện trợ, quân đang đi, quân địch đang tới, và mục Gộp / tách quân.'],
+      ['Tướng', 'Tướng đang dùng, tướng dự bị, điểm, máu, kinh nghiệm, công pháp.'],
+      ['Giang Hồ', 'Bảng bí kíp (ai đang giữ cuốn nào) và Giang Hồ Thương Hội.'],
+      ['Xếp hạng', 'Thứ hạng theo dân, cấp bậc, số người chơi còn sắp vào.'],
+      ['Liên minh', 'Lập, vào, rời liên minh, ngoại giao, thư, quỹ thưởng.'],
+      ['Báo cáo', 'Báo cáo trận, do thám, lái buôn, chuyển quân, tin thế giới.'],
+      ['Cài đặt', 'Gộp/tách quân, tốc độ khi tắt game, nhịp máy, hình ảnh, ô lưu, lưu ra tệp, chơi trên nhiều máy.'],
+    ].concat(UI.OFFICIAL ? [] : [['Thử nghiệm', 'Chỉ có ở bản thử nghiệm: tua thời gian, thêm tài nguyên, sửa luật, cho máy chơi thay.']])) +
+    h4('Bảng công trình và ruộng') +
+    p('Bấm một công trình hay ô ruộng sẽ mở bảng của nó: cảnh minh họa, cấp hiện tại, giá và thời gian lên cấp sau (thời gian thật và thời gian game), điều kiện còn thiếu, các chức năng riêng của công trình, và mục Phá dỡ. Bấm vào cảnh để xem toàn màn hình. Cảnh có thể tắt trong Cài đặt → Hình ảnh.') +
+    h4('Tọa độ') +
+    p('Tọa độ ghi dạng (x|y). Mọi tọa độ có gạch chân trong báo cáo, chuông, danh sách đều bấm được: bấm là sang Bản đồ, ô đó được chọn sẵn.') +
+    h4('Trên điện thoại') +
+    p('Trang Thành có nút phóng to/thu nhỏ; khi phóng to, kéo để xem các phần của thành. Các bảng mở toàn màn hình, cuộn lên xuống để xem hết.'));
+
+  // 4
+  sec('thoi_gian', 'Thời gian, tốc độ và rời game', () =>
+    p('Đồng hồ game chạy bằng tốc độ ván nhân với thời gian thật. Mọi việc trong thế giới (sản lượng, xây, luyện, nghiên cứu, hành quân, máy ra quyết định) đều tính theo đồng hồ game.') +
+    h4('Rời game') + ul([
+      'Game coi là anh rời đi khi tab game bị ẩn (chuyển tab, thu nhỏ, tắt màn hình, chuyển app, đóng trình duyệt) quá ' + C().wakeGapSeconds + ' giây, hoặc khi anh không chạm/bấm gì trong số phút chọn ở Cài đặt (5, 10, 30 phút hoặc không bao giờ; mặc định 10).',
+      'Lúc rời, game lưu ngay và thế giới đứng chờ. Khi anh quay lại, game tính bù cả quãng vắng mặt theo <b>Tốc độ khi tắt game</b>. Ví dụ vắng 8 giờ thật ở x10 thì thế giới chạy 80 giờ game.',
+      'Rời dưới ' + C().wakeGapSeconds + ' giây vẫn tính như đang chơi.',
+      'Rời dưới ' + Math.round(C().quietAwaySeconds / 60) + ' phút: chỉ hiện một dòng tin ngắn, trừ khi trong lúc đó có trận đánh. Rời lâu hơn: hiện bảng tóm tắt những gì đã xảy ra.',
+      'Lâu không chạm/bấm: hiện bảng “Anh đang rời game”; chạm lại là game tính bù rồi chạy tiếp.',
+      'Đình chiến (nếu bật): trong quãng vắng mặt, máy không gửi đoàn tấn công, cướp, do thám mới vào anh. Đoàn đã xuất phát trước đó vẫn tới.',
+      'Sau khi quay lại, máy chưa gửi đoàn đánh mới vào anh trong một khoảng ân hạn bằng thời gian anh đã rời, tối đa ' + Math.round(C().graceRealSeconds / 60) + ' phút thật.',
+      'Màn hình đầu ghi thế giới của mỗi ván đang chạy tới khoảng giờ game nào.',
+    ]) +
+    h4('Bảo hộ') + ul([
+      C().protectionDays + ' ngày game đầu ván: không ai tấn công, cướp hay do thám được ai.',
+      'Người chơi máy vào ván muộn được bảo hộ ' + C().join.protectDays + ' ngày game từ lúc vào (dấu 🛡). Họ mất bảo hộ ngay khi tự gửi tấn công, cướp hay do thám.',
+    ]) +
+    p('<b>Tạm dừng</b> dừng đồng hồ game cho tới khi anh bấm chạy lại. Lúc mở hướng dẫn này trong ván, game tự tạm dừng (bỏ chọn ô ở đầu trang nếu muốn game vẫn chạy).'));
+
+  // 5
+  sec('kinh_te', 'Tài nguyên, ruộng, kho và lúa', () => {
+    const F = C().field; const lv = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+    const L = Object.values(C().layouts).sort((a, b) => b.w - a.w);
+    return p('Có 4 loại tài nguyên: ' + RES().join(', ').toLowerCase() + '. Mọi việc xây, luyện, nghiên cứu đều trả bằng 4 loại này.') +
+      h4('Ruộng mỏ') +
+      p('Mỗi thành có 18 ô ruộng mỏ: ' + C().fieldNames.join(', ') + '. Số ô mỗi loại theo kiểu thung lũng của thành:') +
+      tbl(['Kiểu', 'Gỗ-Gạch-Sắt-Lúa', 'Tỉ lệ gặp'], L.map(x => [x.name, x.n.join('-'), x.w + '%'])) +
+      p('Sản lượng mỗi ô theo cấp (mỗi giờ game, chưa kể thưởng):') +
+      tbl(['Cấp'].concat(lv.slice(0, 11).map(String)), [['/giờ'].concat(lv.slice(0, 11).map(l => N(F.prod[l])))]) +
+      tbl(['Cấp'].concat(lv.slice(11).map(String)), [['/giờ'].concat(lv.slice(11).map(l => N(F.prod[l])))]) +
+      p('Giới hạn cấp ruộng: thành thường tới cấp ' + F.maxNormal + ', thủ đô tới cấp ' + F.maxCapital + '. Mỗi cấp ruộng thêm ' + F.popPerLevel + ' dân.') +
+      p('Giá và thời gian nâng ruộng (thời gian game, chưa kể Dinh thự):') +
+      tbl(['Cấp', 'Tổng giá', 'Thời gian'], lv.slice(1).map(l => [l, N(F.cost[l]), T(F.time[l])])) +
+      p('Tổng giá chia cho 4 loại theo loại ruộng (gỗ/gạch/sắt/lúa): ' + C().fieldNames.map((n, k) => n + ' ' + F.split[k].map(x => Math.round(x * 100) + '%').join('/')).join('; ') + '.') +
+      h4('Thưởng sản lượng') + ul([
+        'Xưởng gỗ, Lò gạch, Lò đúc sắt: +5% gỗ, gạch, sắt mỗi cấp (tối đa cấp 5).',
+        'Cối xay lúa và Lò bánh bao: mỗi cái +5% lúa mỗi cấp (tối đa cấp 5 mỗi cái).',
+        'Bộ lạc đã chiếm: +25% hoặc +50% loại tài nguyên của bộ lạc đó (xem mục Bản đồ).',
+        'Quỹ thưởng Luyện kim của liên minh (xem mục Liên minh).',
+      ]) +
+      h4('Kho và Kho lương') +
+      p('Kho chứa gỗ, gạch, sắt; Kho lương chứa lúa. Chưa có kho thì sức chứa là ' + N(C().storage.base) + '. Xây được nhiều Kho và Kho lương; sức chứa của các cái cộng lại.') +
+      tbl(['Cấp', '1', '5', '10', '15', '20'], [['Sức chứa'].concat([1, 5, 10, 15, 20].map(l => N(store(l))))]) +
+      ul([
+        'Kho đầy thì loại đó ngừng tăng.',
+        'Tài nguyên có thể nhiều hơn sức chứa (vượt kho) trong một số trường hợp: hàng lái buôn chở về, của cướp mang về (chỉ người chơi, xem mục Trận đánh), kho bị phá dỡ hay bị bắn đá. Khi đang vượt kho, loại đó ngừng tăng cho tới khi dùng xuống dưới sức chứa.',
+      ]) +
+      h4('Lúa, dân và quân') + ul([
+        'Mỗi dân ăn 1 lúa mỗi giờ game. Dân tăng khi nâng ruộng (' + F.popPerLevel + ' dân mỗi cấp) và công trình (thường 2 dân mỗi cấp; Doanh trại, Học viện, Lò rèn, Chợ 4 dân mỗi cấp).',
+        'Mỗi lính ăn một lượng lúa mỗi giờ (cột “Lúa/giờ” trong bảng quân). Quân đi đánh hoặc đang trên đường vẫn ăn lúa của thành gửi. Quân viện trợ ăn lúa của thành đang giữ.',
+        'Không xây hoặc nâng được thứ gì làm lúa dư âm: bảng sẽ báo “Thiếu lúa nuôi dân”.',
+        'Lúa dư âm và kho lương cạn thì quân chết đói: mỗi giờ game chết số lính ăn tổng cộng khoảng 1/3 phần thiếu (ít nhất 1 lính), loại ăn nhiều lúa chết trước. Chuông báo “Thiếu lúa”.',
+      ]) +
+      h4('Hầm ngầm') +
+      p('Mỗi cấp Hầm ngầm giấu ' + C().cranny.perLevel + ' mỗi loại tài nguyên khỏi bị cướp. Xây được nhiều Hầm ngầm, sức giấu cộng lại. Hầm của Sunda giấu gấp ' + C().cranny.sundaMul + '. Khi quân Mongo đi cướp, hầm của thành bị cướp chỉ giấu được ' + Math.round(C().cranny.vsMongoMul * 100) + '% sức giấu.') +
+      h4('Danh vọng') +
+      p('Mỗi ngày game, anh nhận danh vọng bằng nửa tổng dân của mọi thành (cộng thưởng Triết học của liên minh nếu có). Danh vọng không tiêu đi, chỉ cần đủ để lập hoặc chiếm thêm thành (xem mục Mở rộng).');
+  });
+
+  // 6
+  sec('cong_trinh', 'Thành và công trình', () => {
+    const B = C().buildings;
+    return h4('Lưới thành') + ul([
+      'Trong thành có lưới 5×5 ô. Dinh thự nằm sẵn ở một ô.',
+      'Hàng cuối của lưới (5 ô) chỉ xây ' + C().storeOnly.map(bname).join(', ') + '. Các công trình này cũng xây được ở ô thường.',
+      'Tường thành bao quanh thành và Đại bản doanh ở ngoài cổng có ô riêng, chỉ xây đúng công trình đó.',
+      'Đế Đài chỉ xây trong Cấm Thành đã chiếm.',
+    ]) +
+    h4('Xây và nâng cấp') + ul([
+      'Mỗi lúc một thành chỉ xây 1 thứ (ruộng hoặc công trình). Riêng Arabia xây được 1 ruộng và 1 công trình cùng lúc.',
+      'Mỗi cấp công trình đắt hơn cấp trước khoảng ' + Math.round((C().buildCostGrowth - 1) * 100) + '% và lâu hơn khoảng ' + Math.round((C().buildTimeGrowth - 1) * 100) + '%. Mỗi cấp Dinh thự giảm thời gian xây ' + P(C().mainSpeedPerLevel) + '.',
+      'Bảng xây ghi rõ giá, thời gian, và điều kiện còn thiếu (công trình cần trước, tài nguyên, sức chứa kho, lúa nuôi dân).',
+      'Huỷ lệnh đang xây: bấm “huỷ” trong cột Đang xây, lấy lại đủ tài nguyên đã trả.',
+    ]) +
+    h4('Phá dỡ') + ul([
+      'Mục Phá dỡ ở cuối bảng công trình: chọn hạ xuống cấp nào hoặc phá hẳn.',
+      'Mỗi cấp phá mất ' + Math.round(C().demolish.timeFactor * 100) + '% thời gian xây cấp đó. Không tốn và không trả lại tài nguyên.',
+      'Mỗi thành phá 1 công trình một lúc; huỷ được giữa chừng, các cấp đã phá không lấy lại được.',
+      'Không phá công trình đang nâng cấp. Dinh thự giữ ít nhất cấp 1. Không phá trong Cấm Thành.',
+      'Phá hẳn thì ô trống lại. Ruộng không phá được.',
+    ]) +
+    h4('Danh sách công trình') +
+    tbl(['Công trình', 'Tối đa', 'Cần trước', 'Giá cấp 1', 'Thời gian cấp 1', 'Chức năng'], Object.keys(B).map(id => { const b = B[id]; return ['<b>' + esc(b.name) + '</b>' + (b.multi ? '<br><span class="muted small">xây được nhiều cái</span>' : ''), b.max, reqTxt(b.req), cost(b.cost), T(b.time), esc(b.desc)]; }));
+  });
+
+  // 7
+  sec('quan_doi', 'Quân đội và 3 tộc', () => {
+    const TR = C().tribes;
+    let h = h4('Đặc điểm từng tộc') + tbl(['', ...tribeKeys().map(k => TR[k].name)], [
+      ['Xây cùng lúc', ...tribeKeys().map(k => TR[k].buildParallel ? '1 ruộng + 1 công trình' : '1 thứ')],
+      ['Tường cấp 20', ...tribeKeys().map(k => '+' + Math.round((Math.pow(TR[k].wall.mul, 20) - 1) * 100) + '% thủ')],
+      ['Độ bền tường', ...tribeKeys().map(k => '×' + D(TR[k].wall.dur))],
+      ['Lái buôn chở / tốc', ...tribeKeys().map(k => N(TR[k].merchant.carry) + ' / ' + TR[k].merchant.speed + ' ô mỗi giờ')],
+      ['Hầm ngầm', ...tribeKeys().map(k => '×' + (TR[k].crannyMul || 1))],
+      ['Sức do thám mỗi quân do thám', ...tribeKeys().map(k => TR[k].scoutPts)],
+    ]);
+    for (const k of tribeKeys()) {
+      h += h4('Quân ' + TR[k].name) + tbl(['Loại quân', 'Kiểu', 'Công', 'Thủ bộ', 'Thủ kỵ', 'Tốc', 'Vác', 'Lúa/giờ', 'Giá', 'Luyện (x1)', 'Cần'],
+        TR[k].units.map(u => ['<b>' + esc(u.name) + '</b>', unitKind(u), u.a, u.di, u.dc, u.s, N(u.c), D(u.u), cost(u.cost), T(u.time), reqTxt(u.req)]), 'small');
+    }
+    return h +
+      p('<b>Độ bền tường</b>: tường càng bền thì chùy và máy bắn đá cần càng nhiều điểm phá để hạ một cấp.') +
+      p('<b>Công</b>: sức đánh. <b>Thủ bộ / Thủ kỵ</b>: sức chống bộ binh / kỵ binh. <b>Tốc</b>: số ô đi được mỗi giờ game. <b>Vác</b>: lượng tài nguyên mang về được khi cướp. <b>Luyện (x1)</b>: thời gian luyện một lính ở công trình cấp 1, tính bằng giờ game.') +
+      h4('Có quân bằng cách nào') + ul([
+        '<b>Nghiên cứu</b> ở Học viện: mở loại quân mới (cần đủ điều kiện ở cột “Cần”). Quân đầu tiên của mỗi tộc có sẵn.',
+        '<b>Luyện</b>: bộ binh ở Doanh trại, kỵ binh ở Trại ngựa, chùy và máy bắn đá ở Công xưởng, thợ và thuyết khách ở Cung điện. Gõ số lượng hoặc bấm “tối đa” rồi bấm Luyện. Mỗi cấp công trình luyện nhanh hơn ' + Math.round((1 - C().trainLevelFactor) * 100) + '% so với cấp trước. Bảng ghi thời gian mỗi lính theo cả thời gian thật và thời gian game.',
+        '<b>Rèn</b> ở Lò rèn: mỗi cấp rèn tăng công và thủ của một loại quân thêm ' + P(C().smithy.perLevel) + '. Cấp rèn không vượt cấp Lò rèn.',
+        'Hàng luyện của mỗi công trình chạy lần lượt từng lính; xem ở cuối bảng công trình.',
+      ]);
+  });
+
+  // 8
+  sec('gui_quan', 'Gửi quân và các lệnh', () =>
+    p('Gửi quân từ Bản đồ: bấm vào một ô, chọn lệnh, nhập số quân, bấm Gửi. Bảng gửi cho biết thời gian đi và giờ tới.') +
+    tbl(['Lệnh', 'Làm gì'], [
+      ['Tấn công', 'Đánh tới khi một bên hết quân. Chùy phá tường, máy bắn đá phá công trình, thuyết khách hạ lòng trung thành.'],
+      ['Cướp', 'Đánh ngắn, hai bên đều chết ít hơn tấn công; quân còn sống mang tài nguyên về.'],
+      ['Do thám', 'Chỉ gửi quân do thám. Xem quân, tài nguyên, tường, hầm và công trình của thành đó.'],
+      ['Viện trợ', 'Gửi quân sang giữ thành của mình, đồng minh hay thành khác. Quân ở lại và ăn lúa của thành đó; gọi về ở trang Quân.'],
+      ['Chuyển quân', 'Chuyển hẳn quân sang thành khác của anh: tới nơi thì thành lính của thành nhận (xem mục Mở rộng → Gộp / tách quân).'],
+      ['Lập thành', 'Gửi thợ tới ô trống để lập thành mới (xem mục Mở rộng).'],
+    ]) +
+    ul([
+      'Gửi quân đánh, cướp, do thám, viện trợ, lập thành cần Đại bản doanh ở thành gửi. Chuyển quân không cần.',
+      'Đoàn đi bằng tốc của loại quân chậm nhất. Tướng đi cùng thì tính cả tốc của tướng.',
+      'Võ trường: phần đường quá 20 ô đi nhanh thêm 10% mỗi cấp.',
+      'Thời gian đi tính theo tốc độ hành quân của ván (bằng tốc độ game hoặc chậm hơn nếu chọn khi tạo ván).',
+      'Tướng đi cùng khi đánh dấu ô “Tướng đi cùng” (không dùng cho do thám và chuyển quân).',
+      'Máy bắn đá: Đại bản doanh cấp 10 chọn được 1 mục tiêu, cấp 20 chọn 2. Dưới cấp 10, máy bắn đá bắn ngẫu nhiên.',
+      'Sau trận, quân còn sống tự về thành gửi. Nếu thành gửi đã mất, quân về thủ đô.',
+      'Trang Quân liệt kê mọi đoàn đang đi, giờ tới, và đoàn địch đang tới (thấy kiểu lệnh, chủ đoàn, nơi xuất phát, giờ tới; không thấy số quân).',
+    ]));
+
+  // 9
+  sec('tran_danh', 'Trận đánh', () => {
+    const TR = C().tribes; const E = C().combat.lossExp;
+    const rams = k => { let s = 0; for (let L = 1; L <= 20; L++) s += L / 2 + 1; return Math.ceil(s * TR[k].wall.dur); };
+    return h4('Thắng thua') + ul([
+      'Sức công của đoàn = tổng công của từng lính (đã cộng rèn, tướng, công pháp), chia thành phần công bộ binh và công kỵ binh.',
+      'Sức thủ của thành = tổng thủ bộ và thủ kỵ của mọi quân trong thành (quân nhà, quân viện trợ, tướng đang ở), tính theo đúng tỉ lệ bộ/kỵ của đoàn đánh, nhân thưởng tường thành, rồi cộng sức thủ gốc ' + C().wallBase + '.',
+      'Bên có sức lớn hơn thắng. Tấn công: bên thua chết hết; bên thắng mất tỉ lệ quân bằng (sức bên thua ÷ sức bên thắng) mũ ' + D(E) + '.',
+      'Cướp: mỗi bên mất một phần quân theo tỉ lệ sức hai bên; bên yếu hơn mất nhiều hơn. Quân còn sống của bên cướp mang tài nguyên về.',
+      'Đánh bộ lạc thú: thú là quân thủ của bộ lạc; thú chết không sinh lại ngay mà hồi dần theo ngày.',
+    ]) +
+    h4('Cướp tài nguyên') + ul([
+      'Quân còn sống mang về tối đa bằng tổng sức vác.',
+      'Phần giấu trong Hầm ngầm không bị cướp.',
+      'Của cướp về tới thành người chơi mà kho không đủ chỗ: phần dư được giữ lại 1 lần, kho tạm vượt sức chứa. Loại nào kho đang vượt sẵn thì của cướp về thêm loại đó bị bỏ lại, cho tới khi dùng xuống dưới sức chứa. Thành máy thì phần dư mất. Có báo cáo khi giữ hoặc bỏ lại.',
+    ]) +
+    h4('Do thám') + ul([
+      'Chỉ quân do thám đánh nhau: sức do thám của bên gửi đấu với quân do thám bên kia. Lính khác, tướng và tường không ảnh hưởng.',
+      'Đoàn do thám thắng thì có báo cáo do thám; thua thì quân do thám chết.',
+      'Anh chỉ thấy đoàn do thám địch đang tới nếu thành bị do thám đang có quân do thám ở nhà.',
+      'Do thám hoặc giao chiến với một máy thì bảng thành của máy đó hiện Tiếng đồn về tính cách của nó.',
+    ]) +
+    h4('Tường, chùy, máy bắn đá') + ul([
+      'Tường thành nhân sức thủ, mỗi tộc một mức (xem mục Quân đội). Tường càng bền thì càng cần nhiều chùy.',
+      'Chùy (phá tường) còn sống sau trận thắng hạ cấp tường. ' + (() => { const w = []; for (const k of tribeKeys()) for (const u of TR[k].units) if (u.wallToo) w.push(u.name + ' (' + TR[k].name + ')'); return w.length ? w.join(', ') + ' vừa bắn công trình vừa phá được tường; các loại bắn đá khác không phá tường.' : ''; })() + ' Hạ tường cấp 20 xuống 0 cần khoảng ' + tribeKeys().map(k => rams(k) + ' chùy với tường ' + TR[k].name).join(', ') + ' (chưa rèn).',
+      'Máy bắn đá còn sống sau trận thắng hạ cấp công trình mục tiêu (hoặc công trình ngẫu nhiên). Cấp rèn của chùy và máy bắn đá tăng sức phá ' + P(C().combat.siegePerLevel) + ' mỗi cấp.',
+      'Chỉ lệnh Tấn công mới phá tường và công trình.',
+    ]) +
+    h4('Thuyết khách và chiếm thành') + ul([
+      'Mỗi lần đoàn tấn công có thuyết khách thắng trận, lòng trung thành của thành bị đánh giảm ' + C().loyaltyHit + '.',
+      'Lòng trung thành về 0 thì thành đổi chủ, giữ công trình và ruộng. Quân nhà của chủ cũ trong thành mất; quân chủ cũ đang đi từ thành này về thủ đô của chủ cũ. Nghiên cứu, cấp rèn và các hàng xây, luyện của thành trở về như mới.',
+      'Lòng trung thành hồi ' + C().loyaltyRegenPerHour + ' mỗi giờ game, tối đa 100.',
+      'Thủ đô không bị chiếm. Chiếm thành cần suất trống ở Cung điện và đủ danh vọng như khi lập thành mới.',
+    ]) +
+    h4('Giới hạn của máy') +
+    p('Mỗi ngày game, máy gửi vào anh tối đa ' + Object.entries(C().humanHitsPerDay).map(([k, n]) => n + ' đoàn đánh hoặc cướp (' + C().difficulty[k].name + ')').join(', ') + '. Máy có thiện cảm với anh từ 40 trở lên thì không đánh anh.') +
+    p('Mỗi trận có báo cáo trong trang Báo cáo: quân hai bên, quân chết, tài nguyên cướp, công trình bị phá, lòng trung thành.');
+  });
+
+  // 10
+  sec('tuong', 'Tướng, công pháp và bí kíp', () => {
+    const H = C().hero; const G = C().grades; const slotName = { noi: 'Nội công', vo: 'Võ công', khinh: 'Khinh công' };
+    return h4('Tuyển tướng') + ul([
+      'Tuyển ở Tướng phủ, chọn từ một loại quân chiến đấu đã nghiên cứu. Chỉ số tướng gấp ' + H.statMul + ' loại quân gốc; giá tuyển bằng ' + H.costMul + ' lính loại đó, thời gian gấp ' + H.timeMul + '.',
+      'Giữ tối đa ' + H.maxHeroes + ' tướng: 1 đang dùng, còn lại dự bị. Ở Tướng phủ có nút Tuyển tướng khác, Đổi sang tướng này, Cho nghỉ, Giải tán. Gọi tướng dự bị còn sống không tốn tài nguyên. Muốn đổi thì tướng đang dùng phải ở nhà và không bế quan.',
+      'Tướng đi cùng đoàn thì đánh cùng và cộng hiệu ứng cho cả đoàn; tướng ở nhà thì thủ cùng thành.',
+    ]) +
+    h4('Điểm và cấp') + ul([
+      'Lúc tuyển có ' + H.pointsStart + ' điểm, mỗi lần lên cấp thêm ' + H.pointsPerLevel + '. Mỗi loại điểm tối đa ' + H.maxPoints + '. Cấp cao nhất ' + H.maxLevel + '.',
+      'Sức đánh: +' + P(H.strPct) + ' công và thủ của tướng mỗi điểm.',
+      'Tăng công quân: +' + P(H.offPct) + ' công cả đoàn đi cùng mỗi điểm.',
+      'Tăng thủ quân: +' + P(H.defPct) + ' thủ quân trong thành tướng đang ở mỗi điểm.',
+      'Hồi máu: mỗi ngày game hồi ' + H.regenBase + '% máu, +' + H.regenPerPt + '% mỗi điểm.',
+      'Kinh nghiệm có được khi giết quân địch hoặc thú.',
+    ]) +
+    h4('Máu và tử trận') + ul([
+      'Mỗi trận, tướng mất số phần trăm máu bằng phần trăm quân của đoàn bị chết.',
+      'Hết máu thì tướng tử trận. Hồi sinh ở Tướng phủ với giá tuyển nhân (1 + cấp ÷ 10), giữ nguyên cấp, điểm và công pháp.',
+    ]) +
+    h4('Công pháp') +
+    p('Tướng vận cùng lúc ' + Object.entries(C().slots).map(([k, n]) => n + ' ' + slotName[k].toLowerCase()).join(', ') + '. Mỗi công pháp có nhiều tầng; hiệu quả ghi dưới đây là ở tầng cao nhất. Luyện công: tướng bế quan ở nhà, mỗi lần lên 1 tầng; tầng càng cao càng lâu và tỉ lệ thành càng thấp. Dâng thêm tài nguyên (tối đa ' + C().offerMax + ' phần, mỗi phần +' + P(C().offerBonus) + ' tỉ lệ). Đổi công pháp đang vận mất ' + C().swapDays + ' ngày game.') +
+    tbl(['Bậc', 'Cần', 'Bí kíp'], G.map(g => [g.name, 'Tướng phủ ' + g.tp + (g.lv ? ', tướng cấp ' + g.lv : ''), g.manual ? 'Cần' : 'Không cần'])) +
+    tbl(['Công pháp', 'Bậc', 'Loại', 'Tầng', 'Hiệu quả'], C().techniques.map(t => ['<b>' + esc(t.name) + '</b><br><span class="muted small">' + esc(t.novel) + '</span>', G[t.g].name, slotName[t.slot], t.N, esc(t.txt)]), 'small') +
+    h4('Bí kíp') + ul([
+      'Công pháp bậc Tuyệt học và Thần công cần bí kíp. Mỗi cuốn chỉ có một trong cả thế giới; trang Giang Hồ cho biết ai đang giữ.',
+      'Đánh thắng bộ lạc thú có tướng đi cùng: ' + P(C().manualDrop.oasis) + ' ra bí kíp (bộ lạc +50% lúa: ' + P(C().manualDrop.oasis28) + '). Với máy: ' + P(C().manualDrop.aiOasis) + ' (' + P(C().manualDrop.aiOasis28) + ').',
+      'Đánh bại tướng địch đang giữ bí kíp: ' + P(C().manualDrop.steal) + ' cướp được, ' + P(C().manualDrop.stealDead) + ' nếu tướng đó tử trận.',
+      'Mua ở Giang Hồ Thương Hội (xem mục Giang Hồ).',
+    ]);
+  });
+
+  // 11
+  sec('giang_ho', 'Giang Hồ', () => {
+    const SH = C().shop;
+    return p('Trang Giang Hồ có bảng bí kíp: mỗi cuốn đang ở trong tay ai, hay chưa ai có.') +
+      h4('Giang Hồ Thương Hội') + ul([
+        'Mở khi có Chợ cấp ' + SH.market + '.',
+        'Bày ' + SH.slots + ' cuốn bí kíp, đổi hàng mỗi ' + SH.refreshDays + ' ngày game.',
+        'Giá mỗi cuốn: ' + C().grades.map((g, i) => g.manual ? g.name + ' ' + N(SH.price[i]) + ' mỗi loại tài nguyên' : '').filter(Boolean).join('; ') + '.',
+        'Cuốn bậc Thần công hiếm (' + P(SH.thanChance) + ' mỗi ô hàng) và cần Chợ cấp ' + SH.thanMarket + ', Tướng phủ cấp ' + SH.thanTP + '.',
+      ]);
+  });
+
+  // 12
+  sec('ban_do', 'Bản đồ', () => {
+    const O = Object.values(C().oasisTypes);
+    return ul([
+      'Bản đồ chia 5 vùng: Bắc, Nam, Đông, Tây và Trung Tâm. Trung Tâm có ' + C().camThanh.count + ' Cấm Thành.',
+      'Kéo để di chuyển, dùng bản đồ nhỏ ở góc để nhảy nhanh. Thành hiện màu cờ của chủ; thủ đô có chữ “thủ đô”.',
+      'Bấm một ô để xem thông tin và các lệnh có thể làm với ô đó: Tấn công, Cướp, Do thám, Viện trợ, Gửi tài nguyên, Chuyển quân sang (thành của anh), Lập thành (ô trống).',
+      'Bảng thành của người khác có mục “Các thành của …” liệt kê mọi thành của người đó kèm tọa độ.',
+      'Dưới bản đồ có Danh sách thành: lọc Của anh, Gần đây (trong 25 ô), Liên minh, Tất cả, và ô tìm theo tên thành hoặc người chơi. Thành của anh ghi thêm quân ở nhà, số đoàn đang tới và nút Chọn.',
+    ]) +
+    h4('Thung lũng (ô trống)') + p('Ô trống lập thành được. Bấm vào ô trống để xem kiểu ruộng của nó (xem bảng kiểu thung lũng ở mục Tài nguyên).') +
+    h4('Bộ lạc thú') +
+    tbl(['Bộ lạc', 'Thưởng', 'Tỉ lệ'], O.map(o => [esc(o.name), o.b.map((x, i) => x ? '+' + x + '% ' + RES()[i].toLowerCase() : '').filter(Boolean).join(', '), o.w + '%'])) +
+    ul([
+      'Bộ lạc có thú canh giữ. Số thú tăng theo ngày (bắt đầu ' + C().animalMax.base + ', thêm ' + C().animalMax.perDay + ' mỗi ngày, tối đa ' + C().animalMax.cap + ') và hồi ' + P(C().animalMax.regenPerDay) + ' mỗi ngày sau khi bị đánh.',
+      'Chiếm bộ lạc: đánh thắng 3 lần có tướng đi cùng; bộ lạc phải nằm trong vùng ' + (2 * C().oasisRange + 1) + '×' + (2 * C().oasisRange + 1) + ' quanh thành. Tướng phủ cấp ' + Object.entries(C().oasisSlots).map(([l, n]) => l + ' giữ ' + n).join(', ') + ' bộ lạc.',
+      'Thưởng của bộ lạc cộng vào sản lượng của thành giữ nó. Bỏ bộ lạc ở bảng Tướng phủ.',
+    ]) +
+    tbl(['Thú', 'Thủ bộ', 'Thủ kỵ'], C().animals.map(a => [esc(a.name), a.di, a.dc])) +
+    h4('Cấm Thành') + p('Cấm Thành có tường cấp ' + C().camThanh.wall + ', Dinh thự cấp ' + C().camThanh.dinh_thu + ' và quân canh. Quân canh mạnh thêm ' + P(C().camThanh.growPerDay) + ' mỗi ngày và hồi ' + P(C().camThanh.regenPerDay) + ' số quân đã mất mỗi ngày. Cấm Thành chiếm được bằng thuyết khách như thành thường (xem mục Thắng ván).');
+  });
+
+  // 13
+  sec('mo_rong', 'Mở rộng: thành mới, thủ đô, chuyển quân, lái buôn', () => {
+    const cul = []; for (let n = 2; n <= 8; n++) cul.push([n, N(DV.cultureNeed ? DV.cultureNeed(n) : (C().culture[n] || C().culture[C().culture.length - 1] + (n - C().culture.length + 1) * C().cultureStep))]);
+    return h4('Lập thành mới') + ul([
+      'Cung điện cấp 10 mở 1 suất thành mới, cấp 20 mở suất thứ 2. Mỗi thành đã lập hoặc chiếm từ thành này dùng 1 suất.',
+      'Danh vọng phải đủ mức của thành kế tiếp (bảng dưới).',
+      'Luyện ' + C().settlers + ' thợ ở Cung điện, chọn ô trống trên bản đồ, bấm Lập thành. Thợ mang theo ' + N(C().settleRes) + ' mỗi loại tài nguyên từ thành gửi.',
+      'Thành mới bắt đầu với ruộng cấp 0 và Dinh thự cấp 1.',
+    ]) +
+    tbl(['Thành thứ', 'Danh vọng cần'], cul) +
+    p('Từ thành thứ ' + C().culture.length + ' trở đi, mỗi thành cần thêm ' + N(C().cultureStep) + ' danh vọng.') +
+    h4('Chiếm thành') + p('Dùng thuyết khách như ở mục Trận đánh. Thành chiếm được cũng dùng 1 suất Cung điện và cần đủ danh vọng.') +
+    h4('Dời thủ đô') + ul([
+      'Thành có Cung điện (cấp 1 trở lên) đặt được làm thủ đô bằng nút “Đặt làm thủ đô” trong bảng Cung điện.',
+      'Thủ đô mới: ruộng lên tới cấp ' + C().field.maxCapital + ', không bị chiếm.',
+      'Thủ đô cũ thành thành thường: ruộng trên cấp ' + C().field.maxNormal + ' hạ về cấp ' + C().field.maxNormal + ' (lệnh nâng ruộng quá cấp ' + C().field.maxNormal + ' đang chờ bị huỷ, trả lại tài nguyên), có thể bị chiếm.',
+      'Không tốn tài nguyên, đổi lại lúc nào cũng được.',
+      'Máy cũng dời thủ đô: khi một thành con có Cung điện của máy bị thuyết khách đánh tới lòng trung thành dưới ' + C().capitalSaveLoyalty + '. Mỗi thành chỉ được máy chọn làm thủ đô 1 lần.',
+    ]) +
+    h4('Dời thành') + ul([
+      'Thành có Dinh thự cấp ' + C().relocate.mainLevel + ' dời được sang ô trống bất kỳ.',
+      'Giá: ' + N(C().relocate.base) + ' cộng ' + N(C().relocate.perTile) + ' mỗi ô dời, cho mỗi loại tài nguyên; thủ đô gấp ' + C().relocate.capitalMul + '.',
+      'Chuẩn bị ' + C().relocate.prepHours + ' giờ game; xong mới dời, giữ nguyên công trình, ruộng và quân. Sau đó phải đợi ' + C().relocate.cooldownDays + ' ngày game mới dời lần nữa.',
+    ]) +
+    h4('Gộp / tách quân') + ul([
+      'Trang Quân có mục Gộp / tách quân: chọn thành gửi, thành nhận và số lính từng loại; nút “Gộp hết lính thành con về thủ đô” gửi một lần cho mọi thành con.',
+      'Trên bản đồ, bảng thành của anh có nút “Chuyển quân sang”.',
+      'Tới nơi, lính thành lính nhà của thành nhận và ăn lúa ở đó. Trên đường vẫn ăn lúa của thành gửi.',
+      'Không cần Đại bản doanh, không mang theo tướng; thợ và thuyết khách chuyển được.',
+      'Thành nhận đổi chủ giữa đường thì quân quay về.',
+      'Cài đặt → Gộp / tách quân: Tất cả (máy cũng dùng) hoặc Chỉ người chơi.',
+    ]) +
+    h4('Chợ và lái buôn') + ul([
+      'Mỗi cấp Chợ có 1 lái buôn. Sức chở và tốc lái buôn theo tộc (xem mục Quân đội).',
+      'Gửi tài nguyên: ở bảng Chợ chọn thành của anh trong ô “Tới thành của anh” hoặc gõ tọa độ, nhập số mỗi loại (gõ 1.500 hay 1500 đều được), bấm Gửi. Bảng ghi số lái buôn cần, thời gian đi, và chỗ trống của kho bên nhận lúc hàng tới (thành của anh).',
+      'Nút “Gửi vừa đủ chỗ trống”: bớt số đã gõ cho vừa kho bên nhận; để trống thì tự điền mỗi loại vừa đầy kho bên nhận.',
+      'Kho bên nhận chỉ nhận phần vừa chỗ; phần dư được lái buôn chở về thành gửi. Thành nhận đổi chủ hoặc đã dời thì chở về cả chuyến. Có báo cáo khi có hàng chở về.',
+      'Đơn đổi hàng: máy rao đơn ở Chợ (đưa một loại, lấy một loại). Nhận đơn thì lái buôn của anh chở phần anh trả đi, máy chở phần của nó tới. Kho không đủ chỗ nhận thì không nhận được đơn.',
+      'Tặng tài nguyên cho máy làm tăng thiện cảm, tính theo phần máy nhận được.',
+    ]);
+  });
+
+  // 14
+  sec('lien_minh', 'Liên minh và thiện cảm', () => {
+    const A = C().alliance;
+    return ul([
+      'Đại sứ quán cấp 1 vào được liên minh, cấp ' + A.createEmbassy + ' tự lập được. Mỗi cấp Đại sứ quán của minh chủ thêm ' + A.perLevel + ' chỗ, tối đa ' + A.max + ' người.',
+      'Ngoại giao: mỗi liên minh có tối đa ' + A.maxAllies + ' đồng minh, có thể ký hiệp ước không xâm phạm hoặc tuyên chiến. Đánh người cùng liên minh thì bị đuổi; đánh bên có hiệp ước thì phá ước.',
+      'Thư và lệnh: minh chủ và người được giao quyền gửi thư cho cả liên minh, kèm lệnh cả liên minh đánh một thành vào một giờ, hoặc giữ một thành. Máy trong liên minh làm theo.',
+      'Quỹ thưởng: góp tài nguyên để nâng 4 loại thưởng cho cả liên minh: Tuyển quân, Triết học (danh vọng), Luyện kim (sản lượng), Thương mại. Mỗi bậc +' + P(A.bonusPct) + ', tối đa ' + A.bonusMax + ' bậc; bậc đầu cần ' + N(A.bonusCost) + ', mỗi bậc sau gấp ' + A.bonusCostGrowth + '.',
+      'Rời liên minh thì phải đợi ' + A.leaveCooldownDays + ' ngày game mới vào liên minh khác.',
+    ]) +
+    h4('Thiện cảm') + ul([
+      'Mỗi máy có thiện cảm với anh, xem ở bảng thành của nó trên bản đồ.',
+      'Tặng tài nguyên, sang viện trợ, hoặc đánh kẻ đang đánh nó thì thiện cảm tăng; cướp hay đánh nó thì giảm.',
+      'Thiện cảm từ 30: minh chủ máy mời anh vào liên minh. Từ 40: máy đó không đánh anh.',
+    ]);
+  });
+
+  // 15
+  sec('may', 'Người chơi máy', () => {
+    const PS = C().personalities;
+    return ul([
+      'Máy dùng đúng luật, giá và thời gian như anh. Mức khó chỉ đổi sản lượng của máy và vài hành vi (xem Tạo ván mới).',
+      'Mỗi máy mang một trong ' + Object.keys(PS).length + ' tính cách, chia ngẫu nhiên khi tạo ván theo tỉ lệ của kịch bản thế giới.',
+      'Nhịp chơi của máy quyết định máy ra quyết định thường thế nào; đổi được trong Cài đặt.',
+      'Khi chọn Vào dần theo đợt, máy vào thế giới theo đợt, mỗi đợt cách nhau 1–2 ngày game; người vào muộn đóng thành ở vòng ngoài và được bảo hộ ' + C().join.protectDays + ' ngày. Mỗi đợt có một báo cáo kèm tọa độ; trang Xếp hạng ghi còn bao nhiêu người sắp vào và đợt tới lúc nào.',
+      'Do thám hoặc giao chiến một lần thì bảng thành của máy hiện Tiếng đồn về tính cách của nó.',
+    ]) +
+    tbl(['Tính cách', 'Lối chơi', 'Tỉ lệ (Ngẫu nhiên)'], Object.values(PS).map(x => ['<b>' + esc(x.name) + '</b>', esc(x.short || ''), (x.w || 0) + '%']));
+  });
+
+  // 16
+  sec('thang_van', 'Thắng ván: Cấm Thành và Đế Đài', () =>
+    ul([
+      'Chế độ Xưng Đế: ai xây Đế Đài lên cấp ' + C().deDai.level + ' trước thì thắng ván.',
+      'Đế Đài chỉ xây trong Cấm Thành đã chiếm, khi người chơi có ít nhất ' + C().deDai.villages + ' thành và cấp bậc ' + C().ranks[C().deDai.rank][1] + ' (từ ' + N(C().ranks[C().deDai.rank][0]) + ' dân).',
+      'Mỗi cấp Đế Đài đắt hơn và lâu hơn cấp trước ' + Math.round((C().buildings.de_dai.costGrowth - 1) * 100) + '%. Giá cấp 1: ' + cost(C().buildings.de_dai.cost) + ', thời gian cấp 1: ' + T(C().buildings.de_dai.time) + ' giờ game.',
+      'Khi Đế Đài của ai đó lên cấp 5, 10, 15, cả thế giới nhận tin.',
+      'Đế Đài bị máy bắn đá hạ cấp như công trình khác. Cấm Thành bị chiếm thì Đế Đài thuộc chủ mới.',
+      'Máy xây xong Đế Đài trước thì anh thua ván, nhưng vẫn chơi tiếp được ở chế độ Tự do.',
+    ]));
+
+  // 17
+  sec('xep_hang', 'Xếp hạng, cấp bậc và báo cáo', () =>
+    p('Xếp hạng theo tổng dân của mọi thành. Cấp bậc theo tổng dân:') +
+    tbl(['Cấp bậc', 'Từ (dân)'], C().ranks.map(r => [r[1], N(r[0])])) +
+    h4('Báo cáo') + ul([
+      'Trang Báo cáo lưu báo cáo trận đánh, do thám, chiếm thành, lái buôn (khi có hàng chở về), chuyển quân, vượt kho, dời thủ đô, đợt người chơi mới và tin thế giới.',
+      'Báo cáo trận ghi quân hai bên, quân chết, tài nguyên cướp, công trình bị phá, lòng trung thành.',
+      'Chuông chỉ báo tin chiến sự; các tin khác xem ở Báo cáo hoặc trang của nó.',
+    ]));
+
+  // 18
+  sec('luu_game', 'Lưu game và chơi trên nhiều máy', () =>
+    ul([
+      'Có 3 ô lưu. Game tự lưu mỗi phút vào ô đang chơi, và lưu ngay khi anh rời game. Cài đặt → Lưu game: Lưu vào ô khác, Mở, Xóa.',
+      'Lưu ra tệp: Cài đặt → Lưu ra tệp, tải về một tệp bản lưu (cất được vào Google Drive). Ở máy khác, màn hình đầu → “Mở tệp bản lưu”. Game báo nếu tệp cũ hơn bản trong máy.',
+      'Chép đoạn mã / Dán đoạn mã: chép bản lưu dạng chữ rồi dán ở máy khác.',
+      'Mở game trong Claude (cùng tài khoản trên điện thoại và máy tính): ván được đưa lên tài khoản mỗi 3 phút và khi anh rời game; ở máy kia bấm Chơi tiếp. Nếu hai máy cùng có tiến độ riêng, game hỏi anh chọn bản nào. Phần này chỉ có khi mở game trong Claude.',
+      'Mỗi lúc chỉ một tab chạy ván. Mở game ở tab thứ hai thì game hỏi trước, và tab cũ dừng lại.',
+    ]));
+
+  // 19
+  sec('cai_dat', 'Cài đặt', () =>
+    tbl(['Mục', 'Làm gì'], [
+      ['Gộp / tách quân', 'Mở cho Tất cả (máy cũng gộp/tách quân) hoặc Chỉ người chơi.'],
+      ['Khi tắt game', 'Tốc độ vắng mặt, Đình chiến lúc vắng mặt, số phút không chạm/bấm thì coi như rời game (lưu theo từng máy), và lần rời gần nhất.'],
+      ['Nhịp chơi của máy', Object.values(C().aiPaces).map(x => x.name).join(', ') + '.'],
+      ['Ván đang chơi', 'Thông tin ván: bản đồ, số máy, tốc độ game và hành quân, mức khó, khởi đầu, chế độ, kịch bản.'],
+      ['Hình ảnh', 'Bật/tắt cảnh minh họa lớn trong bảng công trình.'],
+      ['Lưu game', '3 ô lưu: lưu, mở, xóa.'],
+      ['Chuyển ván qua Google Drive', 'Lưu ra tệp, Chép đoạn mã, Dán đoạn mã.'],
+      ['Ván mới', 'Về màn hình tạo ván.'],
+    ]));
+
+  // ---------- giao diện hướng dẫn ----------
+  UI.GUIDE = S;
+  const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  let cache = null;
+  function build() {
+    if (cache) return cache;
+    cache = S.map(x => { let h = ''; try { h = x.html(); } catch (e) { h = '<p class="why">Không hiện được mục này.</p>'; } return { id: x.id, title: x.title, html: h, text: fold(x.title + ' ' + h.replace(/<[^>]+>/g, ' ')) }; });
+    return cache;
+  }
+  UI.guideHtml = function () {
+    const G = build(); const ingame = !!DV.get() && !UI.state.onStart;
+    return '<div class="ghead"><b>Hướng dẫn</b><input id="gq" type="search" placeholder="Tìm trong hướng dẫn…" aria-label="Tìm trong hướng dẫn" data-noxy>' +
+      '<button class="ghost" data-act="guideClose" aria-label="Đóng hướng dẫn">✕</button></div>' +
+      '<div class="gselw"><select class="gsel" data-chg="gselect" aria-label="Chọn mục"><option value="">Mục lục: chọn mục…</option>' + G.map((x, i) => '<option value="' + x.id + '">' + (i + 1) + '. ' + esc(x.title) + '</option>').join('') + '</select></div>' +
+      '<div class="gbody"><nav class="gtoc" aria-label="Mục lục">' + G.map((x, i) => '<a href="#" data-act="gsec" data-id="' + x.id + '">' + (i + 1) + '. ' + esc(x.title) + '</a>').join('') + '</nav>' +
+      '<div class="gmain" id="gmain">' + (ingame ? '<label class="chk small gpause"><input type="checkbox" id="gpause" data-chg="guidePause"' + (UI.state.guideHold ? ' checked' : '') + '> Tạm dừng game trong lúc đọc</label>' : '') + '<p class="muted small" id="gcount" hidden></p>' + G.map((x, i) => '<section class="gsec" id="g_' + x.id + '"><h3>' + (i + 1) + '. ' + esc(x.title) + '</h3>' + x.html + '</section>').join('') + '</div></div>';
+  };
+  UI.openGuide = function (id) {
+    let g = document.getElementById('guide');
+    if (!g) { g = document.createElement('div'); g.id = 'guide'; g.className = 'guide'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', 'Hướng dẫn'); g.dataset.noxy = '1'; document.body.appendChild(g); }
+    const ST = UI.state; const ingame = !!DV.get() && !ST.onStart;
+    if (ingame && !g.hidden && ST.guideOpen) { if (id) UI.ACT.gsec({ dataset: { id } }); return; }
+    if (ingame) { ST.guideWasPaused = ST.paused; if (ST.guideHold == null) ST.guideHold = true; if (ST.guideHold) ST.paused = true; }
+    ST.guideOpen = true; g.innerHTML = UI.guideHtml(); g.hidden = false; document.body.classList.add('gopen');
+    const q = g.querySelector('#gq'); q.addEventListener('input', () => UI.guideFilter(q.value));
+    if (id) UI.ACT.gsec({ dataset: { id } });
+    const box = g.querySelector('.gmain'); if (box) box.focus && box.setAttribute('tabindex', '-1');
+    if (ingame) UI.render();
+  };
+  UI.closeGuide = function () {
+    const g = document.getElementById('guide'); if (!g || g.hidden) return;
+    const ST = UI.state; g.hidden = true; document.body.classList.remove('gopen'); ST.guideOpen = false;
+    if (DV.get() && !ST.onStart) { if (ST.guideHold && !ST.guideWasPaused) ST.paused = false; UI.render(); }
+  };
+  UI.guideFilter = function (q) {
+    const g = document.getElementById('guide'); if (!g) return; const f = fold(q.trim()); const G = build(); let n = 0;
+    for (const x of G) { const el = g.querySelector('#g_' + x.id); const a = g.querySelector('.gtoc [data-id="' + x.id + '"]'); const show = !f || f.split(/\s+/).every(w => x.text.includes(w)); el.hidden = !show; if (a) a.hidden = !show; if (show) n++; }
+    const c = g.querySelector('#gcount'); c.hidden = !f; c.textContent = n ? 'Có ' + n + ' mục khớp “' + q.trim() + '”' : 'Không có mục nào khớp “' + q.trim() + '”';
+  };
+  UI.ACT.guide = el => UI.openGuide(el && el.dataset ? el.dataset.id : null);
+  UI.ACT.guideClose = () => UI.closeGuide();
+  UI.ACT.gsec = el => {
+    const g = document.getElementById('guide'); if (!g) return; const t = g.querySelector('#g_' + el.dataset.id); if (!t) return;
+    t.hidden = false; const box = g.querySelector('.gmain'); box.scrollTop = t.offsetTop - box.offsetTop - 6;
+    if (getComputedStyle(g.querySelector('.gbody')).flexDirection === 'column') t.scrollIntoView({ block: 'start' });
+  };
+  UI.ACT.gselect = el => { if (el.value) UI.ACT.gsec({ dataset: { id: el.value } }); };
+  UI.ACT.guidePause = el => { const ST = UI.state; ST.guideHold = el.checked; ST.paused = el.checked ? true : ST.guideWasPaused; UI.render(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { const g = document.getElementById('guide'); if (g && !g.hidden) { e.stopPropagation(); UI.closeGuide(); } } }, true);
 })();
 
 </script>

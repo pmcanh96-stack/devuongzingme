@@ -31,6 +31,10 @@ Ván mới mặc định **chạy theo thời gian thực**: tắt màn hình, c
 
 Game coi là anh rời đi ngay khi chuyển tab, thu nhỏ, tắt màn hình, chuyển app hay đóng trình duyệt quá 10 giây, hoặc không chạm/bấm 10 phút (đổi được 5/10/30 phút hoặc tắt). Lúc rời, thế giới đứng chờ và lưu ngay; quay lại thì tính bù cả quãng theo tốc độ vắng mặt, có đình chiến nếu bật. Rời dưới 2 phút chỉ hiện tin ngắn.
 
+## Hướng dẫn trong game
+
+Nút **Hướng dẫn** (dấu ?) trên thanh trên cùng, và nút **Hướng dẫn cho người mới** ở màn hình đầu, mở trang giải thích mọi chi tiết của game: màn hình, tạo ván, thời gian và rời game, tài nguyên, công trình, quân của 3 tộc, các lệnh, trận đánh, tướng và công pháp, bản đồ, mở rộng, liên minh, máy, thắng ván, lưu game, cài đặt. Bảng số liệu lấy thẳng từ luật trong game. Có mục lục và ô tìm (gõ không dấu cũng được). Mở trong ván thì game tự tạm dừng.
+
 ## Dời thủ đô
 
 Xây Cung điện (cấp 1 là đủ) ở thành muốn làm thủ đô, mở bảng Cung điện, bấm **Đặt làm thủ đô**. Thủ đô mới: ruộng lên tới cấp 20, không bị chiếm. Thủ đô cũ thành thành thường: ruộng trên cấp 10 hạ về 10, có thể bị chiếm. Không tốn tài nguyên; người chơi đổi bao nhiêu lần cũng được. Máy cũng biết dời thủ đô để cứu thành con đang bị thuyết khách đánh, nhưng mỗi thành máy chỉ được chọn làm thủ đô 1 lần.
@@ -69,4 +73,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.8. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.9. Toàn bộ game nằm trong một tệp `index.html`.
