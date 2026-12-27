@@ -204,7 +204,7 @@ if(typeof module!=="undefined")module.exports=ART;
       cho: { name: 'Chợ', max: 20, req: { kho: 1, kho_luong: 1, dinh_thu: 3 }, cost: R('80/70/120/70'), time: T('0:30:00'), pop: 4, desc: 'Mỗi cấp 1 lái buôn. Cấp 10 mở Giang Hồ Thương Hội' },
       dai_su_quan: { name: 'Đại sứ quán', max: 20, req: { dinh_thu: 1 }, cost: R('180/130/150/80'), time: T('0:30:00'), desc: 'Lập và vào liên minh. Cấp 3 lập được, mỗi cấp thêm 3 chỗ' },
       tuong_phu: { name: 'Tướng phủ', max: 20, req: { dinh_thu: 3, dai_ban_doanh: 1 }, cost: R('700/670/700/240'), time: T('0:45:00'), desc: 'Tuyển tướng, luyện công pháp. Cấp 10/15/20 giữ 1/2/3 bộ lạc' },
-      cung_dien: { name: 'Cung điện', max: 20, req: { dinh_thu: 5, dai_su_quan: 1 }, cost: R('550/800/750/250'), time: T('1:00:00'), desc: 'Luyện thợ và thuyết khách. Cấp 10 mở 1 suất, cấp 20 mở suất thứ 2' },
+      cung_dien: { name: 'Cung điện', max: 20, req: { dinh_thu: 5, dai_su_quan: 1 }, cost: R('550/800/750/250'), time: T('1:00:00'), desc: 'Luyện thợ và thuyết khách. Cấp 10 mở 1 suất, cấp 20 mở suất thứ 2. Có Cung điện thì đặt được thành này làm thủ đô' },
       tuong_thanh: { name: 'Tường thành', max: 20, req: {}, cost: R('110/120/120/60'), time: T('0:30:00'), wall: true, desc: 'Thưởng phòng thủ theo tộc' },
       xuong_go: { name: 'Xưởng gỗ', max: 5, req: { field0: 10, dinh_thu: 5 }, cost: R('520/380/290/90'), time: T('0:40:00'), bonus: 0, desc: '+5% gỗ mỗi cấp' },
       lo_gach: { name: 'Lò gạch', max: 5, req: { field1: 10, dinh_thu: 5 }, cost: R('440/480/320/50'), time: T('0:40:00'), bonus: 1, desc: '+5% gạch mỗi cấp' },
@@ -279,6 +279,7 @@ if(typeof module!=="undefined")module.exports=ART;
     wallBase: 10,
 
     combat: { lossExp: 1.5, siegePerLevel: 0.023 },
+    capitalSaveLoyalty: 60,   // máy dời thủ đô về thành con có lòng trung thành dưới mức này (đang bị chiếm)
     loyaltyHit: 33, loyaltyRegenPerHour: 1,
 
     hero: {
@@ -864,6 +865,40 @@ if(typeof module!=="undefined")module.exports=ART;
     v.q = v.q.filter(q => !(!q.f && q.slot === slot));
     if (s.l === 0) v.b[slot] = null;
     DV.recalcPop(v);
+  };
+
+  // ---------- dời thủ đô sang thành khác ----------
+  // cần Cung điện ở thành mới; thủ đô cũ thành thành thường: ruộng trên cấp 10 hạ về 10, bị chiếm được.
+  // Người chơi đổi bao nhiêu lần cũng được; máy chỉ được chọn mỗi thành làm thủ đô 1 lần.
+  DV.capitalLoss = function (old) {
+    if (!old) return { fields: 0, levels: 0 };
+    const max = C().field.maxNormal; let fields = 0, levels = 0;
+    for (const f of old.fields) if (f.l > max) { fields++; levels += f.l - max; }
+    return { fields, levels };
+  };
+  DV.checkSetCapital = function (v) {
+    if (!v) return { ok: false, why: 'Không có thành' };
+    const p = S.players[v.owner];
+    if (v.capital) return { ok: false, why: 'Thành này đã là thủ đô' };
+    if (v.cam || !p || p.natar) return { ok: false, why: 'Không đổi thủ đô ở đây' };
+    if (!v.b.some(b => b && b.id === 'cung_dien' && b.l > 0)) return { ok: false, why: 'Cần xây Cung điện ở thành này trước' };
+    if (!p.human && v.aiCapDone) return { ok: false, why: 'Máy đã từng đặt thành này làm thủ đô' };
+    const old = S.villages[p.cap]; return { ok: true, old, loss: DV.capitalLoss(old) };
+  };
+  DV.setCapital = function (v) {
+    const c = DV.checkSetCapital(v); if (!c.ok) return c;
+    const p = S.players[v.owner]; const old = c.old; const max = C().field.maxNormal;
+    if (old) {
+      DV.sync(old);
+      for (let i = old.q.length - 1; i >= 0; i--) { const q = old.q[i]; if (q.f && q.to > max) DV.cancelBuild(old, i); }   // nâng ruộng quá cấp 10 đang chờ: huỷ, trả lại tài nguyên
+      for (const f of old.fields) if (f.l > max) f.l = max;
+      old.capital = false; DV.recalcPop(old); DV.invalidate(old);
+    }
+    DV.sync(v); v.capital = true; p.cap = v.id; if (!p.human) v.aiCapDone = true; DV.invalidate(v);
+    const txt = p.name + ' dời thủ đô ' + (old ? 'từ ' + old.name + ' ' + DV.fmtXY(old.x, old.y) + ' ' : '') + 'về ' + v.name + ' ' + DV.fmtXY(v.x, v.y);
+    if (p.human) DV.report(0, { type: 'capital', title: 'Dời thủ đô về ' + v.name, vid: v.id, text: txt + '.' + (c.loss.fields ? ' ' + c.loss.fields + ' ruộng ở ' + old.name + ' hạ về cấp ' + max + '.' : '') + (old ? ' ' + old.name + ' giờ là thành thường, có thể bị chiếm.' : '') });
+    else DV.news(txt + '.');
+    return { ok: true, old, loss: c.loss };
   };
 
   // ---------- phá dỡ công trình (người chơi tự phá) ----------
@@ -1616,7 +1651,7 @@ if(typeof module!=="undefined")module.exports=ART;
     for (const hv of Object.values(s.villages)) for (const g of hv.reinf) if (g.from === v.id && g.owner === old.id && oldCap) g.from = oldCap.id;
     v.units = DV.zero(); v.tq = { doanh_trai: [], trai_ngua: [], cong_xuong: [], cung_dien: [] };
     v.rq = null; v.smq = null; v.q = []; v.demo = null; v.rs = DV.zero().map((_, i) => i === 0 || i === 9); v.sm = DV.zero();
-    v.loyalty = 0; v.capital = false; v.reloc = null; v.slotsUsed = 0; v.merchBusy = 0;
+    v.loyalty = 0; v.capital = false; v.reloc = null; v.slotsUsed = 0; v.merchBusy = 0; v.aiCapDone = false;
     // quân của chủ cũ đang đi từ thành này: về thủ đô của chủ cũ (xử lý khi về)
     // tướng chủ cũ đóng ở đây: chuyển về thủ đô
     if (old.hero && old.hero.loc === v.id) old.hero.loc = old.cap && old.cap !== v.id ? old.cap : (old.villages[0] || null);
@@ -2742,6 +2777,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = S(); const p = s.players[pid]; if (!p || p.human || p.natar || !p.alive) return;
     for (const vid of p.villages) DV.sync(s.villages[vid]);
     const ctx = { p, s, U: DV.unitsOf(p.tribe), day: DV.day() };
+    aiCapital(p);
     aiHero(ctx);
     for (const vid of p.villages.slice()) {
       const v = s.villages[vid]; if (!v) continue;
@@ -3393,6 +3429,16 @@ if(typeof module!=="undefined")module.exports=ART;
     }
   }
   DV.aiShuffle = aiShuffle;
+  // máy dời thủ đô để cứu thành con đang bị chiếm (thủ đô thì không bị chiếm); mỗi thành chỉ 1 lần
+  function aiCapital(p) {
+    const s = S(); const cap = s.villages[p.cap];
+    const v = p.villages.map(id => s.villages[id]).filter(v => v && !v.capital && v.loyalty < C().capitalSaveLoyalty && DV.checkSetCapital(v).ok)
+      .sort((a, b) => a.loyalty - b.loyalty || b.pop - a.pop)[0];
+    if (!v) return;
+    if (cap && Object.values(s.moves).some(m => m.tv === cap.id && m.owner !== p.id && m.kind === 'attack' && m.units[DV.unitsOf(m.tribe).findIndex(u => u.chief)] > 0)) return;   // thủ đô cũ cũng đang có thuyết khách kéo tới: giữ nguyên
+    DV.setCapital(v);
+  }
+  DV.aiCapital = aiCapital;
   DV.aiDaily = function () {
     const s = S();
     const ais = Object.values(s.players).filter(p => !p.human && !p.natar && p.alive && p.villages.length);
@@ -3854,7 +3900,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.7.2';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.8';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -4517,9 +4563,25 @@ if(typeof module!=="undefined")module.exports=ART;
   UI.ACT.releaseO = el => { UI.confirm('Bỏ bộ lạc này?', () => { DV.releaseOasis(UI.cur(), el.dataset.k); UI.render(); }); };
 
   // ---------- Cung điện ----------
+  function capBlock(v) {
+    if (v.capital) return '<div class="tip">★ Đây là thủ đô: ruộng lên tới cấp ' + C().field.maxCapital + ', không bị chiếm.</div>';
+    const c = DV.checkSetCapital(v); if (!c.ok) return '';
+    const o = c.old, L = c.loss;
+    return '<div class="tip"><b>Dời thủ đô về ' + esc(v.name) + '</b><br>Thủ đô hiện tại: ' + (o ? '★ ' + esc(o.name) + ' ' + DV.fmtXY(o.x, o.y) : 'chưa có') + '. Đặt ' + esc(v.name) + ' làm thủ đô thì ruộng ở đây lên được cấp ' + C().field.maxCapital + ' và thành không bị chiếm nữa. ' +
+      (o ? esc(o.name) + ' thành thành thường, có thể bị chiếm' + (L.fields ? ', <span class="why">' + L.fields + ' ruộng trên cấp ' + C().field.maxNormal + ' hạ về cấp ' + C().field.maxNormal + ' (mất ' + L.levels + ' cấp ruộng)</span>' : '') + '. ' : '') +
+      'Không tốn tài nguyên, đổi lại lúc nào cũng được.<div class="row"><button data-act="setCap">Đặt làm thủ đô</button></div></div>';
+  }
+  UI.ACT.setCap = () => {
+    const v = UI.cur(); const c = DV.checkSetCapital(v); if (!c.ok) return UI.toast(c.why, 'bad');
+    const pnl = UI.state.panel; const o = c.old, L = c.loss;
+    UI.confirm('Dời thủ đô về ' + v.name + '?' + (o ? ' ' + o.name + ' sẽ thành thành thường, có thể bị chiếm' + (L.fields ? '; ' + L.fields + ' ruộng trên cấp ' + C().field.maxNormal + ' hạ về cấp ' + C().field.maxNormal + ', không lấy lại được' : '') + '.' : ''), () => {
+      const r = UI.res(DV.setCapital(v)); if (r.ok) UI.toast('★ ' + v.name + ' là thủ đô mới');
+      if (pnl) { UI.state.panel = pnl; UI.reopenPanel(); } else UI.render();
+    });
+  };
   function palace(v) {
     const s = DV.get(); const p = s.players[0]; const n = p.villages.length + 1; const need = DV.cultureNeed(n);
-    return '<p>Suất: ' + DV.palaceSlots(v) + ' · đang dùng ' + DV.slotsInUse(v) + '. Danh vọng ' + N(p.cp) + '/' + N(need) + ' cho thành thứ ' + n + ' (+' + N(DV.cpRate(0)) + '/ngày).</p>' + trainPanel(v, 'cung_dien') +
+    return capBlock(v) + '<p>Suất: ' + DV.palaceSlots(v) + ' · đang dùng ' + DV.slotsInUse(v) + '. Danh vọng ' + N(p.cp) + '/' + N(need) + ' cho thành thứ ' + n + ' (+' + N(DV.cpRate(0)) + '/ngày).</p>' + trainPanel(v, 'cung_dien') +
       '<p class="muted small">Lập thành: gửi 5 thợ kèm 10.000 mỗi loại tài nguyên tới ô trống (Bản đồ → chọn ô → Lập thành). Chiếm thành: thuyết khách đi cùng quân, thắng 3 lần.</p>';
   }
   // ---------- Dinh thự: dời thành ----------
