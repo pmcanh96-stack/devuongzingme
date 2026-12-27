@@ -296,7 +296,7 @@ if(typeof module!=="undefined")module.exports=ART;
     wallBase: 10,
 
     combat: { lossExp: 1.5, siegePerLevel: 0.023 },
-    capitalSaveLoyalty: 60,   // máy dời thủ đô về thành con có lòng trung thành dưới mức này (đang bị chiếm)
+    capitalSaveLoyalty: 60,   // máy dời thủ đô (cả ván 1 lần) về thành con có lòng trung thành dưới mức này (đang bị chiếm)
     loyaltyHit: 33, loyaltyRegenPerHour: 1,
 
     hero: {
@@ -910,8 +910,13 @@ if(typeof module!=="undefined")module.exports=ART;
     if (v.capital) return { ok: false, why: 'Thành này đã là thủ đô' };
     if (v.cam || !p || p.natar) return { ok: false, why: 'Không đổi thủ đô ở đây' };
     if (!v.b.some(b => b && b.id === 'cung_dien' && b.l > 0)) return { ok: false, why: 'Cần xây Cung điện ở thành này trước' };
-    if (!p.human && v.aiCapDone) return { ok: false, why: 'Máy đã từng đặt thành này làm thủ đô' };
+    if (!p.human && p.aiCapMoved) return { ok: false, why: 'Máy chỉ được dời thủ đô 1 lần mỗi ván' };   // máy: cả ván 1 lần, không dời lại, không dời tiếp
     const old = S.villages[p.cap]; return { ok: true, old, loss: DV.capitalLoss(old) };
+  };
+  // bản lưu cũ (máy được dời mỗi thành 1 lần): máy nào đã dời rồi thì coi như đã dùng lượt duy nhất
+  DV.migrateAiCap = function (s) {
+    for (const p of Object.values(s.players)) if (!p.human && p.aiCapMoved === undefined) p.aiCapMoved = p.villages.some(id => s.villages[id] && s.villages[id].aiCapDone);
+    for (const v of Object.values(s.villages)) delete v.aiCapDone;
   };
   DV.setCapital = function (v) {
     const c = DV.checkSetCapital(v); if (!c.ok) return c;
@@ -922,7 +927,7 @@ if(typeof module!=="undefined")module.exports=ART;
       for (const f of old.fields) if (f.l > max) f.l = max;
       old.capital = false; DV.recalcPop(old); DV.invalidate(old);
     }
-    DV.sync(v); v.capital = true; p.cap = v.id; if (!p.human) v.aiCapDone = true; DV.invalidate(v);
+    DV.sync(v); v.capital = true; p.cap = v.id; if (!p.human) p.aiCapMoved = true; DV.invalidate(v);
     const txt = p.name + ' dời thủ đô ' + (old ? 'từ ' + old.name + ' ' + DV.fmtXY(old.x, old.y) + ' ' : '') + 'về ' + v.name + ' ' + DV.fmtXY(v.x, v.y);
     if (p.human) DV.report(0, { type: 'capital', title: 'Dời thủ đô về ' + v.name, vid: v.id, text: txt + '.' + (c.loss.fields ? ' ' + c.loss.fields + ' ruộng ở ' + old.name + ' hạ về cấp ' + max + '.' : '') + (old ? ' ' + old.name + ' giờ là thành thường, có thể bị chiếm.' : '') });
     else DV.news(txt + '.');
@@ -1759,7 +1764,7 @@ if(typeof module!=="undefined")module.exports=ART;
     for (const hv of Object.values(s.villages)) for (const g of hv.reinf) if (g.from === v.id && g.owner === old.id && oldCap) g.from = oldCap.id;
     v.units = DV.zero(); v.tq = { doanh_trai: [], trai_ngua: [], cong_xuong: [], cung_dien: [] };
     v.rq = null; v.smq = null; v.q = []; v.demo = null; v.rs = DV.zero().map((_, i) => i === 0 || i === 9);
-    v.loyalty = 0; v.capital = false; v.reloc = null; v.slotsUsed = 0; v.merchBusy = 0; v.aiCapDone = false;
+    v.loyalty = 0; v.capital = false; v.reloc = null; v.slotsUsed = 0; v.merchBusy = 0;
     // quân của chủ cũ đang đi từ thành này: về thủ đô của chủ cũ (xử lý khi về)
     // tướng chủ cũ đóng ở đây: chuyển về thủ đô
     if (old.hero && old.hero.loc === v.id) old.hero.loc = old.cap && old.cap !== v.id ? old.cap : (old.villages[0] || null);
@@ -2347,7 +2352,7 @@ if(typeof module!=="undefined")module.exports=ART;
     };
     DV.set(s);
     s.manuals = DV.initManuals();
-    const mk = (id, extra) => (s.players[id] = Object.assign({ id, name: '', tribe: 'sunda', human: false, natar: false, pers: null, villages: [], cap: null, cp: 0, sm: DV.zero(), hero: null, alliance: null, leftAt: -1e12, alive: true, aff: 0, mem: { agg: {}, scout: {}, incoming: {} } }, extra));
+    const mk = (id, extra) => (s.players[id] = Object.assign({ id, name: '', tribe: 'sunda', human: false, natar: false, pers: null, villages: [], cap: null, cp: 0, sm: DV.zero(), aiCapMoved: false, hero: null, alliance: null, leftAt: -1e12, alive: true, aff: 0, mem: { agg: {}, scout: {}, incoming: {} } }, extra));
     mk(0, { name: o.name, tribe: o.tribe, human: true, mem: null });
     mk(1, { name: 'Cấm Quân', tribe: 'arabia', natar: true, mem: null });
     // Cấm Thành
@@ -2414,7 +2419,7 @@ if(typeof module!=="undefined")module.exports=ART;
       if (sp) break;
     }
     if (!sp) return null;
-    const p = s.players[id] = { id, name: e.name, tribe: e.tribe, human: false, natar: false, pers: e.pers, villages: [], cap: null, cp: 0, sm: DV.zero(), hero: null, alliance: null, leftAt: -1e12, alive: true, aff: e.aff, mem: { agg: {}, scout: {}, incoming: {} }, region: e.region, joined: s.t };
+    const p = s.players[id] = { id, name: e.name, tribe: e.tribe, human: false, natar: false, pers: e.pers, villages: [], cap: null, cp: 0, sm: DV.zero(), aiCapMoved: false, hero: null, alliance: null, leftAt: -1e12, alive: true, aff: e.aff, mem: { agg: {}, scout: {}, incoming: {} }, region: e.region, joined: s.t };
     if (late) p.protUntil = Math.max(DV.protectedUntil(), s.t + C().join.protectDays * 86400);
     const av = DV.makeVillage(id, sp[0], sp[1], { name: DV.villageName(p), capital: true });
     if (s.quick) DV.quickStart(av);
@@ -2785,7 +2790,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- lưu ----------
   DV.serialize = function () { const s = S(); const o = Object.assign({}, s); o.toasts = []; return JSON.stringify(o, (k, v) => (k[0] === '_' ? undefined : v)); };
-  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; for (const v of Object.values(s.villages || {})) if (v.b) DV.padSlots(v); DV.migrateSmithy(s); if (s.feed) s.feed = s.feed.filter(f => DV.WAR_FEED[f.k || 'info']); DV.set(s); return s; };
+  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; for (const v of Object.values(s.villages || {})) if (v.b) DV.padSlots(v); DV.migrateSmithy(s); DV.migrateAiCap(s); if (s.feed) s.feed = s.feed.filter(f => DV.WAR_FEED[f.k || 'info']); DV.set(s); return s; };
 
   // ---------- kiểm tra bất biến (dùng khi thử nghiệm) ----------
   DV.check = function () {
@@ -3555,8 +3560,10 @@ if(typeof module!=="undefined")module.exports=ART;
     }
   }
   DV.aiShuffle = aiShuffle;
-  // máy dời thủ đô để cứu thành con đang bị chiếm (thủ đô thì không bị chiếm); mỗi thành chỉ 1 lần
+  // máy dời thủ đô để cứu thành con đang bị chiếm (thủ đô thì không bị chiếm); cả ván chỉ 1 lần,
+  // đã dời thì không dời về thủ đô cũ, không dời tiếp sang thành con khác
   function aiCapital(p) {
+    if (p.aiCapMoved || p.human) return;
     const s = S(); const cap = s.villages[p.cap];
     const v = p.villages.map(id => s.villages[id]).filter(v => v && !v.capital && v.loyalty < C().capitalSaveLoyalty && DV.checkSetCapital(v).ok)
       .sort((a, b) => a.loyalty - b.loyalty || b.pop - a.pop)[0];
@@ -4026,7 +4033,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.12';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.12.1';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -6869,7 +6876,7 @@ if(typeof module!=="undefined")module.exports=ART;
       'Thủ đô mới: ruộng lên tới cấp ' + C().field.maxCapital + ', không bị chiếm.',
       'Thủ đô cũ thành thành thường: ruộng trên cấp ' + C().field.maxNormal + ' hạ về cấp ' + C().field.maxNormal + ' (lệnh nâng ruộng quá cấp ' + C().field.maxNormal + ' đang chờ bị huỷ, trả lại tài nguyên), có thể bị chiếm.',
       'Không tốn tài nguyên, đổi lại lúc nào cũng được.',
-      'Máy cũng dời thủ đô: khi một thành con có Cung điện của máy bị thuyết khách đánh tới lòng trung thành dưới ' + C().capitalSaveLoyalty + '. Mỗi thành chỉ được máy chọn làm thủ đô 1 lần.',
+      'Máy cũng dời thủ đô nhưng cả ván chỉ được 1 lần: khi một thành con có Cung điện của máy bị thuyết khách đánh tới lòng trung thành dưới ' + C().capitalSaveLoyalty + ', máy dời thủ đô sang thành con đó. Đã dời rồi thì máy không dời về thủ đô cũ, cũng không dời tiếp sang thành con khác. Người chơi dời bao nhiêu lần cũng được.',
     ]) +
     h4('Dời thành') + ul([
       'Thành có Dinh thự cấp ' + C().relocate.mainLevel + ' dời được sang ô trống bất kỳ.',

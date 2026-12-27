@@ -57,7 +57,7 @@ Nút **Hướng dẫn** (dấu ?) trên thanh trên cùng, và nút **Hướng d
 
 ## Dời thủ đô
 
-Xây Cung điện (cấp 1 là đủ) ở thành muốn làm thủ đô, mở bảng Cung điện, bấm **Đặt làm thủ đô**. Thủ đô mới: ruộng lên tới cấp 20, không bị chiếm. Thủ đô cũ thành thành thường: ruộng trên cấp 10 hạ về 10, có thể bị chiếm. Không tốn tài nguyên; người chơi đổi bao nhiêu lần cũng được. Máy cũng biết dời thủ đô để cứu thành con đang bị thuyết khách đánh, nhưng mỗi thành máy chỉ được chọn làm thủ đô 1 lần.
+Xây Cung điện (cấp 1 là đủ) ở thành muốn làm thủ đô, mở bảng Cung điện, bấm **Đặt làm thủ đô**. Thủ đô mới: ruộng lên tới cấp 20, không bị chiếm. Thủ đô cũ thành thành thường: ruộng trên cấp 10 hạ về 10, có thể bị chiếm. Không tốn tài nguyên; người chơi đổi bao nhiêu lần cũng được. Máy cũng biết dời thủ đô để cứu thành con đang bị thuyết khách đánh, nhưng **cả ván chỉ được 1 lần**: đã dời thì không dời về thủ đô cũ, cũng không dời tiếp sang thành con khác.
 
 ## Phá dỡ công trình
 
@@ -93,4 +93,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.12. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.12.1. Toàn bộ game nằm trong một tệp `index.html`.
