@@ -305,6 +305,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
     hero: {
       statMul: 5, pointsStart: 5, pointsPerLevel: 5, maxLevel: 100, maxPoints: 100,
+      xpK: 30,                         // kinh nghiệm lên cấp n: xpK × n(n+1)/2 (cấp 25: 9.750, cấp 35: 18.900); trước bản 1.15 là 100
       strPct: 0.05, offPct: 0.002, defPct: 0.002, regenBase: 10, regenPerPt: 1,
       costMul: 5, timeMul: 3,
       maxHeroes: 3,                    // tối đa 3 tướng: 1 đang dùng, còn lại dự bị
@@ -341,7 +342,7 @@ if(typeof module!=="undefined")module.exports=ART;
       { name: 'Nhập môn', tp: 1, lv: 0, manual: false, p0: .95, p1: .60, t0: 1, t1: 8, c0: 200, c1: 4000 },
       { name: 'Thượng thừa', tp: 5, lv: 10, manual: false, p0: .80, p1: .40, t0: 3, t1: 24, c0: 800, c1: 16000 },
       { name: 'Tuyệt học', tp: 10, lv: 25, manual: true, p0: .60, p1: .20, t0: 6, t1: 48, c0: 3000, c1: 60000 },
-      { name: 'Thần công', tp: 20, lv: 50, manual: true, p0: .40, p1: .08, t0: 12, t1: 96, c0: 10000, c1: 200000 },
+      { name: 'Thần công', tp: 20, lv: 35, manual: true, p0: .40, p1: .08, t0: 12, t1: 96, c0: 10000, c1: 200000 },
     ],
     offerBonus: 0.08, offerMax: 5, rateCap: 0.95, tamDacStep: 0.05, tamDacMax: 0.25,
     tauHoa: { enabled: false, chance: 0.25, hpLoss: 50 },   // anh đã bỏ tẩu hỏa nhập ma
@@ -350,31 +351,31 @@ if(typeof module!=="undefined")module.exports=ART;
     // vd thủ quân trong thành, sp tốc cả đoàn, wi bỏ qua thưởng tường, xp kinh nghiệm, rg hồi máu/ngày,
     // wh hồi máu khi thắng, hpx máu mất thêm, hpl giảm máu mất, wl quân chết ít hơn khi thắng
     techniques: [
-      { id: 'la_han', name: 'La Hán Quyền', novel: 'Thiếu Lâm, nhiều truyện', g: 0, slot: 'vo', N: 10, e: { ha: 20 }, txt: '+20% công tướng' },
+      { id: 'la_han', name: 'La Hán Quyền', novel: 'Thiếu Lâm, nhiều truyện', g: 0, slot: 'vo', N: 10, e: { ha: 20, aa: 2 }, txt: '+20% công tướng, +2% công cả đoàn đi cùng. Hợp đi đánh ít quân, săn bộ lạc' },
       { id: 'thai_to', name: 'Thái Tổ Trường Quyền', novel: 'Thiên Long Bát Bộ', g: 0, slot: 'vo', N: 10, e: { aa: 4 }, txt: '+4% công cả đoàn đi cùng' },
-      { id: 'hon_nguyen', name: 'Hỗn Nguyên Công', novel: 'Ỷ Thiên Đồ Long Ký', g: 0, slot: 'noi', N: 10, e: { hd: 20 }, txt: '+20% thủ tướng' },
+      { id: 'hon_nguyen', name: 'Hỗn Nguyên Công', novel: 'Ỷ Thiên Đồ Long Ký', g: 0, slot: 'noi', N: 10, e: { hd: 20, vd: 2 }, txt: '+20% thủ tướng, +2% thủ quân trong thành tướng đang ở' },
       { id: 'than_hanh', name: 'Thần Hành Bách Biến', novel: 'Lộc Đỉnh Ký', g: 0, slot: 'khinh', N: 10, e: { sp: 5 }, txt: '+5% tốc cả đoàn' },
-      { id: 'tu_ha', name: 'Tử Hà Thần Công', novel: 'Tiếu Ngạo Giang Hồ', g: 1, slot: 'noi', N: 10, e: { hd: 40, rg: 5 }, txt: '+40% thủ tướng, hồi máu +5% mỗi ngày' },
+      { id: 'tu_ha', name: 'Tử Hà Thần Công', novel: 'Tiếu Ngạo Giang Hồ', g: 1, slot: 'noi', N: 10, e: { hd: 40, vd: 4, rg: 5 }, txt: '+40% thủ tướng, +4% thủ quân trong thành tướng đang ở, hồi máu +5% mỗi ngày' },
       { id: 'thai_cuc', name: 'Thái Cực Quyền', novel: 'Ỷ Thiên Đồ Long Ký', g: 1, slot: 'vo', N: 10, e: { vd: 8 }, txt: '+8% thủ quân trong thành tướng đang ở' },
       { id: 'da_cau', name: 'Đả Cẩu Bổng Pháp', novel: 'Xạ Điêu, Thần Điêu', g: 1, slot: 'vo', N: 8, e: { ia: 8 }, txt: '+8% công bộ binh đi cùng' },
-      { id: 'nhat_duong', name: 'Nhất Dương Chỉ', novel: 'Xạ Điêu, Thiên Long', g: 1, slot: 'vo', N: 10, e: { ha: 30, rg: 5 }, txt: '+30% công tướng, hồi máu +5% mỗi ngày' },
-      { id: 'thiet_chuong', name: 'Thiết Chưởng', novel: 'Xạ Điêu Anh Hùng Truyện', g: 1, slot: 'vo', N: 10, e: { ha: 40 }, txt: '+40% công tướng' },
-      { id: 'that_thuong', name: 'Thất Thương Quyền', novel: 'Ỷ Thiên Đồ Long Ký', g: 1, slot: 'vo', N: 7, e: { ha: 60, hpx: 10 }, txt: '+60% công tướng, tướng mất thêm 10% máu mỗi trận' },
-      { id: 'bach_cot', name: 'Cửu Âm Bạch Cốt Trảo', novel: 'Xạ Điêu Anh Hùng Truyện', g: 1, slot: 'vo', N: 10, e: { ha: 35, wh: 10 }, txt: '+35% công tướng, thắng trận hồi 10% máu' },
+      { id: 'nhat_duong', name: 'Nhất Dương Chỉ', novel: 'Xạ Điêu, Thiên Long', g: 1, slot: 'vo', N: 10, e: { ha: 30, aa: 3, rg: 5 }, txt: '+30% công tướng, +3% công cả đoàn, hồi máu +5% mỗi ngày' },
+      { id: 'thiet_chuong', name: 'Thiết Chưởng', novel: 'Xạ Điêu Anh Hùng Truyện', g: 1, slot: 'vo', N: 10, e: { ha: 40, aa: 5 }, txt: '+40% công tướng, +5% công cả đoàn' },
+      { id: 'that_thuong', name: 'Thất Thương Quyền', novel: 'Ỷ Thiên Đồ Long Ký', g: 1, slot: 'vo', N: 7, e: { ha: 60, aa: 7, hpx: 10 }, txt: '+60% công tướng, +7% công cả đoàn, tướng mất thêm 10% máu mỗi trận' },
+      { id: 'bach_cot', name: 'Cửu Âm Bạch Cốt Trảo', novel: 'Xạ Điêu Anh Hùng Truyện', g: 1, slot: 'vo', N: 10, e: { ha: 35, aa: 4, wh: 10 }, txt: '+35% công tướng, +4% công cả đoàn, thắng trận hồi 10% máu' },
       { id: 'kim_nhan', name: 'Kim Nhạn Công', novel: 'Thần Điêu Hiệp Lữ', g: 1, slot: 'khinh', N: 10, e: { sp: 10 }, txt: '+10% tốc cả đoàn' },
-      { id: 'hang_long', name: 'Hàng Long Thập Bát Chưởng', novel: 'Thiên Long, Xạ Điêu', g: 2, slot: 'vo', N: 18, e: { ha: 100, aa: 8 }, txt: '+100% công tướng, +8% công cả đoàn' },
+      { id: 'hang_long', name: 'Hàng Long Thập Bát Chưởng', novel: 'Thiên Long, Xạ Điêu', g: 2, slot: 'vo', N: 18, e: { ha: 100, aa: 12 }, txt: '+100% công tướng, +12% công cả đoàn, lúc nào cũng phát' },
       { id: 'doc_co', name: 'Độc Cô Cửu Kiếm', novel: 'Tiếu Ngạo Giang Hồ', g: 2, slot: 'vo', N: 9, e: { wi: 40 }, txt: 'Đoàn có tướng bỏ qua 40% thưởng tường của địch' },
       { id: 'luc_mach', name: 'Lục Mạch Thần Kiếm', novel: 'Thiên Long Bát Bộ', g: 2, slot: 'vo', N: 6, e: { aa: 15 }, chance: 0.7, txt: '+15% công cả đoàn, mỗi trận 70% khả năng phát ra' },
-      { id: 'am_nhien', name: 'Ám Nhiên Tiêu Hồn Chưởng', novel: 'Thần Điêu Hiệp Lữ', g: 2, slot: 'vo', N: 17, e: { ha: 80 }, lowHpDouble: true, txt: '+80% công tướng, gấp đôi khi máu tướng dưới 50%' },
+      { id: 'am_nhien', name: 'Ám Nhiên Tiêu Hồn Chưởng', novel: 'Thần Điêu Hiệp Lữ', g: 2, slot: 'vo', N: 17, e: { ha: 80, aa: 6 }, lowHpDouble: true, txt: '+80% công tướng, +6% công cả đoàn, cả hai gấp đôi khi máu tướng dưới 50%' },
       { id: 'thien_son', name: 'Thiên Sơn Lục Dương Chưởng', novel: 'Thiên Long Bát Bộ', g: 2, slot: 'vo', N: 6, e: { aa: 10, wl: 10 }, txt: '+10% công cả đoàn, thắng trận quân mình chết ít hơn 10%' },
       { id: 'lang_ba', name: 'Lăng Ba Vi Bộ', novel: 'Thiên Long Bát Bộ', g: 2, slot: 'khinh', N: 10, e: { sp: 15, hpl: 50 }, txt: '+15% tốc cả đoàn, tướng mất ít hơn 50% máu mỗi trận' },
       { id: 'can_khon', name: 'Càn Khôn Đại Na Di', novel: 'Ỷ Thiên Đồ Long Ký', g: 2, slot: 'noi', N: 7, e: { vd: 15 }, txt: '+15% thủ quân trong thành tướng đang ở. Đã có Cửu Dương thì luyện +20% tỉ lệ' },
       { id: 'bac_minh', name: 'Bắc Minh Thần Công', novel: 'Thiên Long Bát Bộ', g: 2, slot: 'noi', N: 10, e: { xp: 50, wh: 10 }, txt: '+50% kinh nghiệm tướng, thắng trận hồi 10% máu' },
-      { id: 'tich_ta', name: 'Tịch Tà Kiếm Pháp', novel: 'Tiếu Ngạo Giang Hồ', g: 2, slot: 'vo', N: 10, e: { ha: 90, sp: 10 }, rateBonus: 0.2, maxHpCut: 20, txt: '+90% công tướng, +10% tốc cả đoàn. Dễ luyện hơn (+20% tỉ lệ) nhưng tướng giảm vĩnh viễn 20% máu tối đa' },
-      { id: 'cuu_am', name: 'Cửu Âm Chân Kinh', novel: 'Xạ Điêu Anh Hùng Truyện', g: 3, slot: 'vo', N: 9, e: { ha: 80, hd: 80, aa: 10 }, txt: '+80% công tướng, +80% thủ tướng, +10% công cả đoàn' },
+      { id: 'tich_ta', name: 'Tịch Tà Kiếm Pháp', novel: 'Tiếu Ngạo Giang Hồ', g: 2, slot: 'vo', N: 10, e: { ha: 90, aa: 7, sp: 10 }, rateBonus: 0.2, maxHpCut: 20, txt: '+90% công tướng, +7% công cả đoàn, +10% tốc cả đoàn. Dễ luyện hơn (+20% tỉ lệ) nhưng tướng giảm vĩnh viễn 20% máu tối đa' },
+      { id: 'cuu_am', name: 'Cửu Âm Chân Kinh', novel: 'Xạ Điêu Anh Hùng Truyện', g: 3, slot: 'vo', N: 9, e: { ha: 80, hd: 80, aa: 12, vd: 8 }, txt: '+80% công tướng, +80% thủ tướng, +12% công cả đoàn, +8% thủ quân trong thành tướng đang ở. Vừa công vừa thủ' },
       { id: 'cuu_duong', name: 'Cửu Dương Thần Công', novel: 'Ỷ Thiên Đồ Long Ký', g: 3, slot: 'noi', N: 9, e: { rg: 20 }, noTauHoa: true, rateAll: 0.10, txt: 'Hồi máu +20% mỗi ngày, +10% tỉ lệ luyện mọi công pháp khác' },
-      { id: 'dich_can', name: 'Dịch Cân Kinh', novel: 'Thiếu Lâm, Thiên Long, Tiếu Ngạo', g: 3, slot: 'noi', N: 10, e: { hd: 100, vd: 12 }, txt: '+100% thủ tướng, +12% thủ quân trong thành tướng đang ở' },
-      { id: 'long_tuong', name: 'Long Tượng Bát Nhã Công', novel: 'Thần Điêu Hiệp Lữ', g: 3, slot: 'vo', N: 13, e: { ha: 130 }, txt: '+130% công tướng' },
+      { id: 'dich_can', name: 'Dịch Cân Kinh', novel: 'Thiếu Lâm, Thiên Long, Tiếu Ngạo', g: 3, slot: 'noi', N: 10, e: { hd: 100, vd: 18 }, txt: '+100% thủ tướng, +18% thủ quân trong thành tướng đang ở. Môn thủ mạnh nhất' },
+      { id: 'long_tuong', name: 'Long Tượng Bát Nhã Công', novel: 'Thần Điêu Hiệp Lữ', g: 3, slot: 'vo', N: 13, e: { ha: 130, aa: 15 }, txt: '+130% công tướng, +15% công cả đoàn. Môn công mạnh nhất' },
     ],
     slots: { noi: 1, vo: 2, khinh: 1 },
     manualDrop: { oasis: 0.15, oasis28: 0.30, aiOasis: 0.002, aiOasis28: 0.004, village: 0.01, steal: 0.15, stealDead: 0.5, deathPick: 0.5, conquerThanRatio: 0.2 },
@@ -1586,7 +1587,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const U = DV.unitsOf(att.tribe);
     const hfx = att.hero ? DV.heroFx(att.hero) : null;
     let aa = 0, ia = 0;
-    if (att.hero) { aa += att.hero.pts.o * C().hero.offPct * 100; aa += hfx.aa; ia += hfx.ia; if (hfx.lucMach) aa += DV.rand() < 0.7 ? hfx.lucMach : 0; }
+    if (att.hero) { aa += att.hero.pts.o * C().hero.offPct * 100; aa += hfx.aa; ia += hfx.ia; if (hfx.lucMach) aa += DV.rand() < DV.techById('luc_mach').chance ? hfx.lucMach : 0; }
     const lk = 1 + DV.allianceBonus(att.pid, 'luyen_kim');
     let Ai = 0, Ac = 0;
     for (let i = 0; i < 11; i++) if (att.units[i]) {
@@ -2051,7 +2052,13 @@ if(typeof module!=="undefined")module.exports=ART;
     const U = DV.unitsOf(DV.tribeOf(v));
     return U.map((u, i) => i).filter(i => v.rs[i] && U[i].a > 0 && !U[i].siege && !U[i].settler && !U[i].chief);
   };
-  DV.xpNeed = n => 100 * n * (n + 1) / 2;
+  DV.xpNeed = n => (C().hero.xpK || 100) * n * (n + 1) / 2;
+  // lên đủ cấp theo kinh nghiệm đang có (dùng khi đổi đường kinh nghiệm: bản lưu cũ tự lên cấp)
+  DV.heroCatchUp = function (h) {
+    if (!h) return 0; let n = 0;
+    while (h.lvl < C().hero.maxLevel && h.xp >= DV.xpNeed(h.lvl + 1)) { h.lvl++; h.free = (h.free || 0) + C().hero.pointsPerLevel; n++; }
+    return n;
+  };
   DV.heroCost = function (tribe, ui, lvl) { const U = DV.unitsOf(tribe)[ui]; const f = C().hero.costMul * (1 + (lvl || 0) / 10); return U.cost.map(c => Math.round(c * f)); };
 
   // ---------- nhiều tướng: 1 tướng đang dùng (p.hero), các tướng dự bị (p.heroes) ----------
@@ -2183,7 +2190,7 @@ if(typeof module!=="undefined")module.exports=ART;
       for (const k in T.e) {
         let val = T.e[k] * f;
         if (T.chance && k === 'aa') { fx.lucMach += val; continue; }
-        if (T.lowHpDouble && k === 'ha' && h.hp < 50) val *= 2;
+        if (T.lowHpDouble && (k === 'ha' || k === 'aa') && h.hp < 50) val *= 2;   // Ám Nhiên: liều mạng khi máu dưới 50%
         fx[k] += val;
       }
     }
@@ -2277,6 +2284,13 @@ if(typeof module!=="undefined")module.exports=ART;
     return { ok: true, instant: false };
   };
   DV.unequip = function (h, slot, idx) { h.eq[slot][idx] = null; return { ok: true }; };
+  // giá trị một công pháp ở tầng đang có (máy dùng để chọn luyện và vận): quy về "% sức đoàn" tương đương
+  const TECH_W = { aa: 1, ia: 0.7, vd: 1, ha: 0.03, hd: 0.025, sp: 0.4, wi: 0.25, xp: 0.06, rg: 0.25, wh: 0.2, hpx: -0.3, hpl: 0.08, wl: 0.8 };
+  DV.techValue = function (id, tier, def) {
+    const T = DV.techById(id); if (!T) return 0; const f = (tier == null ? T.N : tier) / T.N; let v = 0;
+    for (const k in T.e) { let w = TECH_W[k] || 0; if (def && (k === 'vd' || k === 'hd')) w *= 1.3; if (!def && (k === 'aa' || k === 'ia' || k === 'wi')) w *= 1.2; v += T.e[k] * f * w * (T.chance && k === 'aa' ? T.chance : 1); }
+    if (T.rateAll) v += 2; return v;
+  };
 
   // ---------- bí kíp ----------
   DV.manualIds = () => C().techniques.filter(t => t.g >= 2).map(t => t.id);
@@ -2874,7 +2888,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- lưu ----------
   DV.serialize = function () { const s = S(); const o = Object.assign({}, s); o.toasts = []; return JSON.stringify(o, (k, v) => (k[0] === '_' ? undefined : v)); };
-  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; for (const v of Object.values(s.villages || {})) if (v.b) DV.padSlots(v); DV.migrateSmithy(s); DV.migrateAiCap(s); if (s.feed) s.feed = s.feed.filter(f => DV.WAR_FEED[f.k || 'info']); DV.set(s); return s; };
+  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; for (const v of Object.values(s.villages || {})) if (v.b) DV.padSlots(v); DV.migrateSmithy(s); DV.migrateAiCap(s); for (const p of Object.values(s.players)) { if (p.hero) DV.heroCatchUp(p.hero); for (const h of p.heroes || []) DV.heroCatchUp(h); } if (s.feed) s.feed = s.feed.filter(f => DV.WAR_FEED[f.k || 'info']); DV.set(s); return s; };
 
   // ---------- kiểm tra bất biến (dùng khi thử nghiệm) ----------
   DV.check = function () {
@@ -3295,12 +3309,26 @@ if(typeof module!=="undefined")module.exports=ART;
       const k = DV.pick(T(p).heroPts);
       if (!DV.heroAssign(h, k, 1)) { const any = ['s', 'o', 'd', 'r'].find(x => h.pts[x] < C().hero.maxPoints); if (!any || !DV.heroAssign(h, any, 1)) break; }
     }
-    // vận công pháp đã luyện vào ô trống
-    for (const id of Object.keys(h.techs)) if (h.techs[id] > 0 && !DV.equipped(h).includes(id)) { const T = DV.techById(id); if (h.eq[T.slot].includes(null)) DV.equip(h, id, T.slot); }
-    // tính cách mê võ công thì bế quan luyện công
-    if (T(p).cult > 0 && h.state === 'home' && h.hp > 60 && DV.rand() < T(p).cult) {
+    // vận công pháp: mỗi ô lấy môn đáng giá nhất đã luyện (tính cách thủ thì thiên về thủ); môn tốt hơn hẳn thì đổi (mất 1 ngày)
+    const def = T(p).train === 'def';
+    for (const slot of Object.keys(h.eq)) {
+      const mine = Object.keys(h.techs).filter(id => h.techs[id] > 0 && DV.techById(id).slot === slot).sort((a, b) => DV.techValue(b, h.techs[b], def) - DV.techValue(a, h.techs[a], def));
+      for (const id of mine.slice(0, h.eq[slot].length)) {
+        if (DV.equipped(h).includes(id)) continue;
+        const arr = h.eq[slot]; const empty = arr.indexOf(null);
+        if (empty >= 0) { DV.equip(h, id, slot, empty); continue; }
+        if (h.state !== 'home') break;
+        let wi = 0; arr.forEach((x, i) => { if (DV.techValue(x, h.techs[x], def) < DV.techValue(arr[wi], h.techs[arr[wi]], def)) wi = i; });
+        if (DV.techValue(id, h.techs[id], def) > DV.techValue(arr[wi], h.techs[arr[wi]], def) * 1.25 + 0.5) { DV.equip(h, id, slot, wi); break; }
+      }
+    }
+    // tính cách mê võ công thì bế quan luyện công; đã có bí kíp học được thì tính cách nào cũng chịu luyện
+    const canBook = id => { if ((h.techs[id] || 0) >= DV.techById(id).N) return false; const c = DV.checkCult(h, id, 0); return c.ok || (c.why || '').startsWith('Thiếu'); };
+    const hasBook = DV.manualsOf(p.id).some(canBook);
+    const cultP = Math.max(T(p).cult || 0, hasBook ? 0.6 : 0);
+    if (cultP > 0 && h.state === 'home' && h.hp > 60 && DV.rand() < cultP) {
       const cand = C().techniques.filter(T => { const c = DV.checkCult(h, T.id, 0); return c.ok || (c.why && c.why.startsWith('Thiếu')); })
-        .filter(T => (h.techs[T.id] || 0) < T.N).sort((a, b) => b.g - a.g || ((h.techs[b.id] || 0) - (h.techs[a.id] || 0)));
+        .filter(T => (h.techs[T.id] || 0) < T.N).sort((a, b) => b.g - a.g || DV.techValue(b.id, null, def) - DV.techValue(a.id, null, def) || ((h.techs[b.id] || 0) - (h.techs[a.id] || 0)));
       for (const T of cand.slice(0, 3)) { for (const off of [2, 1, 0]) { const c = DV.checkCult(h, T.id, off); if (c.ok) { DV.cultivate(h, T.id, off); return; } } }
     }
   }
@@ -3749,7 +3777,12 @@ if(typeof module!=="undefined")module.exports=ART;
         }
       }
       // mua bí kíp
-      if (t.buyManual && p.hero && s.shop.items.length && DV.rand() < t.buyManual) for (const vid of p.villages) { const v = s.villages[vid]; const id = s.shop.items.find(i => DV.checkBuy(v, i).ok); if (id) { DV.buyManual(v, id); break; } }
+      // mua bí kíp: chỉ mua môn mà tướng sắp học được (đủ cấp hoặc còn thiếu không quá 3 cấp) và tướng phủ đủ cấp
+      if (t.buyManual && p.hero && p.hero.state !== 'dead' && s.shop.items.length && DV.rand() < t.buyManual) {
+        const h = p.hero; const tpMax = Math.max(0, ...p.villages.map(id => DV.bLevel(s.villages[id], 'tuong_phu')));
+        const usable = i => { const G = C().grades[DV.techById(i).g]; return h.lvl >= G.lv - 3 && tpMax >= G.tp; };
+        for (const vid of p.villages) { const v = s.villages[vid]; const id = s.shop.items.filter(usable).sort((a, b) => DV.techValue(b) - DV.techValue(a)).find(i => DV.checkBuy(v, i).ok); if (id) { DV.buyManual(v, id); break; } }
+      }
       // dời thành dần về Trung Tâm, hoặc bỏ chạy khi bị đánh dồn dập
       if (t.relocInward && s.mode === 'xung_de' && DV.rand() < t.relocInward) aiReloc(p, true);
       else if (t.relocFlee && recentHits(p, 3) >= 6 && DV.rand() < t.relocFlee) aiReloc(p, false);
@@ -4199,7 +4232,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.14';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.15';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -5136,6 +5169,18 @@ if(typeof module!=="undefined")module.exports=ART;
   };
 
   // ---------- Tướng ----------
+  // tổng tác dụng của tướng lên quân (điểm công/thủ và các môn đang vận) để người chơi thấy rõ
+  UI.heroFxLine = function (h, fx) {
+    const H = C().hero; const pc = x => (Math.round(x * 10) / 10).toString().replace('.', ',') + '%';
+    const atk = h.pts.o * H.offPct * 100 + fx.aa, dfn = h.pts.d * H.defPct * 100 + fx.vd; const parts = [];
+    parts.push('công cả đoàn đi cùng +' + pc(atk) + (fx.lucMach ? ' (+' + pc(fx.lucMach) + ' khi Lục Mạch phát)' : ''));
+    if (fx.ia) parts.push('công bộ binh đi cùng +' + pc(fx.ia));
+    parts.push('thủ quân trong thành tướng đang ở +' + pc(dfn));
+    if (fx.wi) parts.push('bỏ qua ' + pc(fx.wi) + ' thưởng tường địch'); if (fx.wl) parts.push('thắng trận quân chết ít hơn ' + pc(fx.wl));
+    if (fx.xp) parts.push('kinh nghiệm +' + pc(fx.xp)); if (fx.wh) parts.push('thắng trận hồi ' + pc(fx.wh) + ' máu');
+    if (fx.hpl) parts.push('mất máu ít hơn ' + pc(fx.hpl)); if (fx.hpx) parts.push('mất thêm ' + pc(fx.hpx) + ' máu mỗi trận');
+    return '<p class="small" id="hfx">Tác dụng lên quân: ' + parts.join(' · ') + '.</p>';
+  };
   UI.VIEWS.hero = function () {
     const s = DV.get(); const p = s.players[0]; const h = p.hero;
     const R = DV.heroRoster(0);
@@ -5153,7 +5198,7 @@ if(typeof module!=="undefined")module.exports=ART;
     return '<section class="pad hero"><div class="hhead">' + UI.unitImg(p.tribe, 11, 'hp') + '<div><h2>' + esc(h.name) + ' · cấp ' + h.lvl + '</h2><p>Gốc ' + esc(U.name) + ' · ' + st + (loc && h.state !== 'move' ? ' · ' + esc(loc.name) : '') + (h.state === 'recruit' ? ' · sẵn sàng sau ' + UI.timer(h.tReady) : '') + '</p>' +
       '<div class="bar"><i style="width:' + Math.min(100, (h.xp - prev) / Math.max(1, need - prev) * 100) + '%"></i></div><p class="small muted">Kinh nghiệm ' + N(h.xp) + '/' + N(need) + '</p>' +
       '<div class="bar hpb"><i style="width:' + h.hp / h.maxHp * 100 + '%"></i></div><p class="small muted">Máu ' + Math.round(h.hp) + '/' + h.maxHp + '% · hồi ' + (C().hero.regenBase + h.pts.r + fx.rg).toFixed(1) + '% mỗi ngày game</p>' +
-      '<p>Công ' + N(hs.a) + ' · thủ bộ ' + N(hs.di) + ' · thủ kỵ ' + N(hs.dc) + ' · tốc ' + U.s + (fx.sp ? ' (đoàn +' + fx.sp.toFixed(1) + '%)' : '') + '</p></div></div>' + job + (UI.heroMoveHtml && h.state !== 'dead' ? UI.heroMoveHtml(h) : '') +
+      '<p>Công ' + N(hs.a) + ' · thủ bộ ' + N(hs.di) + ' · thủ kỵ ' + N(hs.dc) + ' · tốc ' + U.s + (fx.sp ? ' (đoàn +' + fx.sp.toFixed(1) + '%)' : '') + '</p>' + UI.heroFxLine(h, fx) + '</div></div>' + job + (UI.heroMoveHtml && h.state !== 'dead' ? UI.heroMoveHtml(h) : '') +
       '<h3>Điểm (' + h.free + ' điểm chưa cộng)</h3>' + pt('s', 'Sức đánh', '+5% công và thủ của tướng mỗi điểm') + pt('o', 'Tăng công quân', '+0,2% công cả đoàn') + pt('d', 'Tăng thủ quân', '+0,2% thủ quân trong thành tướng đang ở') + pt('r', 'Hồi máu', '+1% mỗi ngày game') +
       '<h3>Công pháp đang vận</h3><div class="eqs">' + slot('noi', 0, 'Nội công') + slot('vo', 0, 'Võ công 1') + slot('vo', 1, 'Võ công 2') + slot('khinh', 0, 'Khinh công') + '</div>' +
       (fx.ha || fx.hd || fx.aa ? '<p class="muted small">Hiệu quả: ' + [fx.ha && '+' + fx.ha.toFixed(1) + '% công tướng', fx.hd && '+' + fx.hd.toFixed(1) + '% thủ tướng', fx.aa && '+' + fx.aa.toFixed(1) + '% công cả đoàn', fx.ia && '+' + fx.ia.toFixed(1) + '% công bộ binh', fx.vd && '+' + fx.vd.toFixed(1) + '% thủ trong thành', fx.lucMach && '+' + fx.lucMach.toFixed(1) + '% công cả đoàn (70% phát ra)', fx.wi && 'bỏ qua ' + fx.wi.toFixed(0) + '% thưởng tường', fx.xp && '+' + fx.xp.toFixed(0) + '% kinh nghiệm'].filter(Boolean).join(' · ') + '</p>' : '') +
@@ -7013,6 +7058,7 @@ if(typeof module!=="undefined")module.exports=ART;
     h4('Công pháp') +
     p('Tướng vận cùng lúc ' + Object.entries(C().slots).map(([k, n]) => n + ' ' + slotName[k].toLowerCase()).join(', ') + '. Mỗi công pháp có nhiều tầng; hiệu quả ghi dưới đây là ở tầng cao nhất. Luyện công: tướng bế quan ở nhà, mỗi lần lên 1 tầng; tầng càng cao càng lâu và tỉ lệ thành càng thấp. Dâng thêm tài nguyên (tối đa ' + C().offerMax + ' phần, mỗi phần +' + P(C().offerBonus) + ' tỉ lệ). Đổi công pháp đang vận mất ' + C().swapDays + ' ngày game.') +
     tbl(['Bậc', 'Cần', 'Bí kíp'], G.map(g => [g.name, 'Tướng phủ ' + g.tp + (g.lv ? ', tướng cấp ' + g.lv : ''), g.manual ? 'Cần' : 'Không cần'])) +
+    p('“Công tướng” và “thủ tướng” là sức của riêng tướng: rất đáng kể khi đi đánh ít quân hay săn bộ lạc, nhỏ dần khi đoàn đông. Vì vậy các môn tăng sức tướng đều kèm một phần cho cả đoàn (“công cả đoàn đi cùng”) hoặc cho quân trong thành tướng đang ở (“thủ quân trong thành”), nhờ vậy có tác dụng ở mọi giai đoạn. Chỉ môn đang vận mới có tác dụng; luyện được bao nhiêu tầng thì có bấy nhiêu phần hiệu quả. Trang Tướng ghi tổng tác dụng lên quân của tướng (điểm công, điểm thủ cộng các môn đang vận).') +
     tbl(['Công pháp', 'Bậc', 'Loại', 'Tầng', 'Hiệu quả'], C().techniques.map(t => ['<b>' + esc(t.name) + '</b><br><span class="muted small">' + esc(t.novel) + '</span>', G[t.g].name, slotName[t.slot], t.N, esc(t.txt)]), 'small') +
     h4('Bí kíp') + ul([
       'Công pháp bậc Tuyệt học và Thần công cần bí kíp. Mỗi cuốn chỉ có một trong cả thế giới; trang Giang Hồ cho biết ai đang giữ.',

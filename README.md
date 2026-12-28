@@ -33,6 +33,10 @@ Dưới bản đồ có **Danh sách thành** kèm tọa độ: của anh, gần
 
 Mỗi lúc chỉ dùng 1 tướng. Trang Tướng → **Điều tướng**: chọn thành rồi bấm, tướng đi một mình tới thành đó và đóng hẳn ở đó (thủ thành đó, đi đánh từ đó). Tướng phủ mỗi thành có nút **Điều tướng về** thành đó. Chuyển quân hoặc Viện trợ sang thành của anh có đánh dấu Tướng đi cùng cũng đưa tướng về thành đó. Không cần Đại bản doanh hay Tướng phủ ở thành nhận.
 
+## Võ công của tướng
+
+Mọi môn võ đều có tác dụng thật lên quân chứ không chỉ lên riêng tướng: môn công tăng công cả đoàn tướng dẫn đi, môn thủ tăng thủ quân trong thành tướng đang ở, mỗi môn một vai riêng (Long Tượng mạnh công nhất, Dịch Cân mạnh thủ nhất, Cửu Âm vừa công vừa thủ, Độc Cô bỏ qua tường, Thiên Sơn giảm quân chết khi thắng…). Trang Tướng có dòng **Tác dụng lên quân** cộng sẵn mọi môn đang vận. Thần công học từ cấp 35, tướng lên cấp nhanh hơn trước (cấp 35 cần 18.900 kinh nghiệm); bản lưu cũ mở lại thì tướng tự lên đúng cấp.
+
 ## Quân viện trợ
 
 Trang Quân có mục **Quân viện trợ**: quân của anh đang đóng nơi khác (nút **Gọi về**, **Gọi về hết**) và quân người khác đang đóng trong thành anh (nút **Trả về**, **Trả về hết**). Bảng thành trên bản đồ cũng có nút Gọi về / Trả về. Thành giữ quân hết lúa thì quân viện trợ tự trở về thành gốc, không chết đói ở đó; lính chỉ chết đói ở chính thành sở hữu nó.
@@ -105,4 +109,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.14. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.15. Toàn bộ game nằm trong một tệp `index.html`.
