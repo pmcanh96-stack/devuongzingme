@@ -21,6 +21,7 @@ input,select{font-size:16px}input{width:90px}textarea{width:100%;font-size:13px}
 .row{display:flex;gap:8px;align-items:center;margin:8px 0}.wrap{flex-wrap:wrap}.grow{flex:1}.col{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .scroll{overflow-x:auto}pre{overflow-x:auto;font-size:12px}code{overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}.dot.on{background:#5BC26A}.dot.off{background:#6B5E50}
 .ren{min-height:34px;padding:4px 8px;display:inline-flex;align-items:center}.ren svg{width:18px;height:18px;display:block}
 .bell{position:relative;min-height:34px;padding:4px 9px;display:inline-flex;align-items:center}.bell svg{width:20px;height:20px;display:block}.bell.ring svg{animation:ring 1.4s ease-in-out 2}@keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}}
 .bell em{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#C8321F;color:#fff;font:700 11px/19px system-ui,sans-serif;font-style:normal;text-align:center;border:2px solid #211910}.bell em[hidden]{display:none}.bell.hot em{background:#E0441E;animation:pulse 1.2s infinite}
@@ -183,6 +184,8 @@ if(typeof module!=="undefined")module.exports=ART;
     graceRealSeconds: 300,                 // 5 phút thật sau khi mở lại máy chưa gửi đoàn đánh mới
     autosaveRealSeconds: 60,
     aiTickGame: 1800,                      // máy quyết định mỗi 30 phút game
+    // máy chơi như người: mỗi ngày game online 12 giờ, chia 2 ca; các máy lệch giờ nhau để lúc nào cũng có người online
+    aiOnline: { hours: 12, first: [5, 7], gap: [2, 6], jitterH: 1 },
 
     resNames: ['Gỗ', 'Gạch', 'Sắt', 'Lúa'],
     fieldKinds: ['rung_go', 'mo_gach', 'mo_sat', 'ruong_lua'],
@@ -1702,11 +1705,16 @@ if(typeof module!=="undefined")module.exports=ART;
     DV.remember(v.owner, m.owner, m.kind, R.win);
     DV.onBattle && DV.onBattle(m, v, R, rep);
     s.stats.battles = (s.stats.battles || 0) + 1;
-    // báo cáo (chia sẻ trong liên minh)
-    const involved = new Set([m.owner, ...defs.map(g => g.pid)]);
-    if (involved.has(0)) DV.report(0, rep);
-    else if ([...involved].some(pid => DV.relation(0, pid) === 'member')) { rep.shared = true; DV.report(0, rep); }
+    // báo cáo (chia sẻ trong liên minh). Bên đánh chỉ có báo cáo khi còn người sống quay về (lính hoặc tướng);
+    // không ai về thì không có tin gì. Bên thủ luôn có báo cáo vì trận đánh ngay trong thành.
+    const attAlive = DV.attSurvived(survivors, hA);
+    rep.attAlive = attAlive;
+    const defSide = new Set([v.owner, ...defs.map(g => g.pid)]);
+    const sees = pid => defSide.has(pid) || (pid === m.owner && attAlive);
+    if (sees(0)) DV.report(0, rep);
+    else if ([...defSide].some(pid => DV.relation(0, pid) === 'member') || (attAlive && DV.relation(0, m.owner) === 'member')) { rep.shared = true; DV.report(0, rep); }
     else if (rep.manual) DV.report(0, { type: 'news', title: 'Giang hồ đồn', text: rep.manual });
+    DV.aiLearnBattle && DV.aiLearnBattle(m, v, R, rep, survivors, attAlive, defs);
     DV.betrayal(m.owner, v.owner, m.kind);
     if (rep.relocCancel) { /* đã xử lý trong siege */ }
     if (hA && hA.died) m.hero = false;
@@ -1848,6 +1856,9 @@ if(typeof module!=="undefined")module.exports=ART;
     }
   }
 
+  // còn ai sống quay về không (lính hoặc tướng)
+  DV.attSurvived = (survivors, hA) => survivors.some(n => n > 0) || !!(hA && !hA.died);
+
   // ---------- do thám ----------
   function arriveScout(m, T) {
     const s = S();
@@ -1867,12 +1878,13 @@ if(typeof module!=="undefined")module.exports=ART;
     const info = ok ? DV.scoutInfo(v) : null;
     if (ok && m.owner === 0 && s.players[v.owner]) s.players[v.owner].known = true;
     const rep = { type: 'scout', t: s.t, ok, x: v.x, y: v.y, tv: v.id, vname: v.name, att: { pid: m.owner, name: s.players[m.owner].name, units: m.units.slice(), dead, tribe: m.tribe }, defName: s.players[v.owner].name, info };
-    if (m.owner === 0) DV.report(0, rep);
-    else if (ok && DV.relation(0, m.owner) === 'member') { rep.shared = true; DV.report(0, rep); }
+    const back = surv.some(n => n > 0);   // thám mã chết hết thì không ai mang tin về: không có báo cáo
+    if (m.owner === 0 && back) DV.report(0, rep);
+    else if (ok && back && DV.relation(0, m.owner) === 'member') { rep.shared = true; DV.report(0, rep); }
     const thr = 'scd' + m.owner; const quiet = !ok && s.flags[thr] && s.t - s.flags[thr] < 12 * 3600;
     if (v.owner === 0 && Dp > 0 && !quiet) { if (!ok) s.flags[thr] = s.t; } 
     if (v.owner === 0 && Dp > 0 && !quiet) DV.report(0, { type: 'scouted', t: s.t, title: (ok ? 'Bị do thám: ' : 'Chặn được do thám: ') + v.name, text: s.players[m.owner].name + (ok ? ' đã do thám thành anh.' : ' gửi do thám nhưng bị giết hết.'), vid: v.id });
-    if (ok) DV.rememberScout(m.owner, v, info);
+    if (ok && back) DV.rememberScout(m.owner, v, info);   // tin chỉ về tới nơi khi còn thám mã sống
     DV.goHome(m, surv, [0, 0, 0, 0]);
   }
   DV.scoutInfo = function (v) {
@@ -1980,7 +1992,8 @@ if(typeof module!=="undefined")module.exports=ART;
       if (DV.rand() < ch) { const id = DV.randomUnseen(2); if (id) { DV.giveManual(id, m.owner, 'tìm thấy ở bộ lạc ' + DV.fmtXY(m.tx, m.ty)); rep.manual = DV.techById(id).name + ' xuất hiện trong tay ' + ap.name; } }
     }
     if (hA && hA.died) m.hero = false;
-    if (m.owner === 0 || (ownerV && ownerV.owner === 0)) DV.report(0, rep);
+    const attAlive = DV.attSurvived(survivors, hA); rep.attAlive = attAlive;
+    if ((m.owner === 0 && attAlive) || (ownerV && ownerV.owner === 0)) DV.report(0, rep);   // đánh bộ lạc mà không ai về thì không có báo cáo
     else if (rep.manual) DV.report(0, { type: 'news', title: 'Giang hồ đồn', text: rep.manual });
     DV.goHome(m, survivors, [0, 0, 0, 0]);
     return rep;
@@ -2542,7 +2555,10 @@ if(typeof module!=="undefined")module.exports=ART;
     if (a.members.length >= DV.allianceCap(a)) return { ok: false, why: 'Liên minh đã đủ người (' + DV.allianceCap(a) + ')' };
     if (!a.inv.includes(target)) a.inv.push(target);
     const tp = s.players[target];
-    if (!tp.human) { const acc = DV.aiConsiderInvite ? DV.aiConsiderInvite(target, aid) : false; if (acc) return DV.joinAlliance(target, aid); return { ok: true, pending: false, declined: true }; }
+    if (!tp.human) {
+      if (!DV.aiOnline(tp)) return { ok: true, pending: true, later: true };   // máy đang vắng: trả lời khi vào game
+      const acc = DV.aiConsiderInvite ? DV.aiConsiderInvite(target, aid) : false; if (acc) return DV.joinAlliance(target, aid); return { ok: true, pending: false, declined: true };
+    }
     DV.report(0, { type: 'invite', title: 'Lời mời vào liên minh ' + a.name, text: s.players[by].name + ' mời anh vào liên minh ' + a.name + ' [' + a.tag + '].', aid });
     return { ok: true, pending: true };
   };
@@ -2716,6 +2732,16 @@ if(typeof module!=="undefined")module.exports=ART;
     if (p.human) DV.report(0, { type: 'reloc', title: 'Dời thành xong', vid: v.id, text: v.name + ' đã sang ' + DV.fmtXY(tx, ty) + '.' });
   };
   DV.incoming = function (vid) { return Object.values(S().moves).filter(m => m.tv === vid && m.kind !== 'return' && m.kind !== 'mreturn'); };
+  // điều một người chơi THẤY được về quân địch đang tới thành vid (giống trang Quân của người chơi):
+  // chỉ thành của mình và của người cùng liên minh; chỉ kiểu lệnh, chủ, nơi đi, giờ tới; không thấy số quân, không biết đoàn giả;
+  // do thám chỉ thấy khi chính thành của mình có thám mã ở nhà, thành người cùng liên minh thì không thấy do thám
+  DV.seenIncoming = function (viewer, vid) {
+    const s = S(); const v = s.villages[vid]; if (!v) return [];
+    const own = v.owner === viewer; const rel = own ? 'self' : DV.relation(viewer, v.owner); if (!own && rel !== 'member') return [];
+    const sc = own && DV.hasScoutsHome(v);
+    return Object.values(s.moves).filter(m => m.tv === vid && m.owner !== viewer && DV.HOSTILE[m.kind] && (m.kind !== 'scout' || sc))
+      .map(m => ({ id: m.id, kind: m.kind, owner: m.owner, from: m.from, sx: m.sx, sy: m.sy, tv: m.tv, tEnd: m.tEnd }));
+  };
 
   // ---------- Đế Đài ----------
   DV.onDeDai = function (v) {
@@ -2762,8 +2788,11 @@ if(typeof module!=="undefined")module.exports=ART;
       case 'reloc': return DV.onReloc(a);
       case 'ai': {
         const p = S().players[a]; if (!p || !p.alive || !p.villages.length) return;
+        // máy đang vắng: không làm gì, hẹn lượt kế vào lúc online lại (vào game là xem ngay)
+        if (!DV.aiOnline(p)) { DV.push(DV.aiNextOnline(p) + Math.floor(DV.rand() * 600), 'ai', a); return; }
         try { if (DV.aiTick) DV.aiTick(a); } catch (err) { S().stats.aiErrors = (S().stats.aiErrors || 0) + 1; S().lastAiError = String(err && err.stack || err); }
-        DV.push(S().t + S().aiInterval + Math.floor(DV.rand() * 60), 'ai', a); return;
+        const nx = S().t + S().aiInterval + Math.floor(DV.rand() * 60);
+        DV.push(DV.aiOnline(p, nx) ? nx : DV.aiNextOnline(p, nx) + Math.floor(DV.rand() * 600), 'ai', a); return;
       }
       case 'plan': return DV.aiPlanFire && DV.aiPlanFire(a, b);
     }
@@ -2800,6 +2829,41 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = S(); s.away = false; s.aiInterval = s.aiIntervalSaved || (C().aiPaces[s.aiPace] || {}).interval || C().aiTickGame;
     const lastId = s.awayReports; const fresh = []; for (const r of s.reports) { if (r.id <= lastId) break; fresh.push(r); }
     return { from: s.awayFrom, to: s.t, reports: fresh };
+  };
+  // ---------- lịch online của máy ----------
+  // mỗi máy 2 ca/ngày (tổng 12 giờ game), giờ bắt đầu rải đều theo id (tỉ lệ vàng) nên lúc nào cũng có một phần máy online;
+  // mỗi ngày lệch ±1 giờ cho khỏi máy móc. Người chơi và Cấm Thành không có lịch (luôn có mặt).
+  const hh = n => { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) >>> 0; n = n ^ (n >>> 4); n = Math.imul(n, 0x27d4eb2d) >>> 0; return (n ^ (n >>> 15)) >>> 0; };
+  DV.aiSched = function (p) {
+    if (!p || p.human || p.natar) return null;
+    if (p.sched) return p.sched;
+    const O = C().aiOnline; const h = hh((p.id + 1) * 7919 + (S().seed || 0));
+    const l1 = O.first[0] + h % (O.first[1] - O.first[0] + 1), g = O.gap[0] + (h >>> 5) % (O.gap[1] - O.gap[0] + 1);
+    return (p.sched = { o: Math.round(((p.id * 0.6180339887 * 24) % 24) * 4) / 4, l1, l2: O.hours - l1, g });
+  };
+  // các ca online của ngày d (giờ tính từ đầu ván)
+  DV.aiSessions = function (p, d) {
+    const sc = DV.aiSched(p); if (!sc) return [];
+    const J = C().aiOnline.jitterH; const sh = ((hh((p.id + 3) * 104729 + d * 31 + (S().seed || 0)) % 9) - 4) / 4 * J;
+    const s1 = d * 24 + sc.o + sh, e1 = s1 + sc.l1, s2 = e1 + sc.g, e2 = s2 + sc.l2;
+    return [[s1, e1], [s2, e2]];
+  };
+  DV.aiOnline = function (p, t) {
+    if (!p || p.human || p.natar) return true;
+    const H = (t == null ? S().t : t) / 3600; const d = Math.floor(H / 24);
+    for (const dd of [d - 1, d]) for (const [a, b] of DV.aiSessions(p, dd)) if (H >= a && H < b) return true;
+    return false;
+  };
+  // lúc máy online lại gần nhất (giây game), tính từ t
+  DV.aiNextOnline = function (p, t) {
+    const T0 = t == null ? S().t : t; if (DV.aiOnline(p, T0)) return T0;
+    const H = T0 / 3600; const d = Math.floor(H / 24); let best = Infinity;
+    for (const dd of [d - 1, d, d + 1, d + 2]) for (const [a] of DV.aiSessions(p, dd)) if (a > H && a < best) best = a;
+    return Math.ceil(best * 3600);
+  };
+  DV.onlineCount = function () {
+    const s = S(); const ps = Object.values(s.players).filter(p => !p.natar && p.alive && p.villages.length);
+    return { on: ps.filter(p => DV.aiOnline(p)).length, all: ps.length };
   };
   DV.aiMayHitHuman = function () {
     const s = S(); if (s.away && s.truce) return false; if (s.realNow && s.realNow < s.graceUntil) return false;
@@ -2922,8 +2986,10 @@ if(typeof module!=="undefined")module.exports=ART;
   }
   DV.aiTick = function (pid) {
     const s = S(); const p = s.players[pid]; if (!p || p.human || p.natar || !p.alive) return;
+    if (!DV.aiOnline(p)) return;                    // đang vắng: không quyết định gì
     for (const vid of p.villages) DV.sync(s.villages[vid]);
     const ctx = { p, s, U: DV.unitsOf(p.tribe), day: DV.day() };
+    aiInbox(ctx);                                   // vào game: xem việc hằng ngày, lời mời, lệnh liên minh còn chờ
     aiCapital(p);
     aiHero(ctx);
     for (const vid of p.villages.slice()) {
@@ -2941,6 +3007,25 @@ if(typeof module!=="undefined")module.exports=ART;
     aiChiefs(ctx);
     aiDeDai(ctx);
   };
+
+  // việc dồn lại lúc vắng mặt
+  function aiInbox(ctx) {
+    const s = ctx.s; const p = ctx.p;
+    pruneIntel(p);
+    if (p.dailyDue) { p.dailyDue = false; dailyFor(p, aiList()); }
+    if (!p.alliance) for (const a of Object.values(s.alliances)) {
+      if (!a.inv.includes(p.id) || p.alliance) continue;
+      const acc = DV.canJoinAny(p.id) === null && DV.aiConsiderInvite(p.id, a.id);
+      const r = acc ? DV.joinAlliance(p.id, a.id) : { ok: false };
+      if (!r.ok) a.inv = a.inv.filter(x => x !== p.id);
+      if (a.members.includes(0) && !r.ok) DV.report(0, { type: 'lm', title: p.name + ' từ chối lời mời', text: p.name + ' đã online, xem lời mời và từ chối vào ' + a.name + '.' });
+    }
+    const box = p.mem && p.mem.orders; if (box && box.length) {
+      p.mem.orders = [];
+      for (const o of box) if (s.t - o.t < 24 * 3600 && (!o.order.tArrive || o.order.tArrive > s.t)) DV.aiOrder(p.id, o.aid, o.order, o.from);
+    }
+  }
+  const aiList = () => Object.values(S().players).filter(p => !p.human && !p.natar && p.alive && p.villages.length);
 
   // ---------- để dành lập thành mới ----------
   // thành có suất Cung điện trống, đủ danh vọng, chưa đủ thợ: dồn của để luyện thợ thay vì xây và luyện quân
@@ -3077,6 +3162,7 @@ if(typeof module!=="undefined")module.exports=ART;
     for (const oid of nearList(ctx.p)) {
       const o = s.villages[oid]; if (!o) continue;
       if (o.id === v.id || s.players[o.owner].human || s.players[o.owner].natar || DV.dist(v.x, v.y, o.x, o.y) > 25) continue;
+      if (!DV.aiOnline(s.players[o.owner])) continue;   // bên kia đang vắng thì không ai nhận lời; còn lại là bên kia tự xem kho của mình
       if (DV.merchantsFree(o) < 1) continue;
       DV.sync(o); const oc = DV.storageCap(o);
       const of = o.res.map((x, i) => x / (i < 3 ? oc[0] : oc[1]));
@@ -3231,11 +3317,24 @@ if(typeof module!=="undefined")module.exports=ART;
     return true;
   }
   function estDef(ctx, tv, cavShare) {
-    const sc = ctx.p.mem.scout[tv.id];
-    if (sc && S().t - sc.t < 86400 * 1.5) return sc.defI * (1 - cavShare) + sc.defC * cavShare;
+    const M = ctx.p.mem; const t = S().t;
+    const sc = M.scout[tv.id];
+    if (sc && t - sc.t < 86400 * 1.5) return sc.defI * (1 - cavShare) + sc.defC * cavShare;
+    const se = M.seen && M.seen[tv.id];                       // báo cáo trận có người về
+    if (se && t - se.t < 86400 * 1.5) return se.defI * (1 - cavShare) + se.defC * cavShare;
     return null;
   }
-  function guessDef(tv) { return 10 + tv.pop * 3 + DV.bLevel(tv, 'tuong_thanh') * 0; }
+  // chưa có tin: đoán theo dân số; đoàn trước đi mà không ai về thì coi thành đó mạnh hơn đoàn ấy
+  function guessDef(ctx, tv) {
+    let g = 10 + tv.pop * 3;
+    const lo = ctx.p.mem.lost && ctx.p.mem.lost[tv.id]; if (lo && S().t - lo.t < 3 * 86400) g = Math.max(g, lo.A * 1.5);
+    return g;
+  }
+  // lòng trung thành: chỉ biết qua báo cáo của đoàn có thuyết khách (mỗi giờ hồi lại một ít)
+  function loyOf(ctx, tv) {
+    const l = ctx.p.mem.loy && ctx.p.mem.loy[tv.id]; if (!l) return 100;
+    return Math.min(100, l.v + (S().t - l.t) / 3600 * (C().loyaltyRegenPerHour || 1));
+  }
   function sendScouts(ctx, v, tv) {
     const r = roles(ctx.U); if (r.scout < 0 || v.units[r.scout] < 2) return false;
     const pending = ctx.p.mem.scoutPending || (ctx.p.mem.scoutPending = {});
@@ -3270,7 +3369,7 @@ if(typeof module!=="undefined")module.exports=ART;
         if (raids[tv.id] && s.t - raids[tv.id] < t.cd * 3600 * (agg && t.aggBonus > 1 ? 0.5 : cdMul)) continue;
         const D = estDef(ctx, tv, cavShare);
         const known = D != null;
-        const dEst = known ? D : guessDef(tv);
+        const dEst = known ? D : guessDef(ctx, tv);
         const sc = p.mem.scout[tv.id];
         const hide = sc ? sc.cranny * 100 * C().tribes[sc.tribe].crannyMul * (p.tribe === 'mongo' ? 2 / 3 : 1) : 0;
         const loot = sc ? sc.res.reduce((a, b) => a + Math.max(0, b - hide), 0) : tv.pop * 10;
@@ -3310,17 +3409,22 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = ctx.s; const p = ctx.p; const t = T(p); if (!p.alliance || !t.protectAllies || DV.rand() > t.protectAllies) return;
     const done = p.mem.protect || (p.mem.protect = {});
     const r = roles(ctx.U); if (!r.def.length) return;
-    const friends = Object.values(s.players).filter(q => q.id !== p.id && q.alive && !q.natar && (DV.relation(p.id, q.id) === 'member' || DV.relation(p.id, q.id) === 'ally'));
+    // chỉ người cùng liên minh: thấy quân địch kéo tới thành của họ như ở trang Quân (giờ tới, kiểu lệnh, không thấy số quân)
+    const friends = Object.values(s.players).filter(q => q.id !== p.id && q.alive && !q.natar && DV.relation(p.id, q.id) === 'member');
     for (const q of friends) for (const vid of q.villages) {
       const tv = s.villages[vid]; if (!tv || (done[vid] && s.t - done[vid] < 86400)) continue;
-      if (DV.cropShort(tv)) continue;   // thành đang thiếu lúa: gửi sang cũng bị trả về
-      const inc = DV.incoming(vid).filter(m => (m.kind === 'attack' || m.kind === 'raid') && m.owner !== p.id && DV.relation(p.id, m.owner) !== 'member' && m.tEnd > s.t + 900);
+      const inc = DV.seenIncoming(p.id, vid).filter(m => (m.kind === 'attack' || m.kind === 'raid') && DV.relation(p.id, m.owner) !== 'member' && m.tEnd > s.t + 900);
       if (!inc.length) continue;
       const tArr = Math.min(...inc.map(m => m.tEnd));
+      // cỡ quân gửi: theo sức đánh đã thấy của kẻ đánh trong báo cáo (của mình hoặc báo cáo chia sẻ trong liên minh), chưa có thì đoán theo dân số
+      const need = [...new Set(inc.map(m => m.owner))].reduce((x, o) => x + threatOf(p, o), 0);
       const mine = p.villages.map(id => s.villages[id]).filter(v => v && !v.reloc && DV.dist(v.x, v.y, tv.x, tv.y) <= 45).sort((a, b) => DV.dist(a.x, a.y, tv.x, tv.y) - DV.dist(b.x, b.y, tv.x, tv.y));
       for (const v of mine) {
+        let pw = 0; for (const i of r.def) pw += v.units[i] * (ctx.U[i].di + ctx.U[i].dc) / 2;
+        if (pw < 50) continue;
+        const frac = DV.clamp(need * 0.6 / pw, 0.15, 0.5);
         const units = DV.zero(); let any = false;
-        for (const i of r.def) { units[i] = Math.floor(v.units[i] * 0.4); if (units[i] > 0) any = true; }
+        for (const i of r.def) { units[i] = Math.floor(v.units[i] * frac); if (units[i] > 0) any = true; }
         if (!any) continue;
         const sp = Math.min(...units.map((n, i) => (n > 0 ? ctx.U[i].s : Infinity)));
         const sec = DV.travelHours(v, DV.dist(v.x, v.y, tv.x, tv.y), sp, 0) * 3600 * DV.marchFactor();
@@ -3330,7 +3434,7 @@ if(typeof module!=="undefined")module.exports=ART;
           done[vid] = s.t; s.stats.protect = (s.stats.protect || 0) + 1;
           // giữ xong thì rút về, khỏi ăn lúa của chủ nhà
           (p.mem.dodge || (p.mem.dodge = [])).push({ host: tv.id, from: v.id, tBack: Math.max(...inc.map(m => m.tEnd)) + 3600 });
-          if (q.human) DV.report(0, { type: 'reinf', title: p.name + ' gửi quân sang giữ ' + tv.name, text: p.name + ' thấy ' + tv.name + ' sắp bị đánh nên gửi quân thủ sang giúp.' });
+          if (q.human) DV.report(0, { type: 'reinf', title: p.name + ' gửi quân sang giữ ' + tv.name, text: p.name + ' thấy quân địch kéo tới ' + tv.name + ' nên gửi quân thủ sang giúp.' });
           return;
         }
       }
@@ -3389,7 +3493,7 @@ if(typeof module!=="undefined")module.exports=ART;
       const [ai, ac] = homePower(ctx, v, offIds); const A = ai + ac; const cav = A ? ac / A : 0;
       const need = DV.cultureNeed(p.villages.length + 1); if (p.cp < need) return;
       const cands = nearList(p).map(id => s.villages[id]).filter(tv => tv && !tv.capital && canHit(ctx, tv) && DV.dist(v.x, v.y, tv.x, tv.y) < 30).map(tv => ({ tv, D: estDef(ctx, tv, cav) })).filter(x => x.D != null && A > x.D * 2.2)
-        .sort((a, b) => a.tv.loyalty - b.tv.loyalty || DV.dist(v.x, v.y, a.tv.x, a.tv.y) - DV.dist(v.x, v.y, b.tv.x, b.tv.y));
+        .sort((a, b) => loyOf(ctx, a.tv) - loyOf(ctx, b.tv) || DV.dist(v.x, v.y, a.tv.x, a.tv.y) - DV.dist(v.x, v.y, b.tv.x, b.tv.y));
       if (!cands.length) {
         const near = nearList(p).map(id => s.villages[id]).filter(tv => tv && !tv.capital && canHit(ctx, tv) && DV.dist(v.x, v.y, tv.x, tv.y) < 30)[0];
         if (near) sendScouts(ctx, v, near); continue;
@@ -3403,7 +3507,7 @@ if(typeof module!=="undefined")module.exports=ART;
   function aiDodge(ctx) {
     const s = ctx.s; const p = ctx.p; if (p.villages.length < 2) return;
     for (const vid of p.villages) {
-      const v = s.villages[vid]; const inc = DV.incoming(vid).filter(m => m.kind === 'attack' && !m.fake && m.tEnd - s.t < s.aiInterval * 1.5 && m.tEnd > s.t);
+      const v = s.villages[vid]; const inc = DV.seenIncoming(p.id, vid).filter(m => m.kind === 'attack' && m.tEnd - s.t < s.aiInterval * 1.5 && m.tEnd > s.t);   // không phân biệt được đoàn giả
       if (!inc.length) continue;
       const r = roles(ctx.U); const offIds = r.off.filter(i => v.units[i] > 0); if (!offIds.length) continue;
       const host = p.villages.map(id => s.villages[id]).filter(x => x.id !== vid && !DV.cropShort(x)).sort((a, b) => DV.dist(v.x, v.y, a.x, a.y) - DV.dist(v.x, v.y, b.x, b.y))[0];
@@ -3466,7 +3570,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = ctx.s; const p = ctx.p; if (!T(p).campaign || s.mode !== 'xung_de') return;
     const myCam = p.villages.map(id => s.villages[id]).find(v => v.cam);
     if (myCam) {
-      const inc = DV.incoming(myCam.id).filter(m => DV.HOSTILE[m.kind] && m.kind !== 'scout');
+      const inc = DV.seenIncoming(p.id, myCam.id).filter(m => m.kind !== 'scout');
       if (inc.length && !(p.mem.camDef && s.t - p.mem.camDef < 86400)) {
         p.mem.camDef = s.t; const r = roles(ctx.U);
         for (const vid of p.villages) { const v = s.villages[vid]; if (v === myCam) continue; const u = DV.zero(); let any = false; for (const i of r.def) { u[i] = Math.floor(v.units[i] * 0.5); if (u[i]) any = true; } if (any) DV.send(v, { kind: 'reinforce', tx: myCam.x, ty: myCam.y, units: u }); }
@@ -3559,7 +3663,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const U = DV.unitsOf(p.tribe);
     const atk = i => i < 9 && !U[i].scout && U[i].a >= Math.max(U[i].di, U[i].dc);
     const def = i => i < 9 && !U[i].scout && !U[i].siege && Math.max(U[i].di, U[i].dc) > U[i].a;
-    const hostileTo = v => Object.values(s.moves).filter(m => m.tv === v.id && m.owner !== p.id && DV.HOSTILE[m.kind] && m.kind !== 'scout');
+    const hostileTo = v => DV.seenIncoming(p.id, v.id).filter(m => m.kind !== 'scout');
     const gather = !!t.campaign || (t.conquer || 0) > 0.3 || (t.attackP || 0) >= 0.5;
     if (gather) for (const vid of p.villages) {
       if (vid === cap.id) continue; const v = s.villages[vid]; if (!v || v.reloc || hostileTo(v).length) continue;
@@ -3589,14 +3693,18 @@ if(typeof module!=="undefined")module.exports=ART;
     const v = p.villages.map(id => s.villages[id]).filter(v => v && !v.capital && v.loyalty < C().capitalSaveLoyalty && DV.checkSetCapital(v).ok)
       .sort((a, b) => a.loyalty - b.loyalty || b.pop - a.pop)[0];
     if (!v) return;
-    if (cap && Object.values(s.moves).some(m => m.tv === cap.id && m.owner !== p.id && m.kind === 'attack' && m.units[DV.unitsOf(m.tribe).findIndex(u => u.chief)] > 0)) return;   // thủ đô cũ cũng đang có thuyết khách kéo tới: giữ nguyên
+    if (cap && DV.seenIncoming(p.id, cap.id).some(m => m.kind === 'attack')) return;   // thủ đô cũ cũng đang có đoàn tấn công kéo tới (không biết có thuyết khách hay không): giữ nguyên
     DV.setCapital(v);
   }
   DV.aiCapital = aiCapital;
+  // việc hằng ngày: máy đang online thì làm ngay, đang vắng thì để lúc vào game lại
   DV.aiDaily = function () {
+    const ais = aiList();
+    for (const p of ais) { if (DV.aiOnline(p)) dailyFor(p, ais); else p.dailyDue = true; }
+  };
+  function dailyFor(p, ais) {
     const s = S();
-    const ais = Object.values(s.players).filter(p => !p.human && !p.natar && p.alive && p.villages.length);
-    for (const p of ais) {
+    {
       const t = T(p);
       aiShuffle(p, t);
       if (t.alliance === 'leader') {
@@ -3646,7 +3754,7 @@ if(typeof module!=="undefined")module.exports=ART;
       if (t.relocInward && s.mode === 'xung_de' && DV.rand() < t.relocInward) aiReloc(p, true);
       else if (t.relocFlee && recentHits(p, 3) >= 6 && DV.rand() < t.relocFlee) aiReloc(p, false);
     }
-  };
+  }
   function aiReloc(p, inward) {
     const s = S(); const vs = p.villages.map(id => s.villages[id]).filter(v => !v.cam && DV.bLevel(v, 'dinh_thu') >= C().relocate.mainLevel);
     if (!vs.length) return; const v = DV.pick(vs);
@@ -3674,6 +3782,7 @@ if(typeof module!=="undefined")module.exports=ART;
   // lệnh từ thư toàn liên minh
   DV.aiOrder = function (pid, aid, order, from) {
     const s = S(); const p = s.players[pid]; if (!p.alive) return;
+    if (!DV.aiOnline(p)) { (p.mem.orders || (p.mem.orders = [])).push({ aid, order, from, t: s.t }); return; }   // vắng: đọc thư khi vào game
     if (from === 0 && (p.aff || 0) < 0) return;
     const U = DV.unitsOf(p.tribe); const r = roles(U);
     if (order.type === 'reinforce') {
@@ -3698,6 +3807,7 @@ if(typeof module!=="undefined")module.exports=ART;
   };
   DV.aiPlanFire = function (pid, id) {
     const s = S(); const p = s.players[pid]; const pl = p.mem && p.mem.plans && p.mem.plans[id]; if (!pl) return;
+    if (!DV.aiOnline(p)) { DV.push(DV.aiNextOnline(p) + Math.floor(DV.rand() * 600), 'plan', pid, id); return; }   // vắng lúc hẹn: vào game mới gửi
     delete p.mem.plans[id];
     const v = s.villages[pl.vid], tv = s.villages[pl.tv]; if (!v || !tv || v.owner !== pid) return;
     DV.sync(v); const units = DV.zero(); for (const i of pl.offIds) units[i] = Math.floor(v.units[i] * (pl.all ? 1 : 0.8));
@@ -3708,6 +3818,41 @@ if(typeof module!=="undefined")module.exports=ART;
     if (!units.some(n => n > 0)) return;
     DV.send(v, { kind: 'attack', tx: tv.x, ty: tv.y, units, cata: tgtDeDai ? ['de_dai', 'de_dai'] : [] });
   };
+  // ---------- tin tình báo: máy chỉ biết những gì báo cáo cho biết ----------
+  // bên đánh còn người về: thấy quân thủ còn lại, tường, lòng trung thành (như báo cáo của người chơi);
+  // không ai về: chỉ biết đoàn đã gửi không đủ (thành đó mạnh hơn); bên thủ và cả liên minh của bên thủ (báo cáo chia sẻ) thấy đoàn đánh
+  DV.aiLearnBattle = function (m, v, R, rep, survivors, attAlive, defs) {
+    const s = S(); const ap = s.players[m.owner];
+    if (ap && ap.mem && !ap.human) {
+      if (attAlive) {
+        const D = DV.defEstimate(v); let left = 0; for (const g of rep.def) for (let i = 0; i < 11; i++) left += (g.units[i] || 0) - (g.dead[i] || 0);
+        (ap.mem.seen || (ap.mem.seen = {}))[v.id] = { t: s.t, defI: D[0], defC: D[1], left, wall: DV.bLevel(v, 'tuong_thanh') };
+        if (rep.loyalty) (ap.mem.loy || (ap.mem.loy = {}))[v.id] = { t: s.t, v: rep.loyalty.to };
+        if (ap.mem.lost) delete ap.mem.lost[v.id];
+      } else (ap.mem.lost || (ap.mem.lost = {}))[v.id] = { t: s.t, A: R.A };
+    }
+    const learn = new Set([v.owner, ...defs.map(g => g.pid)]);
+    const al = s.players[v.owner] && s.players[v.owner].alliance; if (al && s.alliances[al]) for (const pid of s.alliances[al].members) learn.add(pid);
+    for (const pid of learn) {
+      const q = s.players[pid]; if (!q || q.human || q.natar || !q.mem || pid === m.owner) continue;
+      const th = q.mem.threat || (q.mem.threat = {}); const o = th[m.owner];
+      th[m.owner] = { t: s.t, A: Math.max(R.A, o && s.t - o.t < 86400 ? o.A : 0), vid: m.from, hit: v.id };
+    }
+  };
+  // sức đánh ước của một người: theo báo cáo gần đây, không có thì đoán theo dân số (ai cũng xem được)
+  function threatOf(p, owner) {
+    const th = p.mem.threat && p.mem.threat[owner];
+    if (th && S().t - th.t < 5 * 86400) return th.A;
+    return 50 + DV.playerPop(owner) * 4;
+  }
+  DV.aiThreatOf = threatOf;
+  // dọn tin cũ cho bản lưu khỏi phình
+  function pruneIntel(p) {
+    const t = S().t; const M = p.mem; if (!M || (M.pruneT && t - M.pruneT < 86400)) return; M.pruneT = t;
+    for (const k of ['seen', 'lost', 'threat', 'loy', 'scout']) { const d = M[k]; if (!d) continue; for (const id of Object.keys(d)) if (t - d[id].t > 6 * 86400) delete d[id]; }
+  }
+  DV.aiPruneIntel = pruneIntel;
+
   // hook: thiện cảm
   DV.onReinforced = function (m, tv) { if (m.owner === 0 && tv.owner !== 0) DV.affinity(tv.owner, 5); };
   DV.onTradeDelivered = function (m, tv, got) { if (m.owner === 0 && tv.owner !== 0 && m.tag !== 'offer') DV.affinity(tv.owner, Math.min(5, Math.floor((got || m.res).reduce((a, b) => a + b, 0) / 1000))); };
@@ -4054,7 +4199,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.13.2';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.14';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -5063,7 +5208,7 @@ if(typeof module!=="undefined")module.exports=ART;
         '<h3>Các liên minh</h3>' + list + '</section>';
     }
     const isL = a.leader === 0;
-    const mem = '<div class="scroll"><table class="grid"><tr><th class="name">Thành viên</th><th>Chức</th><th>Dân</th><th>Thành</th><th>Thiện cảm</th><th></th></tr>' + a.members.map(m => { const q = s.players[m]; return '<tr><td class="name">' + esc(q.name) + '</td><td>' + esc((a.roles[m] || {}).title || '') + '</td><td>' + N(DV.playerPop(m)) + '</td><td>' + q.villages.length + '</td><td>' + (q.human ? '' : Math.round(q.aff || 0)) + '</td><td>' + (m !== 0 && DV.hasPerm(a, 0, 'loai') && m !== a.leader ? '<button class="mini" data-act="kickA" data-id="' + m + '">loại</button>' : '') + (isL && m !== 0 ? '<button class="mini" data-act="roleA" data-id="' + m + '">giao quyền</button>' : '') + '</td></tr>'; }).join('') + '</table></div>';
+    const mem = '<div class="scroll"><table class="grid"><tr><th class="name">Thành viên</th><th>Chức</th><th>Dân</th><th>Thành</th><th>Thiện cảm</th><th></th></tr>' + a.members.map(m => { const q = s.players[m]; const on = DV.aiOnline(q); return '<tr><td class="name"><span class="dot ' + (on ? 'on' : 'off') + '" title="' + (on ? 'đang online' : 'đang vắng') + '" aria-label="' + (on ? 'đang online' : 'đang vắng') + '"></span>' + esc(q.name) + (q.human || on ? '' : ' <span class="muted small">vắng, quay lại lúc ' + DV.fmtClock(DV.aiNextOnline(q)) + '</span>') + '</td><td>' + esc((a.roles[m] || {}).title || '') + '</td><td>' + N(DV.playerPop(m)) + '</td><td>' + q.villages.length + '</td><td>' + (q.human ? '' : Math.round(q.aff || 0)) + '</td><td>' + (m !== 0 && DV.hasPerm(a, 0, 'loai') && m !== a.leader ? '<button class="mini" data-act="kickA" data-id="' + m + '">loại</button>' : '') + (isL && m !== 0 ? '<button class="mini" data-act="roleA" data-id="' + m + '">giao quyền</button>' : '') + '</td></tr>'; }).join('') + '</table></div>';
     const bon = Object.keys(C().alliance.bonuses).map(k => '<div class="brow"><div class="grow"><b>' + C().alliance.bonuses[k] + '</b> cấp ' + a.bonus[k] + '/5 · quỹ ' + N(a.fund[k]) + (a.bonus[k] < 5 ? '/' + N(DV.bonusCost(a.bonus[k] + 1)) : '') + '</div><button class="mini" data-act="contrib" data-k="' + k + '">góp 10% kho</button></div>').join('');
     const reqs = Object.entries(a.dipReq || {}).map(([oid, rel]) => '<div class="brow"><div class="grow">' + esc((s.alliances[oid] || {}).name) + ' đề nghị ' + (rel === 'ally' ? 'kết đồng minh' : 'không xâm phạm') + '</div><button class="pri" data-act="dipOk" data-id="' + oid + '">Đồng ý</button></div>').join('');
     const msgs = a.msgs.slice(0, 20).map(m => '<li><span class="muted">' + DV.fmtClock(m.t) + '</span> ' + (m.from != null ? '<b>' + esc(s.players[m.from].name) + ':</b> ' : '') + esc(m.text) + '</li>').join('');
@@ -5090,7 +5235,7 @@ if(typeof module!=="undefined")module.exports=ART;
   UI.ACT.askJoin = el => { const s = DV.get(); const a = s.alliances[+el.dataset.id]; const why = DV.canJoinAny(0); if (why) return UI.toast(why, 'bad'); const L = s.players[a.leader]; const yes = (L.aff || 0) >= 20 && a.members.length < DV.allianceCap(a); if (yes) { a.inv.push(0); DV.joinAlliance(0, a.id); UI.toast('Được nhận vào ' + a.name); } else UI.toast(L.name + ' chưa nhận anh (thiện cảm ' + Math.round(L.aff || 0) + ', cần 20)', 'bad'); UI.render(); };
   UI.ACT.leaveA = () => UI.confirm('Rời liên minh? Phải chờ 3 ngày game mới vào liên minh khác.', () => { DV.leaveAlliance(0); UI.render(); });
   UI.ACT.kickA = el => { UI.res(DV.kick(DV.get().players[0].alliance, 0, +el.dataset.id)); UI.render(); };
-  UI.ACT.invA = el => { const r = UI.res(DV.invite(DV.get().players[0].alliance, 0, +el.dataset.id)); if (r.ok) UI.toast(r.declined ? 'Họ từ chối' : 'Họ đã vào liên minh'); UI.render(); };
+  UI.ACT.invA = el => { const r = UI.res(DV.invite(DV.get().players[0].alliance, 0, +el.dataset.id)); if (r.ok) UI.toast(r.later ? 'Đã gửi lời mời. Người này đang vắng, sẽ trả lời khi vào game' : r.declined ? 'Họ từ chối' : 'Họ đã vào liên minh'); UI.render(); };
   UI.ACT.dip = el => { if (!el.value) return; const s = DV.get(); const r = UI.res(DV.setDiplomacy(s.players[0].alliance, 0, +el.dataset.id, el.value)); if (r.ok) UI.toast(r.pending ? 'Đã gửi đề nghị' : r.declined ? 'Bên kia từ chối' : 'Đã cập nhật quan hệ'); UI.render(); };
   UI.ACT.dipOk = el => { UI.res(DV.acceptDiplomacy(DV.get().players[0].alliance, +el.dataset.id)); UI.render(); };
   UI.ACT.contrib = el => { const v = UI.cur(); DV.sync(v); UI.res(DV.contribute(v, el.dataset.k, v.res.map(x => Math.floor(x * 0.1)))); UI.render(); };
@@ -5167,7 +5312,8 @@ if(typeof module!=="undefined")module.exports=ART;
     if (s.pending && s.pending.length) { const nx = Math.min(...s.pending.map(e => e.t)); joinTxt = '<p class="muted small">Thế giới đang mở cửa: còn ' + s.pending.length + ' người chơi sẽ vào dần, đợt tới khoảng ' + DV.fmtClock(nx) + '. Người mới vào được bảo hộ ' + C().join.protectDays + ' ngày game.</p>'; }
     else if (s.join === 'dan' && s.joinTotal) joinTxt = '<p class="muted small">Mọi người chơi đã vào thế giới.</p>';
     const newP = ps.filter(x => x.p.protUntil > s.t).length; if (newP) joinTxt += '<p class="muted small">' + newP + ' người chơi mới còn bảo hộ (dấu 🛡 trong bảng).</p>';
-    return '<section class="pad"><h2>Xếp hạng</h2><p>Anh đứng thứ <b>' + (myIdx + 1) + '</b>/' + ps.length + ' với ' + N(ps[myIdx] ? ps[myIdx].pop : 0) + ' dân.</p>' + joinTxt + chart + '<div class="scroll"><table class="grid"><tr><th>#</th><th class="name">Người chơi</th><th>LM</th><th>Tộc</th><th>Dân</th><th>Cấp bậc</th><th>Thành</th><th>Vùng</th>' + (s.flags.reveal ? '<th>Tính cách</th>' : '') + '</tr>' + rows + '</table></div></section>';
+    const oc = DV.onlineCount();
+    return '<section class="pad"><h2>Xếp hạng</h2><p>Anh đứng thứ <b>' + (myIdx + 1) + '</b>/' + ps.length + ' với ' + N(ps[myIdx] ? ps[myIdx].pop : 0) + ' dân.</p><p class="small" id="onl">Đang online: <b>' + oc.on + '</b>/' + oc.all + ' người chơi. Mỗi máy chơi khoảng ' + C().aiOnline.hours + ' giờ mỗi ngày game, chia 2 ca, giờ giấc mỗi máy một khác.</p>' + joinTxt + chart + '<div class="scroll"><table class="grid"><tr><th>#</th><th class="name">Người chơi</th><th>LM</th><th>Tộc</th><th>Dân</th><th>Cấp bậc</th><th>Thành</th><th>Vùng</th>' + (s.flags.reveal ? '<th>Tính cách</th>' : '') + '</tr>' + rows + '</table></div></section>';
   };
 
   // ---------- Cài đặt ----------
@@ -6808,7 +6954,8 @@ if(typeof module!=="undefined")module.exports=ART;
     ]) +
     h4('Do thám') + ul([
       'Chỉ quân do thám đánh nhau: sức do thám của bên gửi đấu với quân do thám bên kia. Lính khác, tướng và tường không ảnh hưởng.',
-      'Đoàn do thám thắng thì có báo cáo do thám; thua thì quân do thám chết.',
+      'Đoàn do thám thắng thì có báo cáo do thám; thua thì quân do thám chết hết và bên gửi không có báo cáo (không ai mang tin về).',
+      'Thành bị do thám chỉ biết mình bị do thám khi trong thành có quân do thám (của mình hoặc quân viện trợ); không có thì không có báo cáo nào.',
       'Anh chỉ thấy đoàn do thám địch đang tới nếu thành bị do thám đang có quân do thám ở nhà.',
       'Do thám hoặc giao chiến với một máy thì bảng thành của máy đó hiện Tiếng đồn về tính cách của nó.',
     ]) +
@@ -6833,7 +6980,8 @@ if(typeof module!=="undefined")module.exports=ART;
     ]) +
     h4('Giới hạn của máy') +
     p('Mỗi ngày game, máy gửi vào anh tối đa ' + Object.entries(C().humanHitsPerDay).map(([k, n]) => n + ' đoàn đánh hoặc cướp (' + C().difficulty[k].name + ')').join(', ') + '. Máy có thiện cảm với anh từ 40 trở lên thì không đánh anh.') +
-    p('Mỗi trận có báo cáo trong trang Báo cáo: quân hai bên, quân chết, tài nguyên cướp, công trình bị phá, lòng trung thành.');
+    p('Mỗi trận có báo cáo trong trang Báo cáo: quân hai bên, quân chết, tài nguyên cướp, công trình bị phá, lòng trung thành.') +
+    p('Bên đánh chỉ có báo cáo khi còn người sống quay về (lính hoặc tướng). Cả đoàn chết hết thì bên đánh không có báo cáo, đoàn chỉ biến mất khỏi danh sách. Bên bị đánh luôn có báo cáo. Báo cáo được chia sẻ cho người cùng liên minh theo đúng luật này.');
   });
 
   // 10
@@ -6976,6 +7124,10 @@ if(typeof module!=="undefined")module.exports=ART;
       'Máy dùng đúng luật, giá và thời gian như anh. Mức khó chỉ đổi sản lượng của máy và vài hành vi (xem Tạo ván mới).',
       'Mỗi máy mang một trong ' + Object.keys(PS).length + ' tính cách, chia ngẫu nhiên khi tạo ván theo tỉ lệ của kịch bản thế giới.',
       'Nhịp chơi của máy quyết định máy ra quyết định thường thế nào; đổi được trong Cài đặt.',
+      'Máy chơi như người: mỗi ngày game mỗi máy online khoảng ' + C().aiOnline.hours + ' giờ, chia 2 ca; giờ giấc mỗi máy một khác, vì vậy lúc nào cũng có một phần máy online (xem số người đang online ở trang Xếp hạng). Lúc vắng, máy không xây, không luyện, không gửi quân, không né, không cứu ai; việc đang chạy (xây, luyện, quân đang đi) vẫn chạy tiếp. Lời mời, thư lệnh liên minh và đánh hẹn giờ thì máy làm khi vào game lại.',
+      'Máy không nhìn trộm: chỉ biết những gì người chơi cũng biết được. Tin công khai (bản đồ, dân số, liên minh, bảo hộ, thú ở bộ lạc), quân địch đang kéo tới thành của mình và của người cùng liên minh (kiểu lệnh, giờ tới, không thấy số quân, không biết đoàn giả), và báo cáo: do thám, trận đánh có người về, báo cáo chia sẻ trong liên minh. Đoàn đi mà không ai về thì máy chỉ biết thành đó mạnh hơn đoàn đã gửi.',
+      'Máy cứu người cùng liên minh khi thấy quân địch kéo tới thành của họ; gửi nhiều hay ít tuỳ sức đánh của kẻ đó mà máy đã thấy trong báo cáo, chưa có báo cáo thì đoán theo dân số.',
+      'Trang Liên minh có chấm xanh ở thành viên đang online, chấm xám kèm giờ game máy đó quay lại ở máy đang vắng. Người ngoài liên minh thì không xem được ai đang online.',
       'Khi chọn Vào dần theo đợt, máy vào thế giới theo đợt, mỗi đợt cách nhau 1–2 ngày game; người vào muộn đóng thành ở vòng ngoài và được bảo hộ ' + C().join.protectDays + ' ngày. Mỗi đợt có một báo cáo kèm tọa độ; trang Xếp hạng ghi còn bao nhiêu người sắp vào và đợt tới lúc nào.',
       'Do thám hoặc giao chiến một lần thì bảng thành của máy hiện Tiếng đồn về tính cách của nó.',
     ]) +

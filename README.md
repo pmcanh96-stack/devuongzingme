@@ -55,6 +55,12 @@ Game coi là anh rời đi ngay khi chuyển tab, thu nhỏ, tắt màn hình, c
 
 Nút **Hướng dẫn** (dấu ?) trên thanh trên cùng, và nút **Hướng dẫn cho người mới** ở màn hình đầu, mở trang giải thích mọi chi tiết của game: màn hình, tạo ván, thời gian và rời game, tài nguyên, công trình, quân của 3 tộc, các lệnh, trận đánh, tướng và công pháp, bản đồ, mở rộng, liên minh, máy, thắng ván, lưu game, cài đặt. Bảng số liệu lấy thẳng từ luật trong game. Có mục lục và ô tìm (gõ không dấu cũng được). Mở trong ván thì game tự tạm dừng.
 
+## Máy chơi như người
+
+- **12 giờ mỗi ngày game:** mỗi máy online khoảng 12 giờ, chia 2 ca; giờ giấc mỗi máy một khác nên lúc nào cũng có một phần máy online (trang Xếp hạng ghi số người đang online). Lúc vắng, máy không xây, không luyện, không gửi quân, không né, không cứu ai; việc đang chạy vẫn chạy. Lời mời, thư lệnh liên minh, đánh hẹn giờ thì máy làm khi vào game lại. Trang Liên minh có chấm xanh/xám cho thành viên.
+- **Báo cáo:** bên đánh chỉ có báo cáo khi còn người sống quay về (lính hoặc tướng); chết hết thì không có báo cáo. Bên bị đánh luôn có báo cáo. Bị do thám chỉ biết khi trong thành có quân do thám.
+- **Máy không nhìn trộm:** máy chỉ biết những gì người chơi cũng biết: tin công khai, quân địch kéo tới thành của mình và của người cùng liên minh (không thấy số quân, không biết đoàn giả), và báo cáo (do thám, trận có người về, báo cáo chia sẻ trong liên minh). Cứu đồng minh thì gửi nhiều hay ít theo sức đánh đã thấy trong báo cáo.
+
 ## Đổi tên thành
 
 Bấm nút bút chì cạnh ô chọn thành trên cùng, hoặc nút **Đổi tên** ở mỗi thành của anh trong Danh sách thành (dưới bản đồ). Tên từ 2 tới 24 ký tự, không trùng tên thành khác của anh; đổi bao nhiêu lần cũng được, không tốn gì. Báo cáo cũ giữ tên lúc xảy ra.
@@ -99,4 +105,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.13.2. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.14. Toàn bộ game nằm trong một tệp `index.html`.
