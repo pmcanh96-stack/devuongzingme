@@ -59,6 +59,8 @@ Nút **Hướng dẫn** (dấu ?) trên thanh trên cùng, và nút **Hướng d
 
 Bấm nút bút chì cạnh ô chọn thành trên cùng, hoặc nút **Đổi tên** ở mỗi thành của anh trong Danh sách thành (dưới bản đồ). Tên từ 2 tới 24 ký tự, không trùng tên thành khác của anh; đổi bao nhiêu lần cũng được, không tốn gì. Báo cáo cũ giữ tên lúc xảy ra.
 
+Thủ đô có dấu ★ và luôn đứng đầu ô chọn thành, Danh sách thành, bảng quân, ô chọn thành ở Chợ, Gộp/tách quân và Điều tướng.
+
 ## Dời thủ đô
 
 Xây Cung điện (cấp 1 là đủ) ở thành muốn làm thủ đô, mở bảng Cung điện, bấm **Đặt làm thủ đô**. Thủ đô mới: ruộng lên tới cấp 20, không bị chiếm. Thủ đô cũ thành thành thường: ruộng trên cấp 10 hạ về 10, có thể bị chiếm. Không tốn tài nguyên; người chơi đổi bao nhiêu lần cũng được. Máy cũng biết dời thủ đô để cứu thành con đang bị thuyết khách đánh, nhưng **cả ván chỉ được 1 lần**: đã dời thì không dời về thủ đô cũ, cũng không dời tiếp sang thành con khác.
@@ -97,4 +99,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.13. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.13.2. Toàn bộ game nằm trong một tệp `index.html`.
