@@ -1304,7 +1304,7 @@ if(typeof module!=="undefined")module.exports=ART;
       // chuyển quân: quân thành quân nhà của thành nhận (ăn lúa ở đó), không như viện trợ
       // điều tướng một mình luôn được; mang lính thì theo luật Gộp/tách quân
       if (total && !DV.moveAllowed(v.owner)) return { ok: false, why: 'Gộp/tách quân đang chỉ mở cho người chơi' };
-      if (T.kind !== 'village' || T.v.owner !== v.owner) return { ok: false, why: total ? 'Chỉ chuyển quân sang thành của mình' : 'Chỉ điều tướng sang thành của mình' };
+      if (T.kind !== 'village' || T.v.owner !== v.owner) return { ok: false, why: total ? (T.kind === 'village' ? 'Chuyển quân chỉ dùng giữa các thành của mình. Gửi quân sang thành người khác thì chọn Viện trợ' : 'Chỉ chuyển quân sang thành của mình') : 'Chỉ điều tướng sang thành của mình' };
       if (T.v.reloc) return { ok: false, why: 'Thành nhận đang chuẩn bị dời' };
     }
     if (o.kind === 'settle') {
@@ -4269,7 +4269,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.16.1';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.16.2';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -4809,6 +4809,7 @@ if(typeof module!=="undefined")module.exports=ART;
       '<label>Lệnh <select id="skind" data-chg="keep" data-after="sendKind">' + ['attack', 'raid', 'scout', 'reinforce', 'move', 'settle'].map(k => '<option value="' + k + '"' + (UI.fv('skind', 'raid') === k ? ' selected' : '') + '>' + DV.KIND_NAME[k] + '</option>').join('') + '</select></label></div>' +
       (scoutMode ? '<p class="small">Do thám chỉ gửi quân do thám và chỉ đấu với quân do thám bên kia. Lính khác, tướng và tường thành của hai bên không ảnh hưởng.' + (noScout ? ' <b>Thành này chưa có quân do thám ở nhà.</b>' : '') + '</p>' : '') +
       '<div class="ugrid">' + U.map((u, i) => (showU(u, i) ? '<label class="uin">' + UI.unitImg(tribe, i, 'ut') + '<span>' + esc(u.name) + ' <button class="mini" data-act="allU" data-i="' + i + '">' + N(v.units[i]) + '</button></span>' + UI.inp('su' + i, '', 'inputmode="numeric" data-after="sendPrev"') + '</label>' : '')).join('') + '</div>' +
+      (UI.fv('skind', 'raid') === 'reinforce' ? '<p class="small">Viện trợ: lính vẫn là của anh, đóng ở thành nhận và ăn lúa của thành đó, cùng giữ thành khi bị đánh. Thành nhận hết lúa thì lính tự về thành gốc, không chết đói ở đó. Anh gọi về lúc nào cũng được (trang Quân → Viện trợ).</p>' : '') +
       (UI.fv('skind', 'raid') === 'move' ? '<p class="small">Chuyển quân sang thành của anh: tới nơi, lính thành lính của thành đó và ăn lúa ở đó. Không cần Đại bản doanh. Tướng đi cùng thì tới nơi đóng hẳn ở thành đó.</p>' : '') +
       (heroHere && !scoutMode ? '<label class="chk"><input type="checkbox" id="shero" data-inp="keep" data-after="sendPrev"' + (UI.fv('shero', false) ? ' checked' : '') + '> Tướng đi cùng (cấp ' + h.lvl + ', máu ' + Math.round(h.hp) + '%)</label>' : '') +
       (hasCata && rl >= 10 ? '<div class="row">Mục tiêu máy bắn đá: ' + cataSel(1) + (rl >= 20 ? cataSel(2) : '') + '</div>' : hasCata ? '<p class="muted small">Đại bản doanh dưới cấp 10: máy bắn đá trúng ngẫu nhiên.</p>' : '') +
@@ -4823,9 +4824,10 @@ if(typeof module!=="undefined")module.exports=ART;
     const o = UI.readSend(v); if (ST.form.sx == null || ST.form.sx === '' || ST.form.sy == null || ST.form.sy === '') return 'Nhập toạ độ đích.';
     const c = DV.checkSend(v, o); const T = DV.tile(o.tx, o.ty);
     const what = !T ? 'ngoài bản đồ' : T.kind === 'village' ? T.v.name + ' của ' + DV.get().players[T.v.owner].name : T.kind === 'oasis' ? C().oasisTypes[T.type].name : 'ô trống';
-    if (!c.ok) return esc(what) + ' · ' + esc(c.why);
+    if (!c.ok) return esc(what) + ' · ' + esc(c.why) + (o.kind === 'move' && T && T.kind === 'village' && T.v.owner !== 0 ? ' <button class="mini pri" data-act="toReinf">Đổi sang Viện trợ</button>' : '');
     return esc(what) + ' · ' + esc(DV.fmtXY(o.tx, o.ty)) + ' · ' + DV.dist(v.x, v.y, o.tx, o.ty).toFixed(1) + ' ô · đi ' + UI.dur(c.sec) + ' thật (' + UI.durG(c.sec) + ' game), tới lúc ' + DV.fmtClock(DV.get().t + c.sec);
   };
+  UI.ACT.toReinf = () => { ST.form.skind = 'reinforce'; const sel = UI.$('#skind'); if (sel) sel.value = 'reinforce'; UI.ACT.sendKind(); };
   UI.ACT.sendPrev = () => { const p = UI.$('#sprev'); if (p) p.innerHTML = UI.sendPreview(UI.cur()); };
   // đổi lệnh: vẽ lại bảng (do thám chỉ hiện quân do thám)
   UI.ACT.sendKind = () => { if (ST.panel && UI.reopenPanel) UI.reopenPanel(); else UI.render(); UI.ACT.sendPrev(); };
@@ -5155,7 +5157,7 @@ if(typeof module!=="undefined")module.exports=ART;
       if (tv.owner !== 0) h += '<div class="row wrap">' + act('attack', 'Tấn công') + act('raid', 'Cướp') + act('scout', 'Do thám') + act('reinforce', 'Viện trợ') + '<button data-act="tileTrade" data-x="' + x + '" data-y="' + y + '">Gửi tài nguyên</button></div>';
       h += UI.tileReinfHtml(tv);
       if (tv.owner !== 0 && DV.ceasefireBlocks(0, tv.owner)) h += '<p class="small why">🕊 Đang đình chiến (' + DV.CEASE_NAME[s.ceasefire] + '): không tấn công, cướp, do thám ' + esc(p.name) + ' được.</p>';
-      else h += '<div class="row wrap"><button data-act="switchV" data-id="' + tv.id + '">Chọn thành này</button>' + (tv.id !== v.id ? act('move', 'Chuyển quân sang') + act('reinforce', 'Viện trợ') + '<button data-act="tileTrade" data-x="' + x + '" data-y="' + y + '">Gửi tài nguyên</button>' : '') + '</div>';
+      if (tv.owner === 0) h += '<div class="row wrap"><button data-act="switchV" data-id="' + tv.id + '">Chọn thành này</button>' + (tv.id !== v.id ? act('move', 'Chuyển quân sang') + act('reinforce', 'Viện trợ') + '<button data-act="tileTrade" data-x="' + x + '" data-y="' + y + '">Gửi tài nguyên</button>' : '') + '</div>';
     } else if (T.kind === 'oasis') {
       const o = s.oases[T.key] ? DV.oasis(T.key) : null; const OT = C().oasisTypes[T.type];
       h = '<h3>' + OT.name + '</h3>' + h + '<p>Thưởng: ' + OT.b.map((b, i) => (b ? '+' + b + '% ' + C().resNames[i].toLowerCase() : '')).filter(Boolean).join(', ') + '.</p>';
@@ -5180,7 +5182,7 @@ if(typeof module!=="undefined")module.exports=ART;
   UI.ACT.tileSend = el => { ST.form.sx = el.dataset.x; ST.form.sy = el.dataset.y; ST.form.skind = el.dataset.k; ST.form.tileSend = el.dataset.x + ',' + el.dataset.y; UI.reopenPanel(); };
   UI.ACT.tileTrade = el => { ST.form.mx = el.dataset.x; ST.form.my = el.dataset.y; const v = UI.cur(); const sl = v.b.findIndex(b => b && b.id === 'cho'); if (sl < 0) return UI.toast('Cần Chợ để gửi tài nguyên', 'bad'); ST.panel = { t: 'slot', i: sl }; UI.reopenPanel(); };
   UI.ACT.tileReloc = el => { const v = UI.cur(); const sl = v.b.findIndex(b => b && b.id === 'dinh_thu'); ST.form.rx = el.dataset.x; ST.form.ry = el.dataset.y; ST.panel = { t: 'slot', i: sl }; UI.ACT.relocCheck(); };
-  UI.ACT.switchV = el => { ST.vid = +el.dataset.id; UI.closeModal(); };
+  UI.ACT.switchV = el => { const tv = DV.get().villages[+el.dataset.id]; if (!tv || tv.owner !== 0) return; ST.vid = tv.id; UI.closeModal(); };
 })();
 
 </script>
@@ -5293,7 +5295,10 @@ if(typeof module!=="undefined")module.exports=ART;
     const mem = '<div class="scroll"><table class="grid"><tr><th class="name">Thành viên</th><th>Chức</th><th>Dân</th><th>Thành</th><th>Thiện cảm</th><th></th></tr>' + a.members.map(m => { const q = s.players[m]; const on = DV.aiOnline(q); return '<tr><td class="name"><span class="dot ' + (on ? 'on' : 'off') + '" title="' + (on ? 'đang online' : 'đang vắng') + '" aria-label="' + (on ? 'đang online' : 'đang vắng') + '"></span>' + esc(q.name) + (q.human || on ? '' : ' <span class="muted small">vắng, quay lại lúc ' + DV.fmtClock(DV.aiNextOnline(q)) + '</span>') + '</td><td>' + esc((a.roles[m] || {}).title || '') + '</td><td>' + N(DV.playerPop(m)) + '</td><td>' + q.villages.length + '</td><td>' + (q.human ? '' : Math.round(q.aff || 0)) + '</td><td>' + (m !== 0 && DV.hasPerm(a, 0, 'loai') && m !== a.leader ? '<button class="mini" data-act="kickA" data-id="' + m + '">loại</button>' : '') + (isL && m !== 0 ? '<button class="mini" data-act="roleA" data-id="' + m + '">giao quyền</button>' : '') + '</td></tr>'; }).join('') + '</table></div>';
     const bon = Object.keys(C().alliance.bonuses).map(k => '<div class="brow"><div class="grow"><b>' + C().alliance.bonuses[k] + '</b> cấp ' + a.bonus[k] + '/5 · quỹ ' + N(a.fund[k]) + (a.bonus[k] < 5 ? '/' + N(DV.bonusCost(a.bonus[k] + 1)) : '') + '</div><button class="mini" data-act="contrib" data-k="' + k + '">góp 10% kho</button></div>').join('');
     const reqs = Object.entries(a.dipReq || {}).map(([oid, rel]) => '<div class="brow"><div class="grow">' + esc((s.alliances[oid] || {}).name) + ' đề nghị ' + (rel === 'ally' ? 'kết đồng minh' : 'không xâm phạm') + '</div><button class="pri" data-act="dipOk" data-id="' + oid + '">Đồng ý</button></div>').join('');
-    const msgs = a.msgs.slice(0, 20).map(m => '<li><span class="muted">' + DV.fmtClock(m.t) + '</span> ' + (m.from != null ? '<b>' + esc(s.players[m.from].name) + ':</b> ' : '') + esc(m.text) + '</li>').join('');
+    // thư gọi viện binh của thành viên khác: có nút mở bảng Viện trợ tới đúng thành đó
+    const helpBtn = m => { const o = m.order; if (!o || o.type !== 'reinforce' || m.from === 0) return ''; const hv = s.villages[o.vid]; if (!hv || hv.owner === 0) return '';
+      return ' <button class="mini" data-act="helpReinf" data-x="' + hv.x + '" data-y="' + hv.y + '">Viện trợ ' + esc(hv.name) + '</button>'; };
+    const msgs = a.msgs.slice(0, 20).map(m => '<li><span class="muted">' + DV.fmtClock(m.t) + '</span> ' + (m.from != null ? '<b>' + esc(s.players[m.from].name) + ':</b> ' : '') + esc(m.text) + helpBtn(m) + '</li>').join('');
     const myV = UI.cur();
     const targets = ST.form.planT ? +ST.form.planT : null;
     let plan = '';
@@ -5322,6 +5327,8 @@ if(typeof module!=="undefined")module.exports=ART;
   UI.ACT.dipOk = el => { UI.res(DV.acceptDiplomacy(DV.get().players[0].alliance, +el.dataset.id)); UI.render(); };
   UI.ACT.contrib = el => { const v = UI.cur(); DV.sync(v); UI.res(DV.contribute(v, el.dataset.k, v.res.map(x => Math.floor(x * 0.1)))); UI.render(); };
   UI.ACT.msgA = () => { const t = (ST.form.amsg || '').trim(); if (!t) return; DV.allianceMsg(DV.get().players[0].alliance, 0, t); ST.form.amsg = ''; UI.render(); };
+  UI.ACT.helpReinf = el => { const x = +el.dataset.x, y = +el.dataset.y; ST.view = 'map'; ST.mapX = x; ST.mapY = y; ST.sel = [x, y];
+    ST.form.sx = String(x); ST.form.sy = String(y); ST.form.skind = 'reinforce'; ST.form.tileSend = x + ',' + y; ST.panel = { t: 'tile', x, y }; UI.render(); UI.reopenPanel(); };
   UI.ACT.callReinf = () => { const v = UI.cur(); DV.allianceMsg(DV.get().players[0].alliance, 0, 'Gọi viện binh về ' + v.name + ' (' + v.x + '|' + v.y + ')', { type: 'reinforce', vid: v.id }); UI.toast('Đã gọi viện binh'); UI.render(); };
   UI.ACT.planOrder = () => { const s = DV.get(); const tv = s.villages[+ST.form.planT]; const tA = s.t + (+(ST.form.planH || 3)) * 3600; DV.allianceMsg(s.players[0].alliance, 0, 'Đánh ' + tv.name + ' (' + tv.x + '|' + tv.y + '), tới lúc ' + DV.fmtClock(tA), { type: 'attack', tv: tv.id, tArrive: tA }); UI.toast('Đã ra lệnh đánh chung'); UI.render(); };
   UI.ACT.roleA = el => {
@@ -7029,8 +7036,8 @@ if(typeof module!=="undefined")module.exports=ART;
       ['Tấn công', 'Đánh tới khi một bên hết quân. Chùy phá tường, máy bắn đá phá công trình, thuyết khách hạ lòng trung thành.'],
       ['Cướp', 'Đánh ngắn, hai bên đều chết ít hơn tấn công; quân còn sống mang tài nguyên về.'],
       ['Do thám', 'Chỉ gửi quân do thám. Xem quân, tài nguyên, tường, hầm và công trình của thành đó.'],
-      ['Viện trợ', 'Gửi quân sang giữ thành của mình, đồng minh hay thành khác. Quân ở lại và ăn lúa của thành đó. Gọi về: trang Quân → Quân viện trợ → Gọi về (hoặc Gọi về hết), hoặc nút Gọi về trong bảng thành đó trên bản đồ. Quân người khác đóng trong thành anh: bấm Trả về.'],
-      ['Chuyển quân', 'Chuyển hẳn quân sang thành khác của anh: tới nơi thì thành lính của thành nhận (xem mục Mở rộng → Gộp / tách quân).'],
+      ['Viện trợ', 'Gửi quân sang giữ thành của mình, đồng minh hay thành của bất kỳ ai, kể cả thành của máy. Lính vẫn là của anh, ở lại và ăn lúa của thành đó. Thành nhận hết lúa thì lính tự về thành gốc, không chết đói ở đó; lính chỉ chết đói ở chính thành sở hữu nó. Thư gọi viện binh của thành viên liên minh có nút Viện trợ mở sẵn bảng gửi quân tới thành đó. Gọi về: trang Quân → Quân viện trợ → Gọi về (hoặc Gọi về hết), hoặc nút Gọi về trong bảng thành đó trên bản đồ. Quân người khác đóng trong thành anh: bấm Trả về.'],
+      ['Chuyển quân', 'Chuyển hẳn quân sang thành khác của anh: tới nơi thì thành lính của thành nhận (xem mục Mở rộng → Gộp / tách quân). Chỉ dùng giữa các thành của anh; gửi quân sang thành người khác thì dùng Viện trợ.'],
       ['Lập thành', 'Gửi thợ tới ô trống để lập thành mới (xem mục Mở rộng).'],
     ]) +
     ul([
@@ -7149,7 +7156,7 @@ if(typeof module!=="undefined")module.exports=ART;
     return ul([
       'Bản đồ chia 5 vùng: Bắc, Nam, Đông, Tây và Trung Tâm. Trung Tâm có ' + C().camThanh.count + ' Cấm Thành.',
       'Kéo để di chuyển, dùng bản đồ nhỏ ở góc để nhảy nhanh. Thành hiện màu cờ của chủ; thủ đô có chữ “thủ đô”.',
-      'Bấm một ô để xem thông tin và các lệnh có thể làm với ô đó: Tấn công, Cướp, Do thám, Viện trợ, Gửi tài nguyên, Chuyển quân sang (thành của anh), Lập thành (ô trống).',
+      'Bấm một ô để xem thông tin và các lệnh có thể làm với ô đó: Tấn công, Cướp, Do thám, Viện trợ, Gửi tài nguyên (thành người khác); Chọn thành này, Chuyển quân sang, Viện trợ, Gửi tài nguyên (thành của anh); Lập thành (ô trống).',
       'Bảng thành của người khác có mục “Các thành của …” liệt kê mọi thành của người đó kèm tọa độ.',
       'Dưới bản đồ có Danh sách thành: lọc Của anh, Gần đây (trong 25 ô), Liên minh, Tất cả, và ô tìm theo tên thành hoặc người chơi. Thành của anh ghi thêm quân ở nhà, số đoàn đang tới, nút Chọn và nút Đổi tên.',
     ]) +
