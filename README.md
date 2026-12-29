@@ -117,4 +117,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.16.2. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.16.3. Toàn bộ game nằm trong một tệp `index.html`.

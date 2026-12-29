@@ -1270,7 +1270,7 @@ if(typeof module!=="undefined")module.exports=ART;
     if (v.reloc) return { ok: false, why: 'Thành đang chuẩn bị dời, không gửi quân được' };
     if (DV.bLevel(v, 'dai_ban_doanh') < 1 && o.kind !== 'trade' && o.kind !== 'move') return { ok: false, why: 'Cần Đại bản doanh' };
     const units = (o.units || DV.zero()).map(n => Math.max(0, Math.floor(n || 0)));
-    for (let i = 0; i < 11; i++) if (units[i] > v.units[i]) return { ok: false, why: 'Không đủ quân ở nhà' };
+    for (let i = 0; i < 11; i++) if (units[i] > v.units[i]) return { ok: false, why: 'Không đủ ' + DV.unitsOf(DV.tribeOf(v))[i].name + ' ở nhà: có ' + DV.fmtN(v.units[i]) + ', định gửi ' + DV.fmtN(units[i]) };
     let hero = null;
     if (o.hero) {
       hero = p.hero;
@@ -4269,7 +4269,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.16.2';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.16.3';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -4795,6 +4795,8 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- Đại bản doanh ----------
   UI.sendForm = function (v, tx, ty) {
+    // đổi sang gửi từ thành khác: xoá số lính đã gõ ở thành trước
+    if (ST.form.sendV !== v.id) { for (const k in ST.form) if (/^su\d+$/.test(k) || k === 'shero') delete ST.form[k]; ST.form.sendV = v.id; }
     const tribe = DV.tribeOf(v); const U = DV.unitsOf(tribe); const s = DV.get(); const h = s.players[0].hero;
     const heroHere = h && h.state === 'home' && h.loc === v.id;
     const rl = DV.bLevel(v, 'dai_ban_doanh');
@@ -4817,7 +4819,8 @@ if(typeof module!=="undefined")module.exports=ART;
   };
   UI.readSend = function (v) {
     const kind = ST.form.skind || 'raid';
-    const U = DV.unitsOf(DV.tribeOf(v)); const units = U.map((u, i) => kind === 'scout' && !u.scout ? 0 : UI.numIn(ST.form['su' + i]));
+    // chỉ đọc ô của loại lính đang hiện trên bảng (thành có loại đó ở nhà); ô bị ẩn có thể còn số cũ gõ ở thành khác
+    const U = DV.unitsOf(DV.tribeOf(v)); const units = U.map((u, i) => (kind === 'scout' && !u.scout) || !(v.units[i] > 0) ? 0 : UI.numIn(ST.form['su' + i]));
     return { kind, tx: +(ST.form.sx), ty: +(ST.form.sy), units, hero: kind === 'scout' ? false : !!ST.form.shero, cata: [ST.form.cata1 || 'random', ST.form.cata2 || 'random'] };
   };
   UI.sendPreview = function (v) {
