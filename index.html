@@ -111,7 +111,7 @@ details.demo{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}de
 @media(max-width:600px){#mini{width:110px;height:110px}}
 .maphud{position:absolute;left:12px;top:10px;background:rgba(20,14,8,.75);padding:4px 10px;border-radius:8px;font-weight:600}
 .animals{display:flex;flex-wrap:wrap;gap:10px}.animals span{display:flex;align-items:center;gap:4px}.an{width:44px;height:36px}
-.grid{border-collapse:collapse;width:100%;font-size:14px}.grid th,.grid td{border-bottom:1px solid #3A2C1E;padding:5px 6px;text-align:right}.grid th{color:var(--mut);font-weight:600}.grid .name{text-align:left}.grid tr.me{background:#3E2F1E}
+.grid{border-collapse:collapse;width:100%;font-size:14px}.grid th,.grid td{border-bottom:1px solid #3A2C1E;padding:5px 6px;text-align:right}.grid th{color:var(--mut);font-weight:600}.grid .name{text-align:left}.grid tr.me{background:#3E2F1E}td.hl{color:var(--gold);font-weight:700}
 .reps{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px}.reps li{display:flex;justify-content:space-between;gap:10px;background:var(--pan);border-radius:8px;padding:8px 12px;border-left:3px solid var(--line)}.reps li.unread{font-weight:700}.reps li.win{border-left-color:var(--grn)}.reps li.lose{border-left-color:var(--red)}
 .side2{margin:8px 0}
 .hhead{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.hhead>div{flex:1}
@@ -305,8 +305,9 @@ if(typeof module!=="undefined")module.exports=ART;
 
     hero: {
       statMul: 5, pointsStart: 5, pointsPerLevel: 5, maxLevel: 100, maxPoints: 100,
+      maxPts: { s: 200 },              // Sức đánh tối đa 200 điểm (bản 1.16, trước là 100); Tăng công, Tăng thủ, Hồi máu vẫn tối đa 100
       xpK: 30,                         // kinh nghiệm lên cấp n: xpK × n(n+1)/2 (cấp 25: 9.750, cấp 35: 18.900); trước bản 1.15 là 100
-      strPct: 0.05, offPct: 0.002, defPct: 0.002, regenBase: 10, regenPerPt: 1,
+      strPct: 0.08, offPct: 0.002, defPct: 0.002, regenBase: 10, regenPerPt: 1,
       costMul: 5, timeMul: 3,
       maxHeroes: 3,                    // tối đa 3 tướng: 1 đang dùng, còn lại dự bị
       callTimeMul: 1,                  // gọi tướng dự bị còn sống: không tốn tài nguyên, mất thời gian như tuyển
@@ -1125,6 +1126,12 @@ if(typeof module!=="undefined")module.exports=ART;
     if (S.players[v.owner].human) DV.toast('Lò rèn: ' + DV.unitsOf(DV.tribeOf(v))[ui].name + ' lên cấp ' + sm[ui] + ' cho mọi thành', { k: 'build', vid: v.id });
   };
   // bản lưu cũ (cấp rèn theo từng thành): lấy cấp cao nhất của mỗi loại; việc rèn trùng hoặc không còn tác dụng thì hoàn đủ giá
+  // bản lưu trước 1.16 chưa ghi lực chiến: bắt đầu tính từ lúc mở bằng bản mới
+  DV.migrateWar = function (s) {
+    if (s.warV) return;              // ván từ bản 1.16 trở đi: không đụng gì, để lưu-mở không làm ván chạy khác
+    s.warV = 1; s.warSince = s.t || 0;
+    for (const p of Object.values(s.players)) if (!p.war) p.war = { atk: 0, def: 0, conq: 0 };
+  };
   DV.migrateSmithy = function (s) {
     let fixed = 0;
     for (const p of Object.values(s.players)) {
@@ -1600,10 +1607,9 @@ if(typeof module!=="undefined")module.exports=ART;
     // phòng thủ
     let vd = 0; let dfx = null;
     if (defHero) { dfx = DV.heroFx(defHero); vd = defHero.pts.d * C().hero.defPct * 100 + dfx.vd; }
-    let DI = 0, DC = 0;
-    for (const g of defs) { const [di, dc] = groupDef(g, 1 + vd / 100); DI += di; DC += dc; }
-    const heroes = defs.filter(g => g.hero).map(g => g.hero);
-    for (const h of heroes) { const hs = DV.heroStats(h); DI += hs.di; DC += hs.dc; }
+    let DI = 0, DC = 0; const gP = [];
+    for (const g of defs) { const [di, dc] = groupDef(g, 1 + vd / 100); DI += di; DC += dc; gP.push([di, dc]); }
+    defs.forEach((g, gi) => { if (g.hero) { const hs = DV.heroStats(g.hero); DI += hs.di; DC += hs.dc; gP[gi][0] += hs.di; gP[gi][1] += hs.dc; } });
     let wb = wall && wall.lvl ? DV.wallBonus(wall.tribe, wall.lvl) : 0;
     if (hfx && hfx.wi) wb *= (1 - hfx.wi / 100);
     const D = (A > 0 ? (DI * Ai / A + DC * Ac / A) : (DI + DC) / 2) * (1 + wb) + C().wallBase;
@@ -1618,8 +1624,34 @@ if(typeof module!=="undefined")module.exports=ART;
     const kill = (n, f) => (f >= 1 ? n : Math.min(n, Math.round(n * f)));
     const aDead = att.units.map(n => kill(n, aL));
     const dDead = defs.map(g => (g.animals ? g.animals.map(n => kill(n, dL)) : g.units.map(n => kill(n, dL))));
-    return { A, D, Ai, Ac, DI, DC, win, aL, dL, aDead, dDead, wb, heroA };
+    // sức thủ từng nhóm góp vào trận (để chia số quân địch bị diệt cho đúng người giữ thành)
+    const dPow = gP.map(([di, dc]) => (A > 0 ? di * Ai / A + dc * Ac / A : (di + dc) / 2));
+    return { A, D, Ai, Ac, DI, DC, win, aL, dL, aDead, dDead, wb, heroA, dPow };
   };
+  // ---------- lực chiến ----------
+  // Chỉ đếm số lính của người chơi khác đã bị tiêu diệt (khi đi đánh và khi giữ thành) và số thành chiếm được.
+  // Không nhìn quân đang có, vì vậy bảng xếp hạng không làm lộ quân của ai. Thú hoang không tính.
+  DV.warOf = function (pid) { const p = S().players[pid]; if (!p) return null; return p.war || (p.war = { atk: 0, def: 0, conq: 0 }); };
+  DV.addKills = function (pid, k, n) { if (n > 0 && pid >= 0) { const w = DV.warOf(pid); if (w) w[k] += n; } };
+  // chia n lính bị diệt cho các nhóm theo sức góp vào trận (số nguyên, phần lẻ chia cho nhóm có phần dư lớn nhất)
+  DV.splitKills = function (n, items, fallbackPid) {
+    if (!(n > 0)) return;
+    items = items.filter(x => x.pid >= 0);
+    const Wt = items.reduce((a, x) => a + Math.max(0, x.w), 0);
+    if (!(Wt > 0)) { DV.addKills(fallbackPid, 'def', n); return; }
+    const q = items.map(x => n * Math.max(0, x.w) / Wt); const fl = q.map(Math.floor);
+    let left = n - fl.reduce((a, b) => a + b, 0);
+    q.map((v, i) => [v - fl[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, left).forEach(([, i]) => { fl[i]++; });
+    items.forEach((x, i) => DV.addKills(x.pid, 'def', fl[i]));
+  };
+  // ghi lực chiến sau một trận: bên đánh được số lính bên thủ bị diệt, bên thủ chia nhau số lính bên đánh bị diệt
+  function warTally(attPid, defs, R, fallbackPid) {
+    const sum = a => a.reduce((x, y) => x + y, 0);
+    let k = 0; defs.forEach((g, gi) => { if (!g.animals && g.pid !== attPid) k += sum(R.dDead[gi]); });
+    DV.addKills(attPid, 'atk', k);
+    const items = defs.map((g, gi) => ({ pid: g.animals || g.pid === attPid ? -1 : g.pid, w: R.dPow[gi] }));
+    if (defs.some(g => !g.animals)) DV.splitKills(sum(R.aDead), items, fallbackPid);
+  }
   // máu và kinh nghiệm tướng sau trận
   DV.heroAfter = function (h, frac, won, xp) {
     if (!h) return null;
@@ -1667,6 +1699,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const wallLvl = DV.bLevel(v, 'tuong_thanh');
     const bestDefHero = homeHero || (defs.find(g => g.hero) || {}).hero || null;
     const R = DV.fight(m.kind, att, defs, { lvl: wallLvl, tribe: dTribe }, bestDefHero);
+    warTally(m.owner, defs, R, v.owner !== m.owner ? v.owner : -1);
     // áp thương vong
     const survivors = m.units.map((n, i) => n - R.aDead[i]);
     defs.forEach((g, gi) => { for (let i = 0; i < 11; i++) g.units[i] -= R.dDead[gi][i]; });
@@ -1783,6 +1816,7 @@ if(typeof module!=="undefined")module.exports=ART;
     // quân viện trợ của người khác về nhà
     for (const g of v.reinf.slice()) if (g.owner !== pid) { const gi = v.reinf.indexOf(g); DV.recall(v.id, gi); }
     v.owner = pid; np.villages.push(v.id);
+    if (old.id !== pid) DV.warOf(pid).conq++;
     // quân của chủ cũ đang đi từ thành này: tính về thủ đô của chủ cũ
     const oldCap = s.villages[old.cap && old.cap !== v.id ? old.cap : old.villages[0]];
     for (const mm of Object.values(s.moves)) if (mm.from === v.id && mm.owner === old.id && mm.kind !== 'trade' && mm.kind !== 'mreturn') {
@@ -1869,13 +1903,14 @@ if(typeof module!=="undefined")module.exports=ART;
     const U = DV.unitsOf(m.tribe); const ptsA = C().tribes[m.tribe].scoutPts;
     let A = 0; for (let i = 0; i < 11; i++) if (m.units[i] && U[i].scout) A += m.units[i] * ptsA * sm(DV.smOf(m.owner)[i]);
     const dTribe = DV.tribeOf(v);
-    let Dp = 0; const add = (tribe, units, smv) => { const UU = DV.unitsOf(tribe); for (let i = 0; i < 11; i++) if (units[i] && UU[i].scout) Dp += units[i] * C().tribes[tribe].scoutPts * sm(smv ? smv[i] : 0); };
+    let Dp = 0; const spw = []; const add = (pid, tribe, units, smv) => { const UU = DV.unitsOf(tribe); let w = 0; for (let i = 0; i < 11; i++) if (units[i] && UU[i].scout) w += units[i] * C().tribes[tribe].scoutPts * sm(smv ? smv[i] : 0); Dp += w; spw.push({ pid: pid === m.owner ? -1 : pid, w }); };
     // chỉ quân do thám hai bên đấu nhau: lính khác, tướng và tường thành không ảnh hưởng
-    add(dTribe, v.units, DV.smOf(v.owner)); for (const r of v.reinf) add(r.tribe, r.units, DV.smOf(r.owner));
+    add(v.owner, dTribe, v.units, DV.smOf(v.owner)); for (const r of v.reinf) add(r.owner, r.tribe, r.units, DV.smOf(r.owner));
     const ok = A > Dp;
     const lossF = Dp > 0 ? (ok ? Math.pow(Dp / A, 1.5) : 1) : 0;
     const dead = m.units.map(n => (lossF >= 1 ? n : Math.round(n * lossF)));
     const surv = m.units.map((n, i) => n - dead[i]);
+    if (Dp > 0 && v.owner !== m.owner) DV.splitKills(dead.reduce((a, b) => a + b, 0), spw, v.owner);
     const info = ok ? DV.scoutInfo(v) : null;
     if (ok && m.owner === 0 && s.players[v.owner]) s.players[v.owner].known = true;
     const rep = { type: 'scout', t: s.t, ok, x: v.x, y: v.y, tv: v.id, vname: v.name, att: { pid: m.owner, name: s.players[m.owner].name, units: m.units.slice(), dead, tribe: m.tribe }, defName: s.players[v.owner].name, info };
@@ -1960,6 +1995,7 @@ if(typeof module!=="undefined")module.exports=ART;
     else defs = [{ pid: -1, animals: o.animals }];
     if (ownerV && ownerV.owner === m.owner) return DV.goHome(m, m.units, [0, 0, 0, 0]);
     const R = DV.fight(m.kind, att, defs, null, null);
+    if (ownerV) warTally(m.owner, defs, R, ownerV.owner);
     const survivors = m.units.map((n, i) => n - R.aDead[i]);
     defs.forEach((g, gi) => { const arr = g.animals || g.units; for (let i = 0; i < arr.length; i++) arr[i] -= R.dDead[gi][i]; });
     if (ownerV) o.reinf = o.reinf.filter(r => r.units.some(n => n > 0) || r.hero);
@@ -2162,9 +2198,10 @@ if(typeof module!=="undefined")module.exports=ART;
     if (!gain) return; h.xp += gain;
     while (h.lvl < C().hero.maxLevel && h.xp >= DV.xpNeed(h.lvl + 1)) { h.lvl++; h.free += C().hero.pointsPerLevel; if (h.pid === 0) DV.toast('Tướng lên cấp ' + h.lvl, { k: 'hero', go: 'hero' }); }
   };
+  DV.ptCap = k => ((C().hero.maxPts || {})[k] || C().hero.maxPoints);
   DV.heroAssign = function (h, k, n) {
     n = Math.floor(n); if (!(n > 0) || n > h.free) return false;
-    if (h.pts[k] + n > C().hero.maxPoints) return false;
+    if (!(k in h.pts) || h.pts[k] + n > DV.ptCap(k)) return false;
     h.pts[k] += n; h.free -= n; return true;
   };
   DV.heroDie = function (h) {
@@ -2392,7 +2429,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = {
       ver: 1, seed: o.seed >>> 0, rng: (o.seed ^ 0xA5A5A5A5) >>> 0, t: 0, speed: o.speed, marchSpeed: o.marchSpeed, absence: o.absence, truce: o.truce,
       mode: o.mode, difficulty: o.difficulty, map: o.map, R: M.R, centerR: M.center, nextId: 10, ev: [], evSeq: 0,
-      players: {}, villages: {}, tiles: {}, oases: {}, moves: {}, reports: [], news: [], toasts: [], flags: {}, stats: { battles: 0 },
+      players: {}, villages: {}, tiles: {}, oases: {}, moves: {}, reports: [], news: [], toasts: [], flags: {}, stats: { battles: 0 }, warV: 1, warSince: 0,
       manuals: null, shop: { items: [], tNext: 0 }, alliances: {}, market: [], heroIntel: {}, history: [], won: null, camKeys: {},
       away: false, realSaved: 0, graceUntil: 0, realNow: 0, created: o.created || 0, quick: !!o.quick,
       aiPace: C().aiPaces[o.aiPace] ? o.aiPace : C().defaultAiPace, aiInterval: (C().aiPaces[o.aiPace] || C().aiPaces[C().defaultAiPace]).interval,
@@ -2888,7 +2925,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- lưu ----------
   DV.serialize = function () { const s = S(); const o = Object.assign({}, s); o.toasts = []; return JSON.stringify(o, (k, v) => (k[0] === '_' ? undefined : v)); };
-  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; for (const v of Object.values(s.villages || {})) if (v.b) DV.padSlots(v); DV.migrateSmithy(s); DV.migrateAiCap(s); for (const p of Object.values(s.players)) { if (p.hero) DV.heroCatchUp(p.hero); for (const h of p.heroes || []) DV.heroCatchUp(h); } if (s.feed) s.feed = s.feed.filter(f => DV.WAR_FEED[f.k || 'info']); DV.set(s); return s; };
+  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; for (const v of Object.values(s.villages || {})) if (v.b) DV.padSlots(v); DV.migrateSmithy(s); DV.migrateAiCap(s); DV.migrateWar(s); for (const p of Object.values(s.players)) { if (p.hero) DV.heroCatchUp(p.hero); for (const h of p.heroes || []) DV.heroCatchUp(h); } if (s.feed) s.feed = s.feed.filter(f => DV.WAR_FEED[f.k || 'info']); DV.set(s); return s; };
 
   // ---------- kiểm tra bất biến (dùng khi thử nghiệm) ----------
   DV.check = function () {
@@ -3307,7 +3344,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const h = p.hero; DV.heroSync(h);
     while (h.free > 0) {
       const k = DV.pick(T(p).heroPts);
-      if (!DV.heroAssign(h, k, 1)) { const any = ['s', 'o', 'd', 'r'].find(x => h.pts[x] < C().hero.maxPoints); if (!any || !DV.heroAssign(h, any, 1)) break; }
+      if (!DV.heroAssign(h, k, 1)) { const any = ['s', 'o', 'd', 'r'].find(x => h.pts[x] < DV.ptCap(x)); if (!any || !DV.heroAssign(h, any, 1)) break; }
     }
     // vận công pháp: mỗi ô lấy môn đáng giá nhất đã luyện (tính cách thủ thì thiên về thủ); môn tốt hơn hẳn thì đổi (mất 1 ngày)
     const def = T(p).train === 'def';
@@ -4232,7 +4269,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.15';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.16';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -5192,14 +5229,14 @@ if(typeof module!=="undefined")module.exports=ART;
     const st = UI.heroStateName(h.state);
     const loc = s.villages[h.loc];
     const need = DV.xpNeed(h.lvl + 1), prev = DV.xpNeed(h.lvl);
-    const pt = (k, name, txt) => '<div class="pt"><b>' + name + '</b> ' + h.pts[k] + '/100 <span class="muted small">' + txt + '</span>' + (h.free > 0 && h.pts[k] < 100 ? ' <button class="mini" data-act="pt" data-k="' + k + '" data-n="1">+1</button><button class="mini" data-act="pt" data-k="' + k + '" data-n="5">+5</button>' : '') + '</div>';
+    const pt = (k, name, txt) => '<div class="pt"><b>' + name + '</b> ' + h.pts[k] + '/' + DV.ptCap(k) + ' <span class="muted small">' + txt + '</span>' + (h.free > 0 && h.pts[k] < DV.ptCap(k) ? ' <button class="mini" data-act="pt" data-k="' + k + '" data-n="1">+1</button><button class="mini" data-act="pt" data-k="' + k + '" data-n="5">+5</button>' : '') + '</div>';
     const slot = (k, i, label) => { const id = h.eq[k][i]; return '<div class="eq"><span class="muted small">' + label + '</span><b>' + (id ? esc(DV.techById(id).name) + ' ' + h.techs[id] + '/' + DV.techById(id).N : '— trống —') + '</b>' + (id ? '<button class="mini" data-act="uneq" data-k="' + k + '" data-i="' + i + '">gỡ</button>' : '') + '</div>'; };
     const job = h.job ? '<p class="ok">' + (h.job.kind === 'train' ? 'Đang luyện ' + esc(DV.techById(h.job.tech).name) + ' tầng ' + h.job.n + ', tỉ lệ ' + Math.round(h.job.rate * 100) + '%' : 'Đang đổi sang ' + esc(DV.techById(h.job.tech).name)) + ' · còn ' + UI.timer(h.job.tEnd) + '</p>' : '';
     return '<section class="pad hero"><div class="hhead">' + UI.unitImg(p.tribe, 11, 'hp') + '<div><h2>' + esc(h.name) + ' · cấp ' + h.lvl + '</h2><p>Gốc ' + esc(U.name) + ' · ' + st + (loc && h.state !== 'move' ? ' · ' + esc(loc.name) : '') + (h.state === 'recruit' ? ' · sẵn sàng sau ' + UI.timer(h.tReady) : '') + '</p>' +
       '<div class="bar"><i style="width:' + Math.min(100, (h.xp - prev) / Math.max(1, need - prev) * 100) + '%"></i></div><p class="small muted">Kinh nghiệm ' + N(h.xp) + '/' + N(need) + '</p>' +
       '<div class="bar hpb"><i style="width:' + h.hp / h.maxHp * 100 + '%"></i></div><p class="small muted">Máu ' + Math.round(h.hp) + '/' + h.maxHp + '% · hồi ' + (C().hero.regenBase + h.pts.r + fx.rg).toFixed(1) + '% mỗi ngày game</p>' +
       '<p>Công ' + N(hs.a) + ' · thủ bộ ' + N(hs.di) + ' · thủ kỵ ' + N(hs.dc) + ' · tốc ' + U.s + (fx.sp ? ' (đoàn +' + fx.sp.toFixed(1) + '%)' : '') + '</p>' + UI.heroFxLine(h, fx) + '</div></div>' + job + (UI.heroMoveHtml && h.state !== 'dead' ? UI.heroMoveHtml(h) : '') +
-      '<h3>Điểm (' + h.free + ' điểm chưa cộng)</h3>' + pt('s', 'Sức đánh', '+5% công và thủ của tướng mỗi điểm') + pt('o', 'Tăng công quân', '+0,2% công cả đoàn') + pt('d', 'Tăng thủ quân', '+0,2% thủ quân trong thành tướng đang ở') + pt('r', 'Hồi máu', '+1% mỗi ngày game') +
+      '<h3>Điểm (' + h.free + ' điểm chưa cộng)</h3>' + pt('s', 'Sức đánh', '+' + Math.round(C().hero.strPct * 100) + '% công và thủ của tướng mỗi điểm') + pt('o', 'Tăng công quân', '+0,2% công cả đoàn') + pt('d', 'Tăng thủ quân', '+0,2% thủ quân trong thành tướng đang ở') + pt('r', 'Hồi máu', '+1% mỗi ngày game') +
       '<h3>Công pháp đang vận</h3><div class="eqs">' + slot('noi', 0, 'Nội công') + slot('vo', 0, 'Võ công 1') + slot('vo', 1, 'Võ công 2') + slot('khinh', 0, 'Khinh công') + '</div>' +
       (fx.ha || fx.hd || fx.aa ? '<p class="muted small">Hiệu quả: ' + [fx.ha && '+' + fx.ha.toFixed(1) + '% công tướng', fx.hd && '+' + fx.hd.toFixed(1) + '% thủ tướng', fx.aa && '+' + fx.aa.toFixed(1) + '% công cả đoàn', fx.ia && '+' + fx.ia.toFixed(1) + '% công bộ binh', fx.vd && '+' + fx.vd.toFixed(1) + '% thủ trong thành', fx.lucMach && '+' + fx.lucMach.toFixed(1) + '% công cả đoàn (70% phát ra)', fx.wi && 'bỏ qua ' + fx.wi.toFixed(0) + '% thưởng tường', fx.xp && '+' + fx.xp.toFixed(0) + '% kinh nghiệm'].filter(Boolean).join(' · ') + '</p>' : '') +
       '<h3>Tên tướng</h3><div class="row wrap"><input id="hname" maxlength="24" value="' + esc(h.name) + '" aria-label="Tên tướng"><button data-act="heroRename">Đổi tên</button></div>' +
@@ -5222,7 +5259,7 @@ if(typeof module!=="undefined")module.exports=ART;
         }).join('')).join('');
   }
   UI.ACT.keepR = el => { ST.form[el.id] = el.value; UI.render(); };
-  UI.ACT.pt = el => { const h = DV.get().players[0].hero; DV.heroAssign(h, el.dataset.k, Math.min(+el.dataset.n, h.free)); UI.render(); };
+  UI.ACT.pt = el => { const h = DV.get().players[0].hero; DV.heroAssign(h, el.dataset.k, Math.min(+el.dataset.n, h.free, DV.ptCap(el.dataset.k) - h.pts[el.dataset.k])); UI.render(); };
   UI.ACT.cult = el => { const h = DV.get().players[0].hero; const r = UI.res(DV.cultivate(h, el.dataset.id, +(ST.form.offer || 0))); if (r.ok) { UI.toast('Tướng bế quan luyện công'); UI.render(); } };
   UI.ACT.eq = el => { const h = DV.get().players[0].hero; const T = DV.techById(el.dataset.id); const r = UI.res(DV.equip(h, T.id, T.slot)); if (r.ok) { UI.toast(r.instant ? 'Đã vận ' + T.name : 'Đổi công pháp mất 1 ngày game'); UI.render(); } };
   UI.ACT.uneq = el => { const h = DV.get().players[0].hero; DV.unequip(h, el.dataset.k, +el.dataset.i); UI.render(); };
@@ -5358,8 +5395,34 @@ if(typeof module!=="undefined")module.exports=ART;
     else if (s.join === 'dan' && s.joinTotal) joinTxt = '<p class="muted small">Mọi người chơi đã vào thế giới.</p>';
     const newP = ps.filter(x => x.p.protUntil > s.t).length; if (newP) joinTxt += '<p class="muted small">' + newP + ' người chơi mới còn bảo hộ (dấu 🛡 trong bảng).</p>';
     const oc = DV.onlineCount();
-    return '<section class="pad"><h2>Xếp hạng</h2><p>Anh đứng thứ <b>' + (myIdx + 1) + '</b>/' + ps.length + ' với ' + N(ps[myIdx] ? ps[myIdx].pop : 0) + ' dân.</p><p class="small" id="onl">Đang online: <b>' + oc.on + '</b>/' + oc.all + ' người chơi. Mỗi máy chơi khoảng ' + C().aiOnline.hours + ' giờ mỗi ngày game, chia 2 ca, giờ giấc mỗi máy một khác.</p>' + joinTxt + chart + '<div class="scroll"><table class="grid"><tr><th>#</th><th class="name">Người chơi</th><th>LM</th><th>Tộc</th><th>Dân</th><th>Cấp bậc</th><th>Thành</th><th>Vùng</th>' + (s.flags.reveal ? '<th>Tính cách</th>' : '') + '</tr>' + rows + '</table></div></section>';
+    const by = UI.RANK_TABS.some(x => x[0] === UI.state.rankBy) ? UI.state.rankBy : 'pop';
+    const tabs = '<div class="row wrap tabs" id="rtabs">' + UI.RANK_TABS.map(([k, t]) => '<button class="' + (k === by ? 'pri' : '') + '" data-act="rankBy" data-k="' + k + '" aria-pressed="' + (k === by) + '">' + t + '</button>').join('') + '</div>';
+    if (by !== 'pop') return '<section class="pad"><h2>Xếp hạng</h2>' + tabs + UI.warRankHtml(ps.map(x => x.p), by) + '</section>';
+    return '<section class="pad"><h2>Xếp hạng</h2>' + tabs + '<p>Anh đứng thứ <b>' + (myIdx + 1) + '</b>/' + ps.length + ' với ' + N(ps[myIdx] ? ps[myIdx].pop : 0) + ' dân.</p><p class="small" id="onl">Đang online: <b>' + oc.on + '</b>/' + oc.all + ' người chơi. Mỗi máy chơi khoảng ' + C().aiOnline.hours + ' giờ mỗi ngày game, chia 2 ca, giờ giấc mỗi máy một khác.</p>' + joinTxt + chart + '<div class="scroll"><table class="grid"><tr><th>#</th><th class="name">Người chơi</th><th>LM</th><th>Tộc</th><th>Dân</th><th>Cấp bậc</th><th>Thành</th><th>Vùng</th>' + (s.flags.reveal ? '<th>Tính cách</th>' : '') + '</tr>' + rows + '</table></div></section>';
   };
+
+  // ---------- Xếp hạng lực chiến ----------
+  // Tính theo số lính địch đã tiêu diệt và số thành đã chiếm. Không dùng số quân đang có, vì vậy không lộ quân của ai.
+  UI.RANK_TABS = [['pop', 'Dân số'], ['war', 'Lực chiến'], ['atk', 'Tấn công'], ['def', 'Phòng thủ'], ['conq', 'Chiếm thành']];
+  UI.warRankHtml = function (players, by) {
+    const s = DV.get(); const N = DV.fmtN; const esc = UI.esc;
+    const W = p => p.war || { atk: 0, def: 0, conq: 0 };
+    const val = (p, k) => { const w = W(p); return k === 'war' ? w.atk + w.def : w[k]; };
+    const list = players.map(p => ({ p, v: val(p, by), t: val(p, 'war') })).sort((a, b) => b.v - a.v || b.t - a.t || b.p.villages.length - a.p.villages.length);
+    // bằng điểm thì cùng hạng (1, 2, 2, 4…)
+    list.forEach((x, i) => { x.rk = i && x.v === list[i - 1].v ? list[i - 1].rk : i + 1; });
+    const meX = list.find(x => x.p.human); const mw = W(s.players[0]);
+    const head = { war: 'tổng lính địch đã tiêu diệt', atk: 'lính địch tiêu diệt khi đi đánh', def: 'lính địch tiêu diệt khi giữ thành (kể cả thành bạn đang viện trợ)', conq: 'số thành đã chiếm được' }[by];
+    const rows = list.slice(0, 60).map((x, i) => { const p = x.p; const w = W(p); const a = p.alliance ? s.alliances[p.alliance] : null;
+      const td = (k, n) => '<td' + (k === by ? ' class="hl"' : '') + '>' + N(n) + '</td>';
+      return '<tr class="' + (p.human ? 'me' : '') + '"><td>' + x.rk + '</td><td class="name">' + esc(p.name) + '</td><td>' + (a ? esc(a.tag) : '') + '</td>' + td('war', w.atk + w.def) + td('atk', w.atk) + td('def', w.def) + td('conq', w.conq) + '</tr>'; }).join('');
+    const since = s.warSince > 0 ? '<p class="muted small">Ván này mở từ bản cũ: lực chiến bắt đầu tính từ ' + DV.fmtClock(s.warSince) + '.</p>' : '';
+    const myPos = !meX ? '' : meX.v > 0 ? ' Anh đứng thứ <b>' + meX.rk + '</b>/' + list.length + ':' : ' Anh chưa có điểm ở mục này:';
+    return '<p>Xếp theo <b>' + head + '</b>.' + myPos + ' diệt ' + N(mw.atk) + ' lính khi đánh, ' + N(mw.def) + ' lính khi thủ, chiếm ' + N(mw.conq) + ' thành.</p>' +
+      '<p class="muted small" id="wnote">Lực chiến = số lính địch đã tiêu diệt khi đi đánh + khi giữ thành. Chỉ đếm lính của người chơi; thú hoang không tính. Bảng không dùng số quân đang có, vì vậy không lộ quân của ai. Nhiều người cùng giữ một thành thì số lính địch bị diệt chia theo sức thủ mỗi người góp vào.</p>' + since +
+      '<div class="scroll"><table class="grid" id="wrank"><tr><th>#</th><th class="name">Người chơi</th><th>LM</th><th>Lực chiến</th><th>Tấn công</th><th>Phòng thủ</th><th>Chiếm thành</th></tr>' + rows + '</table></div>';
+  };
+  UI.ACT.rankBy = el => { UI.state.rankBy = el.dataset.k; UI.render(); };
 
   // ---------- Cài đặt ----------
   UI.VIEWS.settings = function () {
@@ -6828,7 +6891,7 @@ if(typeof module!=="undefined")module.exports=ART;
       ['Quân', 'Dòng Đình chiến; quân ở nhà các thành; Gộp / tách quân; Quân viện trợ (gọi về, trả về); quân địch đang tới; đoàn của anh.'],
       ['Tướng', 'Tướng đang dùng, tướng dự bị, điểm, máu, kinh nghiệm, công pháp.'],
       ['Giang Hồ', 'Bảng bí kíp (ai đang giữ cuốn nào) và Giang Hồ Thương Hội.'],
-      ['Xếp hạng', 'Thứ hạng theo dân, cấp bậc, số người chơi còn sắp vào.'],
+      ['Xếp hạng', 'Thứ hạng theo dân, cấp bậc, số người chơi còn sắp vào; thẻ Lực chiến xếp theo số lính địch đã tiêu diệt và số thành đã chiếm.'],
       ['Liên minh', 'Lập, vào, rời liên minh, ngoại giao, thư, quỹ thưởng.'],
       ['Báo cáo', 'Báo cáo trận, do thám, lái buôn, chuyển quân, tin thế giới.'],
       ['Cài đặt', 'Gộp/tách quân, tốc độ khi tắt game, nhịp máy, hình ảnh, ô lưu, lưu ra tệp, chơi trên nhiều máy.'],
@@ -7044,8 +7107,8 @@ if(typeof module!=="undefined")module.exports=ART;
       'Không cần Đại bản doanh hay Tướng phủ ở thành nhận. Tướng đang bế quan, đang đi đường hay đang đóng nơi khác thì chưa điều được; thành nhận đổi chủ giữa đường thì tướng quay về.',
     ]) +
     h4('Điểm và cấp') + ul([
-      'Lúc tuyển có ' + H.pointsStart + ' điểm, mỗi lần lên cấp thêm ' + H.pointsPerLevel + '. Mỗi loại điểm tối đa ' + H.maxPoints + '. Cấp cao nhất ' + H.maxLevel + '.',
-      'Sức đánh: +' + P(H.strPct) + ' công và thủ của tướng mỗi điểm.',
+      'Lúc tuyển có ' + H.pointsStart + ' điểm, mỗi lần lên cấp thêm ' + H.pointsPerLevel + '. Sức đánh tối đa ' + DV.ptCap('s') + ' điểm, các loại còn lại tối đa ' + H.maxPoints + '. Cấp cao nhất ' + H.maxLevel + '.',
+      'Sức đánh: +' + P(H.strPct) + ' công và thủ của tướng mỗi điểm (đủ ' + DV.ptCap('s') + ' điểm thì công và thủ của tướng gấp ' + DV.fmtN(1 + H.strPct * DV.ptCap('s')) + ' lần lúc chưa cộng).',
       'Tăng công quân: +' + P(H.offPct) + ' công cả đoàn đi cùng mỗi điểm.',
       'Tăng thủ quân: +' + P(H.defPct) + ' thủ quân trong thành tướng đang ở mỗi điểm.',
       'Hồi máu: mỗi ngày game hồi ' + H.regenBase + '% máu, +' + H.regenPerPt + '% mỗi điểm.',
@@ -7195,6 +7258,14 @@ if(typeof module!=="undefined")module.exports=ART;
   sec('xep_hang', 'Xếp hạng, cấp bậc và báo cáo', () =>
     p('Xếp hạng theo tổng dân của mọi thành. Cấp bậc theo tổng dân:') +
     tbl(['Cấp bậc', 'Từ (dân)'], C().ranks.map(r => [r[1], N(r[0])])) +
+    h4('Lực chiến') + ul([
+      'Các thẻ trên đầu trang Xếp hạng: Dân số, Lực chiến, Tấn công, Phòng thủ, Chiếm thành. Bấm thẻ nào thì bảng xếp theo cột đó.',
+      'Tấn công: số lính địch đã tiêu diệt khi anh đi đánh hoặc đi cướp. Phòng thủ: số lính địch đã tiêu diệt khi giữ thành của mình hoặc thành bạn anh đang viện trợ, kể cả thám mã địch bị diệt khi đi do thám. Lực chiến = Tấn công + Phòng thủ.',
+      'Nhiều người cùng giữ một thành thì số lính địch bị diệt chia theo sức thủ mỗi người góp vào trận.',
+      'Chiếm thành: số thành đã chiếm được của người khác.',
+      'Chỉ đếm lính của người chơi; thú hoang ở bộ lạc không tính. Bảng không dùng số quân đang có, vì vậy không lộ quân của ai.',
+      'Ván chơi từ bản trước 1.16: lực chiến bắt đầu tính từ lúc mở ván bằng bản mới.',
+    ]) +
     h4('Báo cáo') + ul([
       'Trang Báo cáo lưu báo cáo trận đánh, do thám, chiếm thành, lái buôn (khi có hàng chở về), chuyển quân, vượt kho, dời thủ đô, đợt người chơi mới và tin thế giới.',
       'Báo cáo trận ghi quân hai bên, quân chết, tài nguyên cướp, công trình bị phá, lòng trung thành.',
