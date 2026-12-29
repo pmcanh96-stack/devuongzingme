@@ -2415,11 +2415,51 @@ if(typeof module!=="undefined")module.exports=ART;
   const SURN = ['Tiêu', 'Mộ Dung', 'Âu Dương', 'Hoàng', 'Lệnh Hồ', 'Đoàn', 'Tạ', 'Dương', 'Hạ Hầu', 'Thượng Quan', 'Công Tôn', 'Tư Mã', 'Gia Cát', 'Lăng', 'Bạch', 'Hàn', 'Lục', 'Phong', 'Triệu', 'Tần', 'Vân', 'Mạc', 'Kha', 'Thạch', 'Quách', 'Nhạc', 'Diệp', 'Lâm', 'Trác', 'Vũ Văn'];
   const GIVEN = ['Phong', 'Viễn', 'Hùng', 'Khiêm', 'Tuyệt', 'Vân', 'Lăng', 'Thiên', 'Hạo', 'Kiếm', 'Long', 'Hổ', 'Ưng', 'Tùng', 'Bách', 'Nhạn', 'Minh', 'Uy', 'Trấn', 'Bình', 'Khang', 'Liệt', 'Hàn', 'Sơn', 'Hải', 'Phi', 'Dực', 'Cương', 'Mặc', 'Thanh'];
   const CITY = ['Lạc Dương', 'Biện Kinh', 'Tương Dương', 'Lâm An', 'Đại Lý', 'Thành Đô', 'Kim Lăng', 'Trường An', 'Tô Châu', 'Hàng Châu', 'Dương Châu', 'Ích Châu', 'Lương Châu', 'Hàm Cốc', 'Nhạn Môn', 'Thái Nguyên', 'Ung Châu', 'Hằng Sơn', 'Hoa Sơn', 'Tung Sơn', 'Thái Sơn', 'Võ Đang', 'Nga My', 'Côn Lôn', 'Không Động', 'Thiên Sơn', 'Hắc Mộc Nhai', 'Đào Hoa Đảo', 'Chung Nam', 'Bạch Đà Sơn', 'Quang Minh Đỉnh', 'Linh Thứu', 'Mai Trang', 'Tụ Hiền Trang', 'Vô Lượng', 'Thiếu Thất', 'Vạn Kiếp', 'Bích Thủy', 'Thanh Thành', 'Hồi Nhạn', 'Phi Long', 'Ngọc Môn', 'Dương Quan', 'Hoàng Hà', 'Trường Giang', 'Động Đình', 'Bà Dương', 'Thanh Hải', 'Tây Hạ', 'Liêu Đông'];
+  // Tên thành không trùng với bất kỳ thành nào trên bản đồ (bản 1.16.4).
+  // Trước đây máy có id cách nhau 50 bị đặt cùng một dãy tên (Bạch Đà Sơn, Mai Trang Nhị, Thiếu Thất Tam…), dễ nhầm thành của người này với người kia.
+  const ORD = ['', '', 'Nhị', 'Tam', 'Tứ', 'Ngũ', 'Lục', 'Thất', 'Bát', 'Cửu'];
+  // kho tên: 50 địa danh có sẵn + tên ghép Hán Việt (Kim Sơn, Bạch Cốc, Long Quan…), đủ cho bản đồ lớn nhất không phải đánh số
+  const PRE = ['Thanh', 'Bạch', 'Hắc', 'Kim', 'Ngọc', 'Long', 'Phượng', 'Hổ', 'Vân', 'Tuyết', 'Thiết', 'Bích', 'Hồng', 'Tử', 'Lục', 'Xích', 'Hàn', 'Phi', 'Lôi', 'Thạch'];
+  const SUF = ['Sơn', 'Cốc', 'Lĩnh', 'Trang', 'Bảo', 'Quan', 'Châu', 'Nhai', 'Động', 'Hồ', 'Môn', 'Lâu', 'Phong', 'Thành', 'Đài', 'Khê', 'Nguyên', 'Đỉnh'];
+  const POOL = [...CITY]; for (const a of SUF) for (const b of PRE) { const nm = b + ' ' + a; if (!POOL.includes(nm)) POOL.push(nm); }
+  const usedNames = except => { const u = new Set(); for (const v of Object.values(S().villages)) if (v.id !== except) u.add(v.name); return u; };
+  // tên đầu tiên thử vẫn như bản cũ (trong 50 địa danh), trùng thì thử tiếp cả kho tên
+  function freeName(seed, suf, used) {
+    const first = CITY[seed % CITY.length] + suf; if (!used.has(first)) return first;
+    for (let k = 0; k < POOL.length; k++) { const nm = POOL[(seed * 7 + k) % POOL.length] + suf; if (!used.has(nm)) return nm; }
+    let i = 2; while (used.has(first + ' ' + i)) i++; return first + ' ' + i;
+  }
+  DV.NAME_POOL = POOL;
   DV.villageName = function (p) {
-    const n = p.villages.length + 1;
-    if (p.human) return n === 1 ? 'Thủ đô' : 'Thành ' + n;
-    const base = CITY[(p.id * 7 + n * 3) % CITY.length];
-    return n === 1 ? base : base + ' ' + ['', '', 'Nhị', 'Tam', 'Tứ', 'Ngũ', 'Lục', 'Thất', 'Bát', 'Cửu'][Math.min(n, 9)] ;
+    const n = p.villages.length + 1; const used = usedNames();
+    if (p.human) { if (n === 1) return 'Thủ đô'; let k = n; while (used.has('Thành ' + k)) k++; return 'Thành ' + k; }
+    return freeName(p.id * 7 + n * 3, n === 1 ? '' : ' ' + ORD[Math.min(n, 9)], used);
+  };
+  // Bản lưu cũ: đổi tên các thành của máy đang trùng tên. Thành của anh không bị đổi.
+  // Trong mỗi nhóm trùng tên, thành gần thành của anh nhất giữ tên cũ; các thành khác lấy tên mới (giữ đuôi Nhị, Tam… nếu có).
+  DV.migrateNames = function (s) {
+    if (s.nameV) return []; s.nameV = 1;
+    const me = s.players[0]; const mine = me ? me.villages.map(id => s.villages[id]).filter(Boolean) : [];
+    const near = v => mine.length ? Math.min(...mine.map(w => DV.dist(v.x, v.y, w.x, w.y))) : 0;
+    const groups = {}; for (const v of Object.values(s.villages)) (groups[v.name] = groups[v.name] || []).push(v);
+    const used = new Set(Object.keys(groups)); const changed = [];
+    for (const [name, vs] of Object.entries(groups)) {
+      if (vs.length < 2) continue;
+      // giữ tên: thành của người chơi trước, rồi thành gần thành của anh nhất, rồi thành lập sớm nhất
+      vs.sort((a, b) => (s.players[b.owner].human ? 1 : 0) - (s.players[a.owner].human ? 1 : 0) || near(a) - near(b) || a.id - b.id);
+      for (const v of vs.slice(1)) {
+        if (s.players[v.owner].human || v.cam) continue;
+        const m = name.match(/ (Nhị|Tam|Tứ|Ngũ|Lục|Thất|Bát|Cửu)$/); const suf = m ? ' ' + m[1] : '';
+        const nm = freeName(v.id * 13 + 7, suf, used); used.add(nm);
+        changed.push({ id: v.id, old: v.name, name: nm, x: v.x, y: v.y, owner: s.players[v.owner].name, d: near(v) }); v.name = nm;
+      }
+    }
+    if (changed.length && me) {
+      changed.sort((a, b) => a.d - b.d);
+      const show = changed.slice(0, 40).map(c => c.old + ' ' + DV.fmtXY(c.x, c.y) + ' của ' + c.owner + ' → ' + c.name).join('; ');
+      DV.report(0, { type: 'rename', title: 'Đổi tên ' + changed.length + ' thành của máy bị trùng tên', text: 'Nhiều thành của máy trước đây trùng tên nhau (ví dụ ba thành cùng tên Bạch Đà Sơn của ba người khác nhau), dễ nhầm. Thành gần anh nhất giữ tên cũ, các thành khác đổi tên; thành của anh không bị đổi. Gần anh nhất: ' + show + (changed.length > 40 ? '; và ' + (changed.length - 40) + ' thành ở xa hơn.' : '.') });
+    }
+    return changed;
   };
 
   // ---------- tạo ván ----------
@@ -2429,7 +2469,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = {
       ver: 1, seed: o.seed >>> 0, rng: (o.seed ^ 0xA5A5A5A5) >>> 0, t: 0, speed: o.speed, marchSpeed: o.marchSpeed, absence: o.absence, truce: o.truce,
       mode: o.mode, difficulty: o.difficulty, map: o.map, R: M.R, centerR: M.center, nextId: 10, ev: [], evSeq: 0,
-      players: {}, villages: {}, tiles: {}, oases: {}, moves: {}, reports: [], news: [], toasts: [], flags: {}, stats: { battles: 0 }, warV: 1, warSince: 0,
+      players: {}, villages: {}, tiles: {}, oases: {}, moves: {}, reports: [], news: [], toasts: [], flags: {}, stats: { battles: 0 }, warV: 1, warSince: 0, nameV: 1,
       manuals: null, shop: { items: [], tNext: 0 }, alliances: {}, market: [], heroIntel: {}, history: [], won: null, camKeys: {},
       away: false, realSaved: 0, graceUntil: 0, realNow: 0, created: o.created || 0, quick: !!o.quick,
       aiPace: C().aiPaces[o.aiPace] ? o.aiPace : C().defaultAiPace, aiInterval: (C().aiPaces[o.aiPace] || C().aiPaces[C().defaultAiPace]).interval,
@@ -2925,7 +2965,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- lưu ----------
   DV.serialize = function () { const s = S(); const o = Object.assign({}, s); o.toasts = []; return JSON.stringify(o, (k, v) => (k[0] === '_' ? undefined : v)); };
-  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; for (const v of Object.values(s.villages || {})) if (v.b) DV.padSlots(v); DV.migrateSmithy(s); DV.migrateAiCap(s); DV.migrateWar(s); for (const p of Object.values(s.players)) { if (p.hero) DV.heroCatchUp(p.hero); for (const h of p.heroes || []) DV.heroCatchUp(h); } if (s.feed) s.feed = s.feed.filter(f => DV.WAR_FEED[f.k || 'info']); DV.set(s); return s; };
+  DV.deserialize = function (str) { const s = JSON.parse(str); s.toasts = []; for (const v of Object.values(s.villages || {})) if (v.b) DV.padSlots(v); DV.migrateSmithy(s); DV.migrateAiCap(s); DV.migrateWar(s); for (const p of Object.values(s.players)) { if (p.hero) DV.heroCatchUp(p.hero); for (const h of p.heroes || []) DV.heroCatchUp(h); } if (s.feed) s.feed = s.feed.filter(f => DV.WAR_FEED[f.k || 'info']); DV.set(s); DV.migrateNames(s); return s; };
 
   // ---------- kiểm tra bất biến (dùng khi thử nghiệm) ----------
   DV.check = function () {
@@ -4269,7 +4309,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.16.3';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.16.4';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -6884,6 +6924,7 @@ if(typeof module!=="undefined")module.exports=ART;
   // 3
   sec('man_hinh', 'Màn hình và các nút', () =>
     h4('Thanh trên cùng') + ul([
+      'Thành của máy luôn có tên riêng, không trùng với thành nào khác trên bản đồ (ván chơi từ bản trước 1.16.4: thành của máy trùng tên được đổi tên một lần, thành gần anh nhất giữ tên cũ, có báo cáo ghi tên cũ và tên mới).',
       '<b>Ô chọn thành</b>: chuyển giữa các thành của anh (kèm tọa độ). Nút bút chì cạnh ô này để đổi tên thành đang chọn: từ 2 tới ' + DV.NAME_MAX + ' ký tự, không trùng tên thành khác của anh, đổi bao nhiêu lần cũng được, không tốn gì. Báo cáo cũ giữ tên lúc xảy ra.',
       'Dòng thông tin: vùng, tộc, cấp bậc, tổng dân và danh vọng.',
       '<b>Đồng hồ game</b> và nút tốc độ ván (ví dụ x100): bấm để đổi tốc độ game.',
