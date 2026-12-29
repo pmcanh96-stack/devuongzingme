@@ -304,8 +304,8 @@ if(typeof module!=="undefined")module.exports=ART;
     loyaltyHit: 33, loyaltyRegenPerHour: 1,
 
     hero: {
-      statMul: 5, pointsStart: 5, pointsPerLevel: 5, maxLevel: 100, maxPoints: 100,
-      maxPts: { s: 200 },              // Sức đánh tối đa 200 điểm (bản 1.16, trước là 100); Tăng công, Tăng thủ, Hồi máu vẫn tối đa 100
+      statMul: 5, pointsStart: 5, pointsPerLevel: 5, maxLevel: 100,
+      maxPoints: 200,                  // mỗi loại điểm (Sức đánh, Tăng công, Tăng thủ, Hồi máu) tối đa 200 (bản 1.16.1; trước là 100)
       xpK: 30,                         // kinh nghiệm lên cấp n: xpK × n(n+1)/2 (cấp 25: 9.750, cấp 35: 18.900); trước bản 1.15 là 100
       strPct: 0.08, offPct: 0.002, defPct: 0.002, regenBase: 10, regenPerPt: 1,
       costMul: 5, timeMul: 3,
@@ -4269,7 +4269,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.16';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.16.1';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -7107,11 +7107,11 @@ if(typeof module!=="undefined")module.exports=ART;
       'Không cần Đại bản doanh hay Tướng phủ ở thành nhận. Tướng đang bế quan, đang đi đường hay đang đóng nơi khác thì chưa điều được; thành nhận đổi chủ giữa đường thì tướng quay về.',
     ]) +
     h4('Điểm và cấp') + ul([
-      'Lúc tuyển có ' + H.pointsStart + ' điểm, mỗi lần lên cấp thêm ' + H.pointsPerLevel + '. Sức đánh tối đa ' + DV.ptCap('s') + ' điểm, các loại còn lại tối đa ' + H.maxPoints + '. Cấp cao nhất ' + H.maxLevel + '.',
+      'Lúc tuyển có ' + H.pointsStart + ' điểm, mỗi lần lên cấp thêm ' + H.pointsPerLevel + ' (cấp ' + H.maxLevel + ' có tổng ' + (H.pointsStart + H.pointsPerLevel * H.maxLevel) + ' điểm, không đủ dồn cả 4 loại lên tối đa, vì vậy phải chọn). Mỗi loại điểm tối đa ' + H.maxPoints + ' (Sức đánh, Tăng công quân, Tăng thủ quân, Hồi máu). Cấp cao nhất ' + H.maxLevel + '.',
       'Sức đánh: +' + P(H.strPct) + ' công và thủ của tướng mỗi điểm (đủ ' + DV.ptCap('s') + ' điểm thì công và thủ của tướng gấp ' + DV.fmtN(1 + H.strPct * DV.ptCap('s')) + ' lần lúc chưa cộng).',
-      'Tăng công quân: +' + P(H.offPct) + ' công cả đoàn đi cùng mỗi điểm.',
-      'Tăng thủ quân: +' + P(H.defPct) + ' thủ quân trong thành tướng đang ở mỗi điểm.',
-      'Hồi máu: mỗi ngày game hồi ' + H.regenBase + '% máu, +' + H.regenPerPt + '% mỗi điểm.',
+      'Tăng công quân: +' + P(H.offPct) + ' công cả đoàn đi cùng mỗi điểm (đủ ' + H.maxPoints + ' điểm: +' + P(H.offPct * H.maxPoints) + ').',
+      'Tăng thủ quân: +' + P(H.defPct) + ' thủ quân trong thành tướng đang ở mỗi điểm (đủ ' + H.maxPoints + ' điểm: +' + P(H.defPct * H.maxPoints) + ').',
+      'Hồi máu: mỗi ngày game hồi ' + H.regenBase + '% máu, +' + H.regenPerPt + '% mỗi điểm (đủ ' + H.maxPoints + ' điểm: hồi ' + (H.regenBase + H.regenPerPt * H.maxPoints) + '% mỗi ngày game).',
       'Kinh nghiệm có được khi giết quân địch hoặc thú.',
     ]) +
     h4('Máu và tử trận') + ul([

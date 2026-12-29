@@ -41,7 +41,7 @@ Mọi môn võ đều có tác dụng thật lên quân chứ không chỉ lên 
 
 Trang Xếp hạng có các thẻ **Dân số, Lực chiến, Tấn công, Phòng thủ, Chiếm thành**. Lực chiến tính theo số lính địch đã tiêu diệt khi đi đánh và khi giữ thành (kể cả thành bạn đang viện trợ), cùng số thành đã chiếm được. Bảng không dùng số quân đang có nên không lộ quân của ai; thú hoang không tính. Ván từ bản cũ bắt đầu tính từ lúc mở bằng bản mới.
 
-Tướng: **Sức đánh** tối đa 200 điểm (trước 100), mỗi điểm +8% công và thủ của tướng (trước 5%). Tăng công quân, Tăng thủ quân, Hồi máu vẫn tối đa 100.
+Tướng: cả 4 loại điểm **Sức đánh, Tăng công quân, Tăng thủ quân, Hồi máu** đều tối đa 200 (trước 100). Sức đánh mỗi điểm +8% công và thủ của tướng (trước 5%); đủ 200 điểm Tăng công quân thì cả đoàn +40% công, Tăng thủ quân +40% thủ, Hồi máu hồi 210% mỗi ngày game. Cấp 100 có tổng 505 điểm nên phải chọn dồn vào đâu.
 
 ## Quân viện trợ
 
@@ -115,4 +115,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.16. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.16.1. Toàn bộ game nằm trong một tệp `index.html`.
