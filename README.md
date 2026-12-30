@@ -81,6 +81,7 @@ Nút **Hướng dẫn** (dấu ?) trên thanh trên cùng, và nút **Hướng d
 - **Báo cáo:** bên đánh chỉ có báo cáo khi còn người sống quay về (lính hoặc tướng); chết hết thì không có báo cáo. Bên bị đánh luôn có báo cáo. Bị do thám chỉ biết khi trong thành có quân do thám.
 - **Máy không nhìn trộm:** máy chỉ biết những gì người chơi cũng biết: tin công khai, quân địch kéo tới thành của mình và của người cùng liên minh (không thấy số quân, không biết đoàn giả), và báo cáo (do thám, trận có người về, báo cáo chia sẻ trong liên minh). Cứu đồng minh thì gửi nhiều hay ít theo sức đánh đã thấy trong báo cáo.
 - **Học lối chơi Travian (bản 1.18):** máy do thám trước khi cướp; cướp nhiều thành trong một lần vào game, mỗi toán chỉ mang đủ quân áp đảo và đủ sức chở; ghi sổ mồi và tạm bỏ mồi vừa làm mất nhiều quân; ước lời lỗ theo công thức trận trước khi đánh nơi đã biết sức thủ; thám mã không về thì tránh nơi đó. Trước khi vắng mặt, máy tiêu của sắp tràn kho và chọn việc xây lâu nhất. Máy nhiều thành kéo quân thủ sang giữ thành bị đánh, tới trước đợt cuối. Máy chiếm thành gửi đợt quét sạch rồi các đợt thuyết khách. Máy kiểu phòng thủ chỉ luyện nhiều quân thủ khi có nguy cơ. Kho hoặc Kho lương cấp 20 mà đầy thì máy xây thêm cái nữa, tối đa 3 mỗi loại (bản 1.18.1). Khi thật cần chỗ, máy phá dỡ công trình không cần thiết như hầm ngầm vô dụng hay kho thừa (bản 1.18.2).
+- **Máy dùng đủ chức năng (bản 1.19):** chiếm bộ lạc quanh thành khi Tướng phủ còn chỗ (dọn thú rồi đánh tới khi về tay, thủ đô hết chỗ thì điều tướng sang thành con); điều tướng theo đạo quân chính, tướng thủ tới thành sắp bị đánh và đi cùng quân giữ thành; tướng dự bị thay khi tướng chính bị thương nặng hoặc tử trận; máy đánh xa xây Võ trường; minh chủ cử Phó minh chủ lo mời người khi mình vắng; máy nào cũng có thể mua bí kíp ở Giang Hồ Thương Hội.
 - **Hai tính cách mới:** **Lục lâm** cướp nhỏ mà nhiều nơi, ít mất quân; **Trấn thủ** chơi kiểu búa và đe (thủ đô luyện quân công, thành con luyện quân thủ) và giỏi giữ thành.
 
 ## Đổi tên thành
@@ -127,4 +128,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.18.2. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.19. Toàn bộ game nằm trong một tệp `index.html`.
