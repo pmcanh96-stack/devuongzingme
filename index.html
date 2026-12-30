@@ -3111,7 +3111,7 @@ if(typeof module!=="undefined")module.exports=ART;
       if (v.reloc) continue;
       v._built = false; v._save = saveForSettlers(ctx, v);
       if (v._save) aiSettlers(ctx, v);
-      aiBuild(ctx, v); aiResearch(ctx, v); aiSmithy(ctx, v); aiTrain(ctx, v); aiBarter(ctx, v); aiFeed(ctx, v);
+      aiBuild(ctx, v); aiDemolish(ctx, v); aiResearch(ctx, v); aiSmithy(ctx, v); aiTrain(ctx, v); aiBarter(ctx, v); aiFeed(ctx, v);
       if (ctx.logoff) aiLogoff(ctx, v, ctx.logoff);
     }
     aiDodgeReturn(ctx);
@@ -3258,13 +3258,16 @@ if(typeof module!=="undefined")module.exports=ART;
     return free > 2 ? sl : -1;
   }
   // còn nới kho được không: có cái chưa tối đa, hoặc cái cũ đã tối đa và còn ô để xây cái thứ hai (như người chơi)
+  const STORE_MAX = { kho: 3, kho_luong: 3 };      // quá 3 cái thì chỉ là ôm của: dùng của luyện quân, xây công trình thì hơn
   function canGrowStore(v, id) {
     const B = C().buildings[id];
     if (v.b.some(b => b && b.id === id && b.l < B.max)) return true;
+    if (STORE_MAX[id] && v.b.filter(b => b && b.id === id).length >= STORE_MAX[id]) return false;
     return newStoreSlot(v, id) >= 0;
   }
   function moreStorage(v, id) {
     const B = C().buildings[id]; const notMax = v.b.findIndex(b => b && b.id === id && b.l < B.max);
+    if (notMax < 0 && STORE_MAX[id] && v.b.filter(b => b && b.id === id).length >= STORE_MAX[id]) return false;
     const slot = notMax >= 0 ? notMax : newStoreSlot(v, id);
     if (slot < 0) return false;
     const ok = tryBuild(v, slot, false, id);
@@ -3272,6 +3275,39 @@ if(typeof module!=="undefined")module.exports=ART;
     return ok;
   }
   function freeSlot(v, id) { return DV.freeSlotFor(v, id || 'doanh_trai'); }
+  // phá dỡ công trình không cần thiết để lấy chỗ, như người chơi: hầm ngầm khi kho đã lớn (giấu chẳng bao nhiêu) và lâu không bị cướp,
+  // kho / kho lương thừa ở giữa thành khi loại của đó dùng chưa tới nửa. Chỉ phá khi thật cần chỗ: kho cấp tối đa đã đầy mà hết ô,
+  // hoặc công trình kế tiếp trong kế hoạch không còn ô. Không đụng Dinh thự, tường, Đại bản doanh, Cung điện, công trình quân sự.
+  function aiDemolish(ctx, v) {
+    if (v.demo || v.cam || v.reloc) return;
+    const s = S(); const p = ctx.p; const ST = C().storeSlots; const cap = DV.storageCap(v);
+    const crCap = l => l * 100 * C().tribes[p.tribe].crannyMul;
+    const safe = recentHits(p, 5) === 0;
+    const crannyUseless = b => b.id === 'ham_ngam' && safe && crCap(b.l) < cap[0] * 0.04;
+    const spareStore = (b, i) => (b.id === 'kho' || b.id === 'kho_luong') && !ST.includes(i) && v.b.filter(x => x && x.id === b.id).length >= 2 &&
+      (b.id === 'kho' ? Math.max(...v.res.slice(0, 3)) < cap[0] * 0.5 : v.res[3] < cap[1] * 0.5);
+    const pick = test => { let best = -1; v.b.forEach((b, i) => { if (b && i > 0 && test(b, i) && !v.q.some(q => !q.f && q.slot === i) && (best < 0 || b.l < v.b[best].l)) best = i; }); return best; };
+    let slot = -1, why = null;
+    // a) kho / kho lương đã tối đa mà đầy, hết ô để xây cái mới: phá hầm ngầm vô dụng ở hàng ô kho
+    const needW = v.res.slice(0, 3).filter(x => x > cap[0] * 0.92).length >= 2 && !v.b.some(b => b && b.id === 'kho' && b.l < 20) && v.b.filter(b => b && b.id === 'kho').length < STORE_MAX.kho;
+    const needG = v.res[3] > cap[1] * 0.95 && cap[1] <= cap[0] * 1.01 && !v.b.some(b => b && b.id === 'kho_luong' && b.l < 20) && v.b.filter(b => b && b.id === 'kho_luong').length < STORE_MAX.kho_luong;
+    if ((needW && newStoreSlot(v, 'kho') < 0) || (needG && newStoreSlot(v, 'kho_luong') < 0)) {
+      slot = pick((b, i) => ST.includes(i) && crannyUseless(b));
+      why = 'store';
+    }
+    // b) công trình kế tiếp trong kế hoạch chưa có mà hết ô
+    if (slot < 0) {
+      const next = plan(p.pers).find(([id, lvl]) => id !== 'F' && C().buildings[id] && !C().storeOnly.includes(id) && id !== 'tuong_thanh' && id !== 'dai_ban_doanh' && id !== 'de_dai' &&
+        DV.bLevel(v, id) === 0 && !v.q.some(q => !q.f && q.id === id) && DV.reqMet(v, id).length === 0);
+      if (next && DV.freeSlotFor(v, next[0]) < 0) {
+        slot = pick((b, i) => !ST.includes(i) && (crannyUseless(b) || spareStore(b, i)));
+        why = 'plan';
+      }
+    }
+    if (slot < 0) return;
+    const r = DV.startDemolish(v, slot, 0);
+    if (r && r.ok) { const st = (s.stats.demo = s.stats.demo || { store: 0, plan: 0 }); st[why]++; }
+  }
   function tryBuild(v, slot, isField, id) { const r = DV.build(v, slot, isField, id); if (r && r.ok) v._built = true; return r && r.ok; }
   function lowestField(v, onlyKind) {
     let best = -1, bl = 99; const max = v.capital ? C().field.maxCapital : C().field.maxNormal;
@@ -3331,7 +3367,8 @@ if(typeof module!=="undefined")module.exports=ART;
       const cr = DV.bSum(v, 'ham_ngam') * 100 * C().tribes[tribe].crannyMul;
       const want = Math.min(...v.res.slice(0, 3)) ;
       const nCr = v.b.filter(b => b && b.id === 'ham_ngam').length; const crLv = DV.bSum(v, 'ham_ngam');
-      if (crLv < (nCr >= 2 ? 20 : 10 * nCr + 10) && crLv < 20 && cr < DV.storageCap(v)[0] * 0.25) { const sl = slotFor(v, 'ham_ngam'); const at = v.b.findIndex((b, i) => b && b.id === 'ham_ngam' && b.l < 10); const slot = at >= 0 ? at : (DV.bLevel(v, 'ham_ngam') >= 10 ? freeSlot(v, 'ham_ngam') : sl); if (slot >= 0 && tryBuild(v, slot, false, 'ham_ngam')) return; }
+      const worth = Math.min(20, crLv + 10) * 100 * C().tribes[tribe].crannyMul >= DV.storageCap(v)[0] * 0.04;   // kho đã quá lớn thì hầm ngầm (kể cả xây hết cỡ) giấu được chẳng bao nhiêu
+      if (worth && crLv < (nCr >= 2 ? 20 : 10 * nCr + 10) && crLv < 20 && cr < DV.storageCap(v)[0] * 0.25) { const sl = slotFor(v, 'ham_ngam'); const at = v.b.findIndex((b, i) => b && b.id === 'ham_ngam' && b.l < 10); const slot = at >= 0 ? at : (DV.bLevel(v, 'ham_ngam') >= 10 ? freeSlot(v, 'ham_ngam') : sl); if (slot >= 0 && tryBuild(v, slot, false, 'ham_ngam')) return; }
       if (DV.bLevel(v, 'tuong_thanh') < Math.min(20, 4 + Math.floor(ctx.day / 6))) { if (tryBuild(v, C().wallSlot, false, 'tuong_thanh')) return; }
     }
     // Đế Đài được ưu tiên trong Cấm Thành
@@ -4641,7 +4678,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.18.1';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.18.2';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['marks', 'Theo dõi'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -7766,6 +7803,7 @@ if(typeof module!=="undefined")module.exports=ART;
       'Máy không nhìn trộm: chỉ biết những gì người chơi cũng biết được. Tin công khai (bản đồ, dân số, liên minh, bảo hộ, thú ở bộ lạc), quân địch đang kéo tới thành của mình và của người cùng liên minh (kiểu lệnh, giờ tới, không thấy số quân, không biết đoàn giả), và báo cáo: do thám, trận đánh có người về, báo cáo chia sẻ trong liên minh. Đoàn đi mà không ai về thì máy chỉ biết thành đó mạnh hơn đoàn đã gửi.',
       'Máy học lối chơi của người chơi Travian giỏi, mỗi tính cách dùng một phần: do thám trước khi cướp; cướp nhiều thành trong một lần vào game, mỗi toán chỉ mang đủ quân áp đảo và đủ sức chở; ghi sổ mồi (lần trước cướp được bao nhiêu, mất bao nhiêu quân) và tạm bỏ mồi vừa làm mất nhiều quân; ước lời lỗ theo công thức trận trước khi đánh nơi đã biết sức thủ; thám mã đi mà không về thì tránh nơi đó, một ngày sau gửi đoàn thám mã đông hơn.',
       'Trước khi vắng mặt, máy tiêu bớt của sắp tràn kho hoặc dễ bị cướp (nâng kho, luyện quân, rèn vũ khí, nghiên cứu, chở sang thành con) và chọn việc xây lâu nhất trong vài việc kế tiếp. Máy kiểu phòng thủ chỉ luyện nhiều quân thủ khi bị đánh hoặc thấy quân địch kéo tới.',
+      'Kho hoặc Kho lương cấp 20 mà đầy thì máy xây thêm cái nữa (tối đa 3 cái mỗi loại). Kho đã lớn thì máy không xây hầm ngầm nữa. Khi thật cần chỗ (kho cấp tối đa đã đầy mà hết ô, hoặc công trình kế tiếp không còn ô), máy phá dỡ công trình không cần thiết: hầm ngầm giấu chẳng bao nhiêu so với kho (khi 5 ngày không bị đánh), hoặc kho thừa ở giữa thành khi loại của đó dùng chưa tới nửa. Máy không phá Dinh thự, tường, Đại bản doanh, Cung điện hay công trình quân sự.',
       'Máy có nhiều thành thì giữ thành mình: thấy quân địch kéo tới thì kéo quân thủ từ thành gần nhất sang, tới trước đợt cuối (kể cả chen vào giữa các đợt), đánh xong rút về. Máy đi chiếm thành gửi một đợt quét sạch quân thủ rồi các đợt thuyết khách nối đuôi; thuyết khách đã ở nhà thì máy lo chiếm thành trước rồi mới đi cướp.',
       'Máy cứu người cùng liên minh khi thấy quân địch kéo tới thành của họ; gửi nhiều hay ít tuỳ sức đánh của kẻ đó mà máy đã thấy trong báo cáo, chưa có báo cáo thì đoán theo dân số.',
       'Trang Liên minh có chấm xanh ở thành viên đang online, chấm xám kèm giờ game máy đó quay lại ở máy đang vắng. Người ngoài liên minh thì không xem được ai đang online.',
