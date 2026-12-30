@@ -111,7 +111,7 @@ details.demo{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}de
 @media(max-width:600px){#mini{width:110px;height:110px}}
 .maphud{position:absolute;left:12px;top:10px;background:rgba(20,14,8,.75);padding:4px 10px;border-radius:8px;font-weight:600}
 .animals{display:flex;flex-wrap:wrap;gap:10px}.animals span{display:flex;align-items:center;gap:4px}.an{width:44px;height:36px}
-.grid{border-collapse:collapse;width:100%;font-size:14px}.grid th,.grid td{border-bottom:1px solid #3A2C1E;padding:5px 6px;text-align:right}.grid th{color:var(--mut);font-weight:600}.grid .name{text-align:left}.grid tr.me{background:#3E2F1E}td.hl{color:var(--gold);font-weight:700}
+.grid{border-collapse:collapse;width:100%;font-size:14px}.grid th,.grid td{border-bottom:1px solid #3A2C1E;padding:5px 6px;text-align:right}.grid th{color:var(--mut);font-weight:600}.grid .name{text-align:left}.grid tr.me{background:#3E2F1E}td.hl{color:var(--gold);font-weight:700}.mk{margin:.5em 0;padding:.45em .6em;border:1px dashed var(--line);border-radius:8px}.mk.on{border:1px solid var(--gold);background:rgba(242,193,78,.07)}.mkc{list-style:none;padding:.6em .7em;margin:.5em 0;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.18)}.mkc .mkh{font-size:1.05em}.mkc .mkl,.mkc .mkm{margin:.25em 0}.mkc .mkm{color:var(--blu)}.mkn input{flex:1;min-width:9em}#mkadd input{max-width:7em}#mkadd input#mknote{max-width:none;flex:1;min-width:10em}#marks input#mkq{flex:1;min-width:12em;max-width:none}
 .reps{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px}.reps li{display:flex;justify-content:space-between;gap:10px;background:var(--pan);border-radius:8px;padding:8px 12px;border-left:3px solid var(--line)}.reps li.unread{font-weight:700}.reps li.win{border-left-color:var(--grn)}.reps li.lose{border-left-color:var(--red)}
 .side2{margin:8px 0}
 .hhead{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.hhead>div{flex:1}
@@ -1175,6 +1175,7 @@ if(typeof module!=="undefined")module.exports=ART;
     S.dirty = true;
     r.id = DV.uid(); r.t = S.t; r.unread = true;
     S.reports.unshift(r); if (S.reports.length > 400) S.reports.length = 400;
+    if (DV.markFromReport) DV.markFromReport(r);
     DV.feed(r.title || '', { k: REP_KIND[r.type] || 'info', rid: r.id });
     return r;
   };
@@ -1337,6 +1338,7 @@ if(typeof module!=="undefined")module.exports=ART;
     s.moves[m.id] = m; DV.push(m.tEnd, 'arrive', m.id);
     if (m.owner === 0) s.dirty = true;
     if (HOSTILE[m.kind] && m.tv) DV.onHostileSent(m);
+    if (v.owner === 0 && DV.markSend) DV.markSend(m);
     return { ok: true, move: m, sec: c.sec };
   };
   DV.onHostileSent = function (m) {
@@ -1377,6 +1379,7 @@ if(typeof module!=="undefined")module.exports=ART;
     const s = S(); DV.pay(v, c.res); v.merchBusy += c.need;
     const m = { id: DV.uid(), kind: 'trade', owner: v.owner, from: v.id, sx: v.x, sy: v.y, tx, ty, tv: c.T.vid, units: DV.zero(), tribe: DV.tribeOf(v), hero: false, res: c.res, merch: c.need, tStart: s.t, tEnd: s.t + c.sec, tag: tag || null, towner: S().villages[c.T.vid] ? S().villages[c.T.vid].owner : null };
     s.moves[m.id] = m; DV.push(m.tEnd, 'arrive', m.id);
+    if (v.owner === 0 && DV.markSend) DV.markSend(m);
     return { ok: true, move: m };
   };
 
@@ -1919,7 +1922,7 @@ if(typeof module!=="undefined")module.exports=ART;
     else if (ok && back && DV.relation(0, m.owner) === 'member') { rep.shared = true; DV.report(0, rep); }
     const thr = 'scd' + m.owner; const quiet = !ok && s.flags[thr] && s.t - s.flags[thr] < 12 * 3600;
     if (v.owner === 0 && Dp > 0 && !quiet) { if (!ok) s.flags[thr] = s.t; } 
-    if (v.owner === 0 && Dp > 0 && !quiet) DV.report(0, { type: 'scouted', t: s.t, title: (ok ? 'Bị do thám: ' : 'Chặn được do thám: ') + v.name, text: s.players[m.owner].name + (ok ? ' đã do thám thành anh.' : ' gửi do thám nhưng bị giết hết.'), vid: v.id });
+    if (v.owner === 0 && Dp > 0 && !quiet) DV.report(0, { type: 'scouted', t: s.t, title: (ok ? 'Bị do thám: ' : 'Chặn được do thám: ') + v.name, text: s.players[m.owner].name + (ok ? ' đã do thám thành anh' : ' gửi do thám nhưng bị giết hết') + (s.villages[m.from] ? ', xuất phát từ ' + s.villages[m.from].name + ' ' + DV.fmtXY(m.sx, m.sy) : '') + '.', vid: v.id, fv: m.from, who: s.players[m.owner].name, ok });
     if (ok && back) DV.rememberScout(m.owner, v, info);   // tin chỉ về tới nơi khi còn thám mã sống
     DV.goHome(m, surv, [0, 0, 0, 0]);
   }
@@ -3983,6 +3986,87 @@ if(typeof module!=="undefined")module.exports=ART;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
+<script>/* marks.js */
+// Danh sách theo dõi (bản 1.17): thành / toạ độ anh quan tâm, ghi chú, hành động gần nhất.
+// Chỉ ghi những gì anh đã biết: lệnh anh gửi đi và báo cáo anh nhận được. Không nhìn quân, tài nguyên thật của ai.
+(function (root) {
+  const DV = root.DV;
+  const S = () => DV.get();
+  const MAX = 200, LOG = 6, NOTE = 200;
+  const KIND = { attack: 'Tấn công', raid: 'Cướp', scout: 'Do thám', reinforce: 'Viện trợ', move: 'Chuyển quân', settle: 'Lập thành', trade: 'Gửi tài nguyên' };
+  DV.MARK_MAX = MAX; DV.MARK_NOTE = NOTE; DV.MARK_LOG = LOG; DV.MARK_KIND = KIND;
+  const key = (x, y) => x + ',' + y;
+  const clean = t => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOTE);
+  DV.marks = () => { const s = S(); return s.marks || (s.marks = {}); };
+  DV.markAt = (x, y) => { const s = S(); return (s && s.marks && s.marks[key(x, y)]) || null; };
+  DV.markCount = () => Object.keys((S() || {}).marks || {}).length;
+
+  DV.addMark = function (x, y, note) {
+    const num = t => (t == null || String(t).trim() === '' ? NaN : Math.round(Number(String(t).trim())));
+    x = num(x); y = num(y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return { ok: false, why: 'Nhập toạ độ X và Y' };
+    if (!DV.inMap(x, y)) return { ok: false, why: 'Toạ độ ' + DV.fmtXY(x, y) + ' nằm ngoài bản đồ' };
+    const M = DV.marks(); const k = key(x, y);
+    if (M[k]) { if (note != null && clean(note)) M[k].note = clean(note); return { ok: true, m: M[k], had: true }; }
+    if (Object.keys(M).length >= MAX) return { ok: false, why: 'Danh sách đã đủ ' + MAX + ' nơi, bỏ bớt rồi thêm' };
+    const T = DV.tile(x, y);
+    const m = { x, y, note: clean(note), tAdd: S().t, name0: T && T.kind === 'village' ? T.v.name : null, log: [] };
+    M[k] = m; backfill(m); S().dirty = true;
+    return { ok: true, m };
+  };
+  DV.delMark = function (x, y) { const M = DV.marks(); const k = key(x, y); if (!M[k]) return { ok: false, why: 'Nơi này chưa có trong danh sách' }; delete M[k]; S().dirty = true; return { ok: true }; };
+  DV.noteMark = function (x, y, note) { const m = DV.markAt(x, y); if (!m) return { ok: false, why: 'Nơi này chưa có trong danh sách' }; m.note = clean(note); S().dirty = true; return { ok: true, m }; };
+
+  // thêm một việc vào nhật ký của nơi đang theo dõi (mới nhất lên đầu, giữ 6 việc)
+  function push(m, e) {
+    if (!m) return;
+    if (e.rid && m.log.some(x => x.rid === e.rid && x.k === e.k)) return;
+    m.log.unshift(e); m.log.sort((a, b) => b.t - a.t); if (m.log.length > LOG) m.log.length = LOG;
+  }
+  // anh gửi quân / lái buôn tới một nơi đang theo dõi
+  DV.markSend = function (mv) {
+    if (!mv || mv.owner !== 0) return;
+    const m = DV.markAt(mv.tx, mv.ty); if (!m) return;
+    const n = mv.units ? mv.units.reduce((a, b) => a + b, 0) : 0;
+    push(m, { k: 'send', kind: mv.kind, t: mv.tStart != null ? mv.tStart : S().t, tEnd: mv.tEnd, n, hero: !!mv.hero, res: mv.res ? mv.res.reduce((a, b) => a + b, 0) : 0, from: mv.from });
+  };
+  // việc ghi được từ một báo cáo anh nhận: (nơi, việc)
+  function fromReport(r) {
+    const s = S(); const out = [];
+    if ((r.type === 'battle' || r.type === 'scout') && r.x != null) {
+      const a = r.att || {}; const kind = r.type === 'scout' ? 'scout' : r.kind;
+      const win = r.type === 'scout' ? !!r.ok : !!r.win;
+      out.push([r.x, r.y, { k: 'rep', kind, t: r.t, rid: r.id, me: a.pid === 0, who: a.name || '', win, alive: r.attAlive !== false }]);
+      // thành xuất quân của bên đánh (không phải anh): ghi "từ đây đánh …" vào nơi đó nếu anh theo dõi
+      const fv = a.vid != null ? s.villages[a.vid] : null;
+      if (fv && a.pid !== 0) out.push([fv.x, fv.y, { k: 'from', kind, t: r.t, rid: r.id, who: a.name || '', win, to: r.vname || '', toXY: DV.fmtXY(r.x, r.y), mine: !!(r.tv && s.villages[r.tv] && s.villages[r.tv].owner === 0) }]);
+    } else if (r.type === 'scouted' && r.fv != null) {
+      const fv = s.villages[r.fv]; const tv = r.vid != null ? s.villages[r.vid] : null;
+      if (fv) out.push([fv.x, fv.y, { k: 'from', kind: 'scout', t: r.t, rid: r.id, who: r.who || '', win: !!r.ok, to: tv ? tv.name : '', toXY: tv ? DV.fmtXY(tv.x, tv.y) : '', mine: true }]);
+    } else if (r.type === 'conquer' && r.vid != null) {
+      const v = s.villages[r.vid]; if (v) out.push([v.x, v.y, { k: 'conq', t: r.t, rid: r.id, me: v.owner === 0, who: s.players[v.owner] ? s.players[v.owner].name : '' }]);
+    }
+    return out;
+  }
+  DV.markFromReport = function (r) {
+    const s = S(); if (!s || !s.marks || !r) return;
+    for (const [x, y, e] of fromReport(r)) push(DV.markAt(x, y), e);
+  };
+  // lúc thêm vào danh sách: lấy lại các việc cũ từ báo cáo còn giữ
+  function backfill(m) {
+    const s = S();
+    for (const r of s.reports) for (const [x, y, e] of fromReport(r)) if (x === m.x && y === m.y) push(m, e);
+    for (const mv of Object.values(s.moves)) if (mv.owner === 0 && mv.tx === m.x && mv.ty === m.y && KIND[mv.kind]) DV.markSend(mv);
+  }
+  // các đoàn của anh đang trên đường tới nơi này
+  DV.markMoves = function (m) {
+    return Object.values(S().moves).filter(mv => mv.owner === 0 && mv.tx === m.x && mv.ty === m.y && KIND[mv.kind]).sort((a, b) => a.tEnd - b.tEnd);
+  };
+  // thời điểm việc gần nhất (để xếp danh sách)
+  DV.markLast = m => (m.log && m.log.length ? m.log[0].t : -1);
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
 <script>/* ui_base.js */
 // Giao diện phần 1: khung, vòng thời gian, lưu game, thanh trên, hộp thoại.
 (function () {
@@ -4309,8 +4393,8 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.16.4';
-  UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.17';
+  UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['marks', 'Theo dõi'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
     ST.onStart = false; ST.awayAt = 0; ST.idleAway = false; ST.lastInput = Date.now(); ST.wall = Date.now();
@@ -5122,6 +5206,7 @@ if(typeof module!=="undefined")module.exports=ART;
       }
       if (T.kind === 'oasis') { const o = s.oases[T.key]; if (o && o.owner) { const ov = s.villages[o.owner]; if (ov) { ctx.fillStyle = flagColor(ov); ctx.beginPath(); ctx.arc(X - g.tw * 0.18, Y + g.th * 0.1, 4 * ST.zoom + 2, 0, 7); ctx.fill(); ctx.strokeStyle = '#24160C'; ctx.stroke(); } } }
       if (ST.sel && ST.sel[0] === x && ST.sel[1] === y) diamond(ctx, X, Y, g, null, '#FFE08A', 3);
+      if (s.marks && s.marks[x + ',' + y]) { ctx.save(); const fs = Math.round(10 + 6 * ST.zoom); ctx.font = 'bold ' + fs + 'px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#24160C'; ctx.strokeText('★', X - g.tw * 0.26, Y - g.th * 0.55); ctx.fillStyle = '#FFD45A'; ctx.fillText('★', X - g.tw * 0.26, Y - g.th * 0.55); ctx.restore(); }
     }
     // đoàn quân đang đi trong tầm nhìn
     for (const m of Object.values(s.moves)) {
@@ -6857,6 +6942,139 @@ if(typeof module!=="undefined")module.exports=ART;
 })();
 
 </script>
+<script>/* ui_marks.js */
+// Trang Theo dõi (bản 1.17): danh sách thành / toạ độ anh quan tâm, ghi chú, việc gần nhất, nút ra lệnh nhanh.
+(function () {
+  const UI = window.UI, ST = UI.state, DV = window.DV;
+  const esc = UI.esc, N = DV.fmtN, C = () => window.CONFIG;
+  const KIND = DV.MARK_KIND;
+  const kl = k => (KIND[k] || k).toLowerCase();
+  const mid = m => m.x + '_' + m.y;   // dùng trong id của ô nhập
+
+  // một việc trong nhật ký → câu chữ (toạ độ "(x|y)" tự thành liên kết)
+  UI.markEvText = function (e) {
+    const s = DV.get(); const when = ' · ' + DV.fmtClock(e.t);
+    const rep = e.rid && s.reports.some(r => r.id === e.rid) ? ' <button class="mini" data-act="openRep" data-id="' + e.rid + '">Xem báo cáo</button>' : '';
+    if (e.k === 'send') {
+      const what = (e.n ? N(e.n) + ' lính' : '') + (e.hero ? (e.n ? ' + ' : '') + 'tướng' : '') + (e.res ? N(e.res) + ' tài nguyên' : '');
+      const fv = s.villages[e.from];
+      return 'Anh gửi <b>' + esc(KIND[e.kind] || e.kind) + '</b>' + (what ? ' (' + what + ')' : '') + (fv ? ' từ ' + esc(fv.name) : '') + when + (e.tEnd > s.t ? ', tới lúc ' + DV.fmtClock(e.tEnd) : '');
+    }
+    if (e.k === 'rep') {
+      const res = e.kind === 'scout' ? (e.win ? 'thành công' : 'thất bại') : (e.win ? 'thắng' : 'thua');
+      if (e.me) return '<b>' + esc(KIND[e.kind] || e.kind) + '</b> của anh: ' + res + when + rep;
+      return esc(e.who) + ' ' + kl(e.kind) + ' nơi này: ' + (e.kind === 'scout' ? res : (e.win ? 'bên đánh thắng' : 'bên thủ thắng')) + when + rep;
+    }
+    if (e.k === 'from') {
+      const res = e.kind === 'scout' ? (e.win ? 'do thám được' : 'bị chặn') : (e.win ? 'bên đánh thắng' : 'bên thủ thắng');
+      return 'Từ đây <b>' + esc(e.who) + '</b> ' + kl(e.kind) + ' ' + esc(e.to) + ' ' + esc(e.toXY) + (e.mine ? ' của anh' : '') + ': ' + res + when + rep;
+    }
+    if (e.k === 'conq') return (e.me ? 'Anh chiếm thành này' : esc(e.who) + ' chiếm thành này') + when + rep;
+    return '';
+  };
+  // tên, chủ, loại ô của một nơi
+  function where(m) {
+    const s = DV.get(); const T = DV.tile(m.x, m.y);
+    if (!T) return { title: 'Ngoài bản đồ', sub: '', kind: 'none' };
+    if (T.kind === 'village') {
+      const v = T.v; const p = s.players[v.owner]; const a = p && p.alliance ? s.alliances[p.alliance] : null;
+      const rel = v.owner === 0 ? 'thành của anh' : UI.relName(DV.relation(0, v.owner));
+      return { title: (v.capital ? '★ ' : '') + v.name + (v.cam ? ' · Cấm Thành' : ''), was: m.name0 && m.name0 !== v.name ? m.name0 : null,
+        sub: (p ? p.name : '') + (a ? ' [' + a.tag + ']' : '') + ' · dân ' + N(v.pop) + ' · ' + rel, kind: v.owner === 0 ? 'own' : 'village' };
+    }
+    if (T.kind === 'oasis') {
+      const o = s.oases[T.key]; const OT = C().oasisTypes[T.type]; const ov = o && o.owner ? s.villages[o.owner] : null;
+      return { title: OT.name, was: m.name0 || null, sub: ov ? 'thuộc ' + ov.name + ' của ' + s.players[ov.owner].name : 'bộ lạc hoang', kind: 'oasis' };
+    }
+    const L = C().layouts[T.layout];
+    return { title: 'Ô trống · ' + L.name + ' ' + L.n.join('-'), was: m.name0 || null, sub: m.name0 ? 'thành ' + m.name0 + ' không còn ở đây' : '', kind: 'valley' };
+  }
+  UI.markWhere = where;
+  function quick(m, w) {
+    const b = (k, t) => '<button class="mini" data-act="markGo" data-k="' + k + '" data-x="' + m.x + '" data-y="' + m.y + '">' + t + '</button>';
+    let h = b('', 'Bản đồ');
+    if (w.kind === 'village') h += b('scout', 'Do thám') + b('attack', 'Tấn công') + b('raid', 'Cướp') + b('reinforce', 'Viện trợ');
+    else if (w.kind === 'own') h += b('reinforce', 'Viện trợ') + b('move', 'Chuyển quân');
+    else if (w.kind === 'oasis') h += b('attack', 'Tấn công') + b('raid', 'Cướp');
+    else if (w.kind === 'valley') h += b('settle', 'Lập thành');
+    return h;
+  }
+  function card(m) {
+    const s = DV.get(); const v = UI.cur(); const w = where(m); const d = DV.dist(v.x, v.y, m.x, m.y);
+    const mv = DV.markMoves(m); const id = mid(m); const del = ST.form.mkDel === id;
+    const last = m.log && m.log.length ? m.log[0] : null;
+    const q = (w.title + ' ' + (w.was || '') + ' ' + w.sub + ' ' + m.note + ' ' + DV.fmtXY(m.x, m.y)).toLowerCase();
+    const fq = String(ST.form.mkq || '').toLowerCase().trim();
+    return '<li class="mkc" data-q="' + esc(q) + '" id="mk-' + id + '"' + (fq && !q.includes(fq) ? ' hidden' : '') + '><div class="mkh"><b>' + esc(w.title) + '</b> ' + esc(DV.fmtXY(m.x, m.y)) + ' <span class="muted small">· cách ' + esc(v.name) + ' ' + d.toFixed(1) + ' ô</span></div>' +
+      (w.sub || w.was ? '<div class="small">' + esc(w.sub) + (w.was ? ' <span class="muted">(lúc thêm tên là ' + esc(w.was) + ')</span>' : '') + '</div>' : '') +
+      '<div class="small mkl">' + (last ? 'Gần nhất: ' + UI.markEvText(last) : '<span class="muted">Chưa có việc gì với nơi này.</span>') + '</div>' +
+      (mv.length ? '<div class="small mkm">Đang đi: ' + mv.map(x => esc(KIND[x.kind]) + ' từ ' + esc((s.villages[x.from] || {}).name || '?') + ', tới lúc ' + DV.fmtClock(x.tEnd)).join('; ') + '</div>' : '') +
+      (m.log && m.log.length > 1 ? '<details class="small"><summary>Các việc trước (' + (m.log.length - 1) + ')</summary><ul class="list">' + m.log.slice(1).map(e => '<li>' + UI.markEvText(e) + '</li>').join('') + '</ul></details>' : '') +
+      '<div class="row wrap mkn"><input id="mkn-' + id + '" maxlength="' + DV.MARK_NOTE + '" placeholder="Ghi chú…" value="' + esc(m.note) + '" data-noxy><button class="mini" data-act="markNote" data-x="' + m.x + '" data-y="' + m.y + '">Lưu ghi chú</button></div>' +
+      '<div class="row wrap">' + quick(m, w) + (del ? '<button class="mini bad" data-act="markDel" data-x="' + m.x + '" data-y="' + m.y + '" data-sure="1">Bỏ thật</button><button class="mini" data-act="markDelNo">Thôi</button>' : '<button class="mini" data-act="markDel" data-x="' + m.x + '" data-y="' + m.y + '">Bỏ theo dõi</button>') + '</div></li>';
+  }
+  const SORTS = [['last', 'Việc gần nhất'], ['dist', 'Gần thành đang chọn'], ['name', 'Tên'], ['add', 'Mới thêm']];
+  UI.VIEWS.marks = function () {
+    const v = UI.cur(); const all = Object.values(DV.marks());
+    const by = SORTS.some(x => x[0] === ST.form.mksort) ? ST.form.mksort : 'last';
+    const nm = m => where(m).title.replace(/^★ /, '');
+    const list = all.slice().sort(by === 'dist' ? (a, b) => DV.dist(v.x, v.y, a.x, a.y) - DV.dist(v.x, v.y, b.x, b.y)
+      : by === 'name' ? (a, b) => nm(a).localeCompare(nm(b), 'vi')
+      : by === 'add' ? (a, b) => b.tAdd - a.tAdd
+      : (a, b) => DV.markLast(b) - DV.markLast(a) || b.tAdd - a.tAdd);
+    return '<section class="pad" id="marks"><h2>Theo dõi <span class="muted small">' + all.length + '/' + DV.MARK_MAX + '</span></h2>' +
+      '<p class="muted small">Lưu thành, bộ lạc hay ô trống anh quan tâm, kèm ghi chú. Game tự ghi việc gần nhất ở đó: lệnh anh gửi đi, kết quả trận và do thám trong báo cáo của anh, những lần thành đó đánh hay do thám anh. Chỉ ghi những gì anh đã biết, không lộ quân của ai. Thêm nhanh: bấm một ô trên bản đồ → ☆ Theo dõi.</p>' +
+      '<div class="row wrap" id="mkadd">X ' + UI.inp('mkx', '', 'inputmode="numeric" size="5" data-noxy') + ' Y ' + UI.inp('mky', '', 'inputmode="numeric" size="5" data-noxy') + ' ' + UI.inp('mknote', '', 'placeholder="Ghi chú (không bắt buộc)" maxlength="' + DV.MARK_NOTE + '" data-noxy') + '<button class="pri" data-act="markAddForm">Thêm</button></div>' +
+      (all.length ? '<div class="row wrap">Xếp theo <select id="mksort" data-inp="keep" data-after="markSort">' + SORTS.map(([k, t]) => '<option value="' + k + '"' + (k === by ? ' selected' : '') + '>' + t + '</option>').join('') + '</select> ' + UI.inp('mkq', '', 'placeholder="Tìm tên, chủ, ghi chú…" data-after="markFilter" data-noxy') + '</div>' : '') +
+      (list.length ? '<ul class="list mkl-list">' + list.map(card).join('') + '</ul>' : '<p class="muted">Chưa theo dõi nơi nào.</p>') + '</section>';
+  };
+  // ô trong bảng ô bản đồ
+  UI.markTileHtml = function (x, y) {
+    const m = DV.markAt(x, y);
+    if (!m) return '<div class="mk"><button class="mini" data-act="markAdd" data-x="' + x + '" data-y="' + y + '">☆ Theo dõi</button></div>';
+    const last = m.log && m.log.length ? m.log[0] : null;
+    return '<div class="mk on"><b>★ Đang theo dõi</b>' + (m.note ? ' · <i>' + esc(m.note) + '</i>' : '') +
+      '<div class="small">' + (last ? 'Gần nhất: ' + UI.markEvText(last) : '<span class="muted">Chưa có việc gì với nơi này.</span>') + '</div>' +
+      '<div class="row wrap"><button class="mini" data-act="markList">Mở danh sách Theo dõi</button><button class="mini" data-act="markDel" data-x="' + x + '" data-y="' + y + '" data-sure="1" data-tile="1">Bỏ theo dõi</button></div></div>';
+  };
+  const orig = UI.tilePanel;
+  UI.tilePanel = function (x, y) {
+    const h = orig(x, y); const i = h.indexOf('</p>');
+    return i < 0 ? h + UI.markTileHtml(x, y) : h.slice(0, i + 4) + UI.markTileHtml(x, y) + h.slice(i + 4);
+  };
+
+  // ---------- thao tác ----------
+  const rerender = () => { if (ST.panel && ST.panel.t === 'tile') UI.reopenPanel(); if (ST.view === 'marks') UI.render(); };
+  UI.ACT.markAdd = el => { const r = DV.addMark(+el.dataset.x, +el.dataset.y); UI.toast(r.ok ? (r.had ? 'Nơi này đã có trong danh sách' : 'Đã thêm vào Theo dõi') : r.why, r.ok ? 'ok' : 'bad'); UI.save && UI.save(); rerender(); };
+  UI.ACT.markAddForm = () => {
+    const r = DV.addMark(ST.form.mkx, ST.form.mky, ST.form.mknote);
+    if (!r.ok) return UI.toast(r.why, 'bad');
+    UI.toast(r.had ? 'Nơi này đã có trong danh sách' + (ST.form.mknote ? ', đã cập nhật ghi chú' : '') : 'Đã thêm ' + DV.fmtXY(r.m.x, r.m.y) + ' vào Theo dõi', 'ok');
+    ST.form.mkx = ''; ST.form.mky = ''; ST.form.mknote = ''; UI.save && UI.save(); UI.render();
+  };
+  UI.ACT.markNote = el => { const inp = UI.$('#mkn-' + el.dataset.x + '_' + el.dataset.y); const r = DV.noteMark(+el.dataset.x, +el.dataset.y, inp ? inp.value : ''); UI.toast(r.ok ? 'Đã lưu ghi chú' : r.why, r.ok ? 'ok' : 'bad'); UI.save && UI.save(); };
+  UI.ACT.markDel = el => {
+    const x = +el.dataset.x, y = +el.dataset.y;
+    if (!el.dataset.sure) { ST.form.mkDel = x + '_' + y; return UI.render(); }
+    const r = DV.delMark(x, y); ST.form.mkDel = null; UI.toast(r.ok ? 'Đã bỏ theo dõi ' + DV.fmtXY(x, y) : r.why, r.ok ? 'ok' : 'bad'); UI.save && UI.save(); rerender();
+  };
+  UI.ACT.markDelNo = () => { ST.form.mkDel = null; UI.render(); };
+  UI.ACT.markSort = () => UI.render();
+  UI.ACT.markList = () => { UI.closeModal(); ST.view = 'marks'; UI.render(); };
+  UI.ACT.markFilter = el => {
+    const q = String(el.value || '').toLowerCase().trim();
+    for (const li of document.querySelectorAll('#marks .mkc')) li.hidden = !!q && !li.dataset.q.includes(q);
+  };
+  // mở bản đồ tại nơi đó; có lệnh thì mở sẵn bảng gửi quân
+  UI.ACT.markGo = el => {
+    const x = +el.dataset.x, y = +el.dataset.y, k = el.dataset.k;
+    ST.view = 'map'; ST.mapX = x; ST.mapY = y; ST.sel = [x, y]; ST.panel = { t: 'tile', x, y };
+    if (k) { ST.form.sx = String(x); ST.form.sy = String(y); ST.form.skind = k; ST.form.tileSend = x + ',' + y; } else ST.form.tileSend = null;
+    UI.render(); UI.reopenPanel();
+  };
+})();
+
+</script>
 <script>/* ui_guide.js */
 // Hướng dẫn cho người chơi mới: giải thích mọi chi tiết của game (không có mẹo chơi).
 // Số liệu lấy thẳng từ CONFIG nên luôn khớp với luật đang chạy.
@@ -6939,6 +7157,7 @@ if(typeof module!=="undefined")module.exports=ART;
       ['Ruộng', '18 ô ruộng mỏ quanh thành (gỗ, gạch, sắt, lúa). Bấm một ô để xem và nâng cấp.'],
       ['Thành', 'Lưới công trình trong thành, tường thành và Đại bản doanh ngoài cổng. Bấm ô trống để xây mới, bấm công trình để mở bảng của nó.'],
       ['Bản đồ', 'Thế giới quanh thành. Bấm một ô để xem và ra lệnh. Dưới bản đồ có Danh sách thành kèm tọa độ.'],
+      ['Theo dõi', 'Danh sách thành, bộ lạc, ô trống anh quan tâm: ghi chú, việc gần nhất, nút ra lệnh nhanh (xem mục Bản đồ → Theo dõi).'],
       ['Quân', 'Dòng Đình chiến; quân ở nhà các thành; Gộp / tách quân; Quân viện trợ (gọi về, trả về); quân địch đang tới; đoàn của anh.'],
       ['Tướng', 'Tướng đang dùng, tướng dự bị, điểm, máu, kinh nghiệm, công pháp.'],
       ['Giang Hồ', 'Bảng bí kíp (ai đang giữ cuốn nào) và Giang Hồ Thương Hội.'],
@@ -7203,6 +7422,17 @@ if(typeof module!=="undefined")module.exports=ART;
       'Bấm một ô để xem thông tin và các lệnh có thể làm với ô đó: Tấn công, Cướp, Do thám, Viện trợ, Gửi tài nguyên (thành người khác); Chọn thành này, Chuyển quân sang, Viện trợ, Gửi tài nguyên (thành của anh); Lập thành (ô trống).',
       'Bảng thành của người khác có mục “Các thành của …” liệt kê mọi thành của người đó kèm tọa độ.',
       'Dưới bản đồ có Danh sách thành: lọc Của anh, Gần đây (trong 25 ô), Liên minh, Tất cả, và ô tìm theo tên thành hoặc người chơi. Thành của anh ghi thêm quân ở nhà, số đoàn đang tới, nút Chọn và nút Đổi tên.',
+    ]) +
+    h4('Theo dõi') + ul([
+      'Lưu tối đa ' + DV.MARK_MAX + ' nơi: thành, bộ lạc hay ô trống. Thêm bằng nút ☆ Theo dõi trong bảng ô trên bản đồ, hoặc nhập toạ độ X, Y ở trang Theo dõi. Nơi đang theo dõi có ngôi sao vàng trên bản đồ.',
+      'Mỗi nơi có một ghi chú (tối đa ' + DV.MARK_NOTE + ' ký tự), sửa và bấm Lưu ghi chú.',
+      'Game tự ghi việc gần nhất ở đó: lệnh anh gửi tới (Tấn công, Cướp, Do thám, Viện trợ, Chuyển quân, Lập thành, Gửi tài nguyên, kèm số lính và giờ tới), kết quả trận và do thám trong báo cáo của anh, trận của đồng minh được chia sẻ cho anh, những lần thành đó đánh hay do thám thành anh, lần thành đó bị chiếm. Giữ ' + DV.MARK_LOG + ' việc mới nhất; việc nào còn báo cáo thì có nút Xem báo cáo.',
+      'Dòng Đang đi liệt kê các đoàn của anh đang trên đường tới nơi đó.',
+      'Chỉ ghi những gì anh đã biết từ lệnh và báo cáo của mình; danh sách không cho biết quân hay tài nguyên thật của ai.',
+      'Thêm một nơi đã từng đánh hay do thám: game lấy lại các việc cũ từ báo cáo còn giữ.',
+      'Mỗi nơi có nút Bản đồ (mở ô đó) và nút lệnh nhanh: thành người khác có Do thám, Tấn công, Cướp, Viện trợ; thành của anh có Viện trợ, Chuyển quân; bộ lạc có Tấn công, Cướp; ô trống có Lập thành. Bấm là mở bản đồ với bảng gửi quân điền sẵn lệnh và toạ độ.',
+      'Xếp theo việc gần nhất, khoảng cách tới thành đang chọn, tên hoặc lúc thêm; ô tìm lọc theo tên thành, chủ, ghi chú, toạ độ. Bỏ theo dõi phải bấm thêm Bỏ thật.',
+      'Danh sách lưu cùng ván chơi (cả bản lưu ra tệp và bản đồng bộ).',
     ]) +
     h4('Thung lũng (ô trống)') + p('Ô trống lập thành được. Bấm vào ô trống để xem kiểu ruộng của nó (xem bảng kiểu thung lũng ở mục Tài nguyên).') +
     h4('Bộ lạc thú') +

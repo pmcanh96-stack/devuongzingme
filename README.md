@@ -37,6 +37,10 @@ Mỗi lúc chỉ dùng 1 tướng. Trang Tướng → **Điều tướng**: ch�
 
 Mọi môn võ đều có tác dụng thật lên quân chứ không chỉ lên riêng tướng: môn công tăng công cả đoàn tướng dẫn đi, môn thủ tăng thủ quân trong thành tướng đang ở, mỗi môn một vai riêng (Long Tượng mạnh công nhất, Dịch Cân mạnh thủ nhất, Cửu Âm vừa công vừa thủ, Độc Cô bỏ qua tường, Thiên Sơn giảm quân chết khi thắng…). Trang Tướng có dòng **Tác dụng lên quân** cộng sẵn mọi môn đang vận. Thần công học từ cấp 35, tướng lên cấp nhanh hơn trước (cấp 35 cần 18.900 kinh nghiệm); bản lưu cũ mở lại thì tướng tự lên đúng cấp.
 
+## Theo dõi
+
+Trang **Theo dõi** (ngay sau Bản đồ) lưu tối đa 200 thành, bộ lạc hay ô trống anh quan tâm, mỗi nơi một ghi chú. Thêm bằng nút ☆ Theo dõi khi bấm một ô trên bản đồ, hoặc nhập toạ độ. Game tự ghi việc gần nhất ở đó: lệnh anh gửi (tấn công, cướp, do thám, viện trợ, gửi tài nguyên…), kết quả trận và do thám, những lần thành đó đánh hay do thám anh, kèm nút Xem báo cáo; dòng Đang đi cho biết đoàn nào đang tới. Có nút ra lệnh nhanh, xếp theo việc gần nhất / khoảng cách / tên, ô tìm. Nơi đang theo dõi có ngôi sao vàng trên bản đồ. Chỉ ghi những gì anh đã biết, không lộ quân của ai.
+
 ## Tên thành
 
 Mỗi thành trên bản đồ có tên riêng, không trùng nhau. Ván từ bản cũ: thành của máy bị trùng tên được đổi tên một lần lúc mở ván (thành gần anh nhất giữ tên cũ, thành của anh không bị đổi), có báo cáo ghi rõ tên cũ, toạ độ và tên mới.
@@ -121,4 +125,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.16.4. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.17. Toàn bộ game nằm trong một tệp `index.html`.
