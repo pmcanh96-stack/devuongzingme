@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đế Vương</title>
-<meta name="claude:search" content="Game chiến thuật xây làng kiểu Travian chơi offline với máy, làm lại game Đế Vương trên Zing Me. Chọn tộc Sunda, Arabia hoặc Mongo, nâng ruộng mỏ, xây công trình, luyện quân, đánh bộ lạc, lập liên minh và tranh xây Đế Đài ở Trung Tâm bản đồ. Đồ hoạ isometric vẽ tay, tướng luyện công pháp Kim Dung, 15 tính cách máy.">
+<meta name="claude:search" content="Game chiến thuật xây làng kiểu Travian chơi offline với máy, làm lại game Đế Vương trên Zing Me. Chọn tộc Sunda, Arabia hoặc Mongo, nâng ruộng mỏ, xây công trình, luyện quân, đánh bộ lạc, lập liên minh và tranh xây Đế Đài ở Trung Tâm bản đồ. Đồ hoạ isometric vẽ tay, tướng luyện công pháp Kim Dung, 17 tính cách máy.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -409,53 +409,65 @@ if(typeof module!=="undefined")module.exports=ART;
       heroHunt: 0.35, huntRatio: 2.2, huntBig: false, heroRaid: true, heroPts: ['s', 's', 'o', 'r'], heroPick: 'off', cult: 0, conquer: false, campaign: false, nearCenter: false,
       alliance: 'joiner', joinMul: 1, buyManual: 0, barterP: 0.25, feedP: 0.5, relocInward: 0, relocFlee: 0.1, fakeP: 0, fakeAlways: false, dodge: 'kho', scoutAlways: false,
       protectAllies: 0.1, richSpot: false, betrayDay: 0, siegeTargets: null, marketMul: 1, plan: [],
+      // bản 1.18 — kinh nghiệm người chơi Travian:
+      // multi: số đoàn cướp tối đa mỗi lượt vào game (danh sách mồi); sizeRaid: chia quân vừa đủ thắng và vừa đủ chở của;
+      // scoutFirst: chưa có tin mới (freshH giờ) thì do thám trước khi cướp; logoff: trước khi vắng mặt tiêu bớt của để khỏi tràn kho và khỏi bị cướp;
+      // chiefs: số thuyết khách nuôi sẵn; wave: chiếm thành bằng một đợt quét rồi các đợt thuyết khách nối đuôi;
+      // snipe: xác suất kéo quân thủ từ thành mình sang giữ thành mình đang bị đánh, kể cả chen vào giữa các đợt; hybrid: một thành rèn quân công, các thành khác luyện quân thủ
+      multi: 1, sizeRaid: false, scoutFirst: false, freshH: 36, logoff: true, calmDef: 1, chiefs: 1, wave: false, snipe: 0, hybrid: false,
     },
     personalities: {
-      nong_dan: { name: 'Nông dân', w: 14, short: 'chăm ruộng, ít quân, hiếm khi đánh ai', desc: 'Dồn của vào ruộng và kho, quân ít và thiên về thủ. Chỉ đánh khi thật dư sức. Mồi ngon để cướp nếu thành không có hầm ngầm.',
-        share: 0.12, cropK: 0.08, wantV: 4, research: 'def', train: 'def', hitP: 0.05, heroHunt: 0, heroRaid: false, heroPts: ['r', 's', 'd'], plan: [[2, ['F', 2]], [5, ['ham_ngam', 6]], [12, ['F', 6]]] },
-      cuop: { name: 'Cướp', w: 10, short: 'đi cướp liên tục từ sớm', desc: 'Luyện quân công từ sớm và đi cướp các thành gần. Quay lại nhanh sau 3 giờ. Không đổi sang thủ dù bị đánh nhiều.',
-        share: 0.5, cropK: 0.16, hitP: 0.65, cd: 3, defWhenHit: false, plan: [[4, ['doanh_trai', 3]], [9, ['hoc_vien', 5]], [10, ['lo_ren', 3]], [11, ['trai_ngua', 5]], [15, ['doanh_trai', 8]]] },
-      thu_thanh: { name: 'Thủ thành', w: 9, short: 'tường cao, quân thủ, trả đũa khi bị đánh', desc: 'Tường cao, quân thủ dày. Chỉ đi đánh ai đã đánh mình từ 2 lần. Hay sang giúp đồng minh bị vây.',
-        share: 0.38, cropK: 0.14, research: 'def', train: 'def', hitP: 0.15, needAgg: 2, heroPts: ['s', 'd', 'd', 'r'], heroPick: 'def', protectAllies: 0.3, plan: [[6, ['tuong_thanh', 5]], [12, ['tuong_thanh', 10]], [16, ['doanh_trai', 5]], [24, ['tuong_thanh', 14]]] },
-      ba_vuong: { name: 'Bá vương', w: 7, short: 'dựng nghiệp lớn gần Trung Tâm, đánh chiếm và tranh Đế Đài', desc: 'Khởi đầu gần Trung Tâm, làm kinh tế 25 ngày rồi luyện đại quân, lập liên minh, chiếm thành bằng thuyết khách và dồn quân đánh Cấm Thành.',
+      nong_dan: { name: 'Nông dân', w: 12, short: 'chăm ruộng, ít quân, hiếm khi đánh ai', desc: 'Dồn của vào ruộng và kho, quân ít và thiên về thủ. Chỉ đánh khi thật dư sức. Mồi ngon để cướp nếu thành không có hầm ngầm.',
+        share: 0.12, calmDef: 0.45, cropK: 0.08, wantV: 4, research: 'def', train: 'def', hitP: 0.05, heroHunt: 0, heroRaid: false, heroPts: ['r', 's', 'd'], plan: [[2, ['F', 2]], [5, ['ham_ngam', 6]], [12, ['F', 6]]] },
+      cuop: { name: 'Cướp', w: 9, short: 'đi cướp liên tục từ sớm', desc: 'Luyện quân công từ sớm và đi cướp các thành gần. Quay lại nhanh sau 3 giờ. Không đổi sang thủ dù bị đánh nhiều.',
+        share: 0.5, cropK: 0.16, hitP: 0.65, cd: 3, defWhenHit: false, multi: 3, sizeRaid: true, scoutFirst: true, freshH: 24, scoutN: 10, plan: [[4, ['doanh_trai', 3]], [9, ['hoc_vien', 5]], [10, ['lo_ren', 3]], [11, ['trai_ngua', 5]], [15, ['doanh_trai', 8]]] },
+      thu_thanh: { name: 'Thủ thành', w: 8, short: 'tường cao, quân thủ, trả đũa khi bị đánh', desc: 'Tường cao, quân thủ dày. Chỉ đi đánh ai đã đánh mình từ 2 lần. Hay sang giúp đồng minh bị vây.',
+        share: 0.38, calmDef: 0.8, cropK: 0.14, research: 'def', train: 'def', hitP: 0.15, needAgg: 2, heroPts: ['s', 'd', 'd', 'r'], heroPick: 'def', protectAllies: 0.3, snipe: 0.7, scoutN: 10, plan: [[6, ['tuong_thanh', 5]], [12, ['tuong_thanh', 10]], [16, ['doanh_trai', 5]], [24, ['tuong_thanh', 14]]] },
+      ba_vuong: { name: 'Bá vương', w: 6, short: 'dựng nghiệp lớn gần Trung Tâm, đánh chiếm và tranh Đế Đài', desc: 'Khởi đầu gần Trung Tâm, làm kinh tế 25 ngày rồi luyện đại quân, lập liên minh, chiếm thành bằng thuyết khách và dồn quân đánh Cấm Thành.',
         share: 0.42, shareEarlyMul: 0.5, lateBloom: true, cropK: 0.14, wantV: 9, train: 'mix', scoutN: 15, ram: [20, 0.3], cata: [30, 0.2], hitP: 0.5, hitPEarly: 0.1, range: 60, ratio: 1.6, frac: 0.8, attackP: 0.4, cult: 0.25,
-        conquer: true, campaign: true, nearCenter: true, alliance: 'leader', buyManual: 0.35, relocInward: 0.05, relocFlee: 0, richSpot: true,
-        plan: [[8, ['doanh_trai', 3]], [14, ['hoc_vien', 5]], [20, ['dai_su_quan', 3]], [21, ['cung_dien', 10]], [26, ['tuong_phu', 10]], [30, ['dai_ban_doanh', 10]], [36, ['hoc_vien', 20]], [44, ['cong_xuong', 10]]] },
-      thuong_nhan: { name: 'Thương nhân', w: 7, short: 'buôn bán giỏi, chợ to, rao hàng giá hời', desc: 'Chợ cấp cao, đổi hàng với mọi người. Rao nhiều đơn ở chợ cho anh với giá hời. Ít quân, mua bí kíp bằng của dư.',
-        share: 0.15, wantV: 4, research: 'def', train: 'def', hitP: 0.04, heroHunt: 0.15, buyManual: 0.4, barterP: 0.8, feedP: 0.8, marketMul: 2.5, plan: [[3, ['cho', 3]], [8, ['cho', 8]], [14, ['dai_su_quan', 3]], [20, ['cho', 15]], [28, ['cho', 20]]] },
-      hiep_khach: { name: 'Hiệp khách', w: 6, short: 'tướng mạnh, săn thú, mê công pháp', desc: 'Mọi thứ xoay quanh tướng: săn bộ lạc thú liên tục để lên cấp, bế quan luyện công, mua bí kíp. Quân chủ yếu là kỵ để đi cùng tướng.',
+        conquer: true, campaign: true, nearCenter: true, alliance: 'leader', buyManual: 0.35, relocInward: 0.05, relocFlee: 0, richSpot: true, multi: 2, sizeRaid: true, scoutFirst: true, chiefs: 2, wave: true, snipe: 0.3,
+        plan: [[8, ['doanh_trai', 3]], [14, ['hoc_vien', 5]], [20, ['dai_su_quan', 3]], [21, ['cung_dien', 10]], [26, ['tuong_phu', 10]], [30, ['dai_ban_doanh', 10]], [36, ['hoc_vien', 20]], [40, ['cung_dien', 20]], [44, ['cong_xuong', 10]]] },
+      thuong_nhan: { name: 'Thương nhân', w: 6, short: 'buôn bán giỏi, chợ to, rao hàng giá hời', desc: 'Chợ cấp cao, đổi hàng với mọi người. Rao nhiều đơn ở chợ cho anh với giá hời. Ít quân, mua bí kíp bằng của dư.',
+        share: 0.15, calmDef: 0.45, wantV: 4, research: 'def', train: 'def', hitP: 0.04, heroHunt: 0.15, buyManual: 0.4, barterP: 0.8, feedP: 0.8, marketMul: 2.5, plan: [[3, ['cho', 3]], [8, ['cho', 8]], [14, ['dai_su_quan', 3]], [20, ['cho', 15]], [28, ['cho', 20]]] },
+      hiep_khach: { name: 'Hiệp khách', w: 5, short: 'tướng mạnh, săn thú, mê công pháp', desc: 'Mọi thứ xoay quanh tướng: săn bộ lạc thú liên tục để lên cấp, bế quan luyện công, mua bí kíp. Quân chủ yếu là kỵ để đi cùng tướng.',
         share: 0.38, train: 'cav', hitP: 0.12, heroHunt: 0.75, huntRatio: 2.8, huntBig: true, cult: 0.22, buyManual: 0.6, heroPts: ['s', 's', 'o', 'r', 'r'], plan: [[6, ['tuong_phu', 3]], [10, ['tuong_phu', 8]], [14, ['trai_ngua', 5]], [22, ['tuong_phu', 15]]] },
-      khai_hoang: { name: 'Khai hoang', w: 7, short: 'lập thành mới liên tục', desc: 'Lên Cung điện sớm, dồn danh vọng để lập 8 đến 10 thành, chọn thung lũng nhiều lúa. Quân vừa đủ giữ nhà.',
-        share: 0.15, wantV: 10, train: 'def', hitP: 0.08, richSpot: true, plan: [[3, ['F', 3]], [9, ['dai_su_quan', 1]], [10, ['cung_dien', 10]], [16, ['F', 6]], [22, ['cung_dien', 15]], [30, ['cung_dien', 20]]] },
-      muu_si: { name: 'Mưu sĩ', w: 6, short: 'do thám kỹ, chỉ đánh trận chắc thắng, biết né và đánh giả', desc: 'Luôn do thám trước, chỉ ra quân khi sức công gấp gần 3 lần. Ở mọi mức khó đều biết né quân và gửi đoàn giả để đánh lạc hướng.',
-        share: 0.35, scoutN: 12, hitP: 0.35, ratio: 2.8, frac: 0.75, attackP: 0.2, cult: 0.15, fakeP: 0.5, fakeAlways: true, dodge: 'always', scoutAlways: true, plan: [[7, ['doanh_trai', 3]], [10, ['hoc_vien', 5]], [16, ['dai_su_quan', 3]], [22, ['lo_ren', 8]]] },
+      khai_hoang: { name: 'Khai hoang', w: 6, short: 'lập thành mới liên tục', desc: 'Lên Cung điện sớm, dồn danh vọng để lập 8 đến 10 thành, chọn thung lũng nhiều lúa. Quân vừa đủ giữ nhà.',
+        share: 0.15, calmDef: 0.4, wantV: 10, train: 'def', hitP: 0.08, richSpot: true, plan: [[3, ['F', 3]], [9, ['dai_su_quan', 1]], [10, ['cung_dien', 10]], [16, ['F', 6]], [22, ['cung_dien', 15]], [30, ['cung_dien', 20]]] },
+      muu_si: { name: 'Mưu sĩ', w: 5, short: 'do thám kỹ, chỉ đánh trận chắc thắng, biết né và đánh giả', desc: 'Luôn do thám trước, chỉ ra quân khi sức công gấp gần 3 lần. Ở mọi mức khó đều biết né quân và gửi đoàn giả để đánh lạc hướng.',
+        share: 0.35, scoutN: 12, hitP: 0.35, ratio: 2.8, frac: 0.75, attackP: 0.2, cult: 0.15, fakeP: 0.5, fakeAlways: true, dodge: 'always', scoutAlways: true, multi: 2, sizeRaid: true, scoutFirst: true, freshH: 12, snipe: 0.4, plan: [[7, ['doanh_trai', 3]], [10, ['hoc_vien', 5]], [16, ['dai_su_quan', 3]], [22, ['lo_ren', 8]]] },
       cuong_chien: { name: 'Cuồng chiến', w: 5, short: 'dốc hết vào quân, đánh ồ ạt từ sớm', desc: 'Bỏ bê kinh tế, dốc của luyện quân từ những ngày đầu và tấn công liên tục, kể cả khi phải đổi nhiều quân. Lúa dễ thiếu, quân dễ chết đói.',
-        share: 0.62, cropK: 0.04, defWhenHit: false, hitP: 0.8, range: 30, cd: 4, ratio: 1.3, frac: 0.9, attackP: 0.6, dodge: 'never', heroPts: ['s', 's', 's', 'o'], relocFlee: 0,
+        share: 0.62, cropK: 0.04, defWhenHit: false, hitP: 0.8, range: 30, cd: 4, ratio: 1.3, frac: 0.9, attackP: 0.6, dodge: 'never', heroPts: ['s', 's', 's', 'o'], relocFlee: 0, multi: 2,
         plan: [[2, ['dai_ban_doanh', 1]], [3, ['doanh_trai', 5]], [5, ['hoc_vien', 3]], [8, ['lo_ren', 5]], [12, ['doanh_trai', 10]]] },
-      bao_thu: { name: 'Ân oán', w: 7, short: 'hiền nếu không ai động vào, đã bị đánh thì trả thù tới cùng', desc: 'Yên ổn làm ăn, không đụng ai. Ai đánh nó dù một lần sẽ bị nhớ cả tuần và bị đánh trả dồn dập bằng tấn công thật.',
-        share: 0.32, hitP: 0.4, needAgg: 1, aggBonus: 3, grudgeDays: 7, ratio: 1.5, frac: 0.85, attackP: 0.6, cd: 4, relocFlee: 0, plan: [[6, ['tuong_thanh', 5]], [9, ['doanh_trai', 5]], [14, ['hoc_vien', 8]]] },
+      bao_thu: { name: 'Ân oán', w: 6, short: 'hiền nếu không ai động vào, đã bị đánh thì trả thù tới cùng', desc: 'Yên ổn làm ăn, không đụng ai. Ai đánh nó dù một lần sẽ bị nhớ cả tuần và bị đánh trả dồn dập bằng tấn công thật.',
+        share: 0.32, hitP: 0.4, needAgg: 1, aggBonus: 3, grudgeDays: 7, ratio: 1.5, frac: 0.85, attackP: 0.6, cd: 4, relocFlee: 0, multi: 2, snipe: 0.3, plan: [[6, ['tuong_thanh', 5]], [9, ['doanh_trai', 5]], [14, ['hoc_vien', 8]]] },
       minh_chu: { name: 'Minh chủ', w: 5, short: 'lập liên minh lớn, sang cứu đồng minh, kéo cả hội đi đánh', desc: 'Lên Đại sứ quán sớm, lập liên minh và mời nhiều người. Thấy đồng minh, kể cả anh, sắp bị đánh thì gửi quân sang giữ. Về sau dẫn cả liên minh tranh Cấm Thành.',
-        share: 0.32, wantV: 5, train: 'mix', hitP: 0.25, alliance: 'leader', protectAllies: 0.8, campaign: true, relocInward: 0.03, buyManual: 0.2, plan: [[6, ['dai_su_quan', 3]], [12, ['dai_su_quan', 8]], [20, ['dai_su_quan', 12]], [30, ['cung_dien', 10]]] },
+        share: 0.32, wantV: 5, train: 'mix', hitP: 0.25, alliance: 'leader', protectAllies: 0.8, campaign: true, relocInward: 0.03, buyManual: 0.2, multi: 2, snipe: 0.6, plan: [[6, ['dai_su_quan', 3]], [12, ['dai_su_quan', 8]], [20, ['dai_su_quan', 12]], [30, ['cung_dien', 10]]] },
       an_si: { name: 'Ẩn sĩ', w: 5, short: 'đóng cửa ở ẩn, tường và hầm thật dày', desc: 'Không liên minh, không đi đánh, gần như không ra khỏi thành. Tường cấp cao, nhiều hầm ngầm nên cướp gần như không được gì. Bị dồn ép thì dời thành đi chỗ khác.',
-        share: 0.22, research: 'def', train: 'def', hitP: 0.02, needAgg: 3, startDay: 30, heroHunt: 0.1, heroRaid: false, heroPick: 'def', heroPts: ['d', 'r', 'r'], alliance: 'loner', joinMul: 0, relocFlee: 0.25,
+        share: 0.22, calmDef: 0.6, research: 'def', train: 'def', hitP: 0.02, needAgg: 3, startDay: 30, heroHunt: 0.1, heroRaid: false, heroPick: 'def', heroPts: ['d', 'r', 'r'], alliance: 'loner', joinMul: 0, relocFlee: 0.25, scoutN: 15, snipe: 0.5,
         plan: [[3, ['ham_ngam', 5]], [6, ['tuong_thanh', 8]], [10, ['ham_ngam', 10]], [14, ['tuong_thanh', 14]], [20, ['tuong_thanh', 20]]] },
       du_muc: { name: 'Du mục', w: 5, short: 'kỵ binh đi cướp thật xa, đến nhanh đi nhanh', desc: 'Toàn kỵ binh, cướp những thành cách 60 đến 70 ô mà thành gần không ngờ tới. Quay lại sau 2 giờ, mang đi gần hết quân.',
-        share: 0.45, train: 'cav', research: 'cav', hitP: 0.55, range: 70, cd: 2, frac: 0.85, plan: [[5, ['trai_ngua', 3]], [8, ['hoc_vien', 5]], [10, ['trai_ngua', 8]], [16, ['lo_ren', 8]], [22, ['trai_ngua', 14]]] },
+        share: 0.45, train: 'cav', research: 'cav', hitP: 0.55, range: 70, cd: 2, frac: 0.85, multi: 3, sizeRaid: true, freshH: 48, plan: [[5, ['trai_ngua', 3]], [8, ['hoc_vien', 5]], [10, ['trai_ngua', 8]], [16, ['lo_ren', 8]], [22, ['trai_ngua', 14]]] },
       cong_thanh: { name: 'Công thành', w: 4, short: 'xe phá thành và máy bắn đá, nhắm vào kho', desc: 'Nghiên cứu xe phá thành, máy bắn đá sớm. Tấn công thật để phá tường, bắn kho và kho lương cho kẻ thù suy yếu rồi mới cướp.',
         share: 0.42, ram: [60, 0.6], cata: [80, 0.6], hitP: 0.35, ratio: 1.8, attackP: 0.7, siegeTargets: ['kho', 'kho_luong', 'tuong_thanh'], research: 'siege',
         plan: [[10, ['hoc_vien', 10]], [14, ['cong_xuong', 5]], [18, ['hoc_vien', 15]], [20, ['cong_xuong', 10]], [30, ['cong_xuong', 15]]] },
       phan_tac: { name: 'Kiêu hùng', w: 3, short: 'đánh kẻ yếu, vào liên minh rồi trở mặt', desc: 'Nhắm vào thành yếu, ít quân. Xin vào liên minh để được che chở, đủ mạnh thì bỏ liên minh và quay sang đánh đồng minh cũ yếu nhất. Về sau cũng chiếm thành.',
-        share: 0.4, hitP: 0.45, weakMul: 2, ratio: 1.7, attackP: 0.3, conquer: true, joinMul: 1.6, betrayDay: 25, humanMul: 1.2, wantV: 5,
+        share: 0.4, hitP: 0.45, weakMul: 2, ratio: 1.7, attackP: 0.3, conquer: true, joinMul: 1.6, betrayDay: 25, humanMul: 1.2, wantV: 5, multi: 2, sizeRaid: true, scoutFirst: true, chiefs: 2, wave: true,
         plan: [[6, ['doanh_trai', 5]], [12, ['dai_su_quan', 3]], [18, ['trai_ngua', 5]], [24, ['cung_dien', 10]], [28, ['hoc_vien', 15]], [32, ['dai_ban_doanh', 10]], [36, ['hoc_vien', 20]], [40, ['cung_dien', 20]]] },
+      luc_lam: { name: 'Lục lâm', w: 5, short: 'cướp nhỏ mà nhiều nơi, do thám trước, ít mất quân', desc: 'Giữ danh sách mồi: các thành ít quân, nhiều của gần nhà. Do thám trước khi cướp, chia quân thành nhiều toán nhỏ vừa đủ chở của, mỗi lần vào game cướp năm sáu nơi cùng lúc. Toán nào mất quân thì bỏ mồi đó vài ngày. Hầm ngầm sâu, trước khi đi vắng tiêu hết của.',
+        share: 0.45, cropK: 0.12, hitP: 0.75, range: 25, cd: 2, ratio: 2.6, frac: 0.8, multi: 6, sizeRaid: true, scoutFirst: true, freshH: 18, scoutN: 14, defWhenHit: false, dodge: 'always', heroPts: ['s', 's', 'r'],
+        plan: [[3, ['doanh_trai', 3]], [5, ['ham_ngam', 5]], [8, ['hoc_vien', 5]], [11, ['trai_ngua', 5]], [14, ['ham_ngam', 10]], [18, ['doanh_trai', 8]]] },
+      tran_thu: { name: 'Trấn thủ', w: 5, short: 'một thành rèn quân công, các thành khác giữ quân thủ, chen quân cứu thành', desc: 'Chơi kiểu “búa và đe”: thủ đô luyện quân công đi đánh, các thành con luyện quân thủ. Thấy thành mình hay đồng minh sắp bị đánh nhiều đợt thì kéo quân thủ sang, chen vào giữa các đợt nếu không kịp đợt đầu.',
+        share: 0.4, train: 'mix', hybrid: true, wantV: 5, hitP: 0.3, ratio: 2.0, attackP: 0.35, multi: 2, sizeRaid: true, scoutFirst: true, snipe: 0.9, protectAllies: 0.6, scoutN: 10, heroPts: ['s', 'o', 'd', 'r'],
+        plan: [[6, ['doanh_trai', 3]], [10, ['tuong_thanh', 5]], [14, ['dai_su_quan', 3]], [18, ['trai_ngua', 5]], [22, ['cung_dien', 10]], [26, ['tuong_thanh', 10]]] },
     },
     // Kịch bản thế giới: nhân tỉ lệ các tính cách khi tạo ván
     scenarios: {
       ngau_nhien: { name: 'Ngẫu nhiên', desc: 'Đủ mọi tính cách theo tỉ lệ thường', mul: {} },
-      bach_gia: { name: 'Bách gia tranh minh', desc: 'Chia đều mọi tính cách, ván nào cũng gặp đủ 15 kiểu máy', even: true, mul: {} },
-      thai_binh: { name: 'Thái bình thịnh trị', desc: 'Phần lớn máy hiền, lo làm ăn, đánh nhau ít', mul: { nong_dan: 2, thuong_nhan: 2.5, an_si: 2, thu_thanh: 1.5, khai_hoang: 1.5, cuop: 0.3, cuong_chien: 0.2, du_muc: 0.3, phan_tac: 0.3, cong_thanh: 0.4 } },
-      loan_the: { name: 'Loạn thế', desc: 'Giặc cướp, cuồng chiến và kiêu hùng khắp nơi', mul: { cuop: 2.5, cuong_chien: 3, du_muc: 2.5, phan_tac: 3, cong_thanh: 2, ba_vuong: 1.5, nong_dan: 0.4, thuong_nhan: 0.4, an_si: 0.5 } },
-      quan_hung: { name: 'Quần hùng tranh bá', desc: 'Nhiều bá vương và minh chủ, liên minh lớn tranh Cấm Thành sớm', mul: { ba_vuong: 3, minh_chu: 3, khai_hoang: 2, muu_si: 2, cong_thanh: 1.5, nong_dan: 0.5, an_si: 0.3 } },
-      giang_ho: { name: 'Giang hồ hiểm ác', desc: 'Hiệp khách, mưu sĩ và ân oán: tướng mạnh, thù dai', mul: { hiep_khach: 4, muu_si: 2.5, bao_thu: 3, phan_tac: 1.5, nong_dan: 0.6, thuong_nhan: 0.6 } },
+      bach_gia: { name: 'Bách gia tranh minh', desc: 'Chia đều mọi tính cách, ván nào cũng gặp đủ 17 kiểu máy', even: true, mul: {} },
+      thai_binh: { name: 'Thái bình thịnh trị', desc: 'Phần lớn máy hiền, lo làm ăn, đánh nhau ít', mul: { nong_dan: 2, thuong_nhan: 2.5, an_si: 2, thu_thanh: 1.5, khai_hoang: 1.5, tran_thu: 1.5, cuop: 0.3, cuong_chien: 0.2, du_muc: 0.3, phan_tac: 0.3, cong_thanh: 0.4, luc_lam: 0.4 } },
+      loan_the: { name: 'Loạn thế', desc: 'Giặc cướp, cuồng chiến và kiêu hùng khắp nơi', mul: { cuop: 2.5, cuong_chien: 3, du_muc: 2.5, phan_tac: 3, cong_thanh: 2, ba_vuong: 1.5, luc_lam: 2.5, nong_dan: 0.4, thuong_nhan: 0.4, an_si: 0.5 } },
+      quan_hung: { name: 'Quần hùng tranh bá', desc: 'Nhiều bá vương và minh chủ, liên minh lớn tranh Cấm Thành sớm', mul: { ba_vuong: 3, minh_chu: 3, khai_hoang: 2, muu_si: 2, cong_thanh: 1.5, tran_thu: 2.5, nong_dan: 0.5, an_si: 0.3 } },
+      giang_ho: { name: 'Giang hồ hiểm ác', desc: 'Hiệp khách, mưu sĩ và ân oán: tướng mạnh, thù dai', mul: { hiep_khach: 4, muu_si: 2.5, bao_thu: 3, phan_tac: 1.5, luc_lam: 1.5, nong_dan: 0.6, thuong_nhan: 0.6 } },
     },
     difficulty: { de: { name: 'Dễ', prod: 0.75 }, thuong: { name: 'Thường', prod: 1 }, kho: { name: 'Khó', prod: 1.25 } },
     raidRange: 30,
@@ -1924,6 +1936,8 @@ if(typeof module!=="undefined")module.exports=ART;
     if (v.owner === 0 && Dp > 0 && !quiet) { if (!ok) s.flags[thr] = s.t; } 
     if (v.owner === 0 && Dp > 0 && !quiet) DV.report(0, { type: 'scouted', t: s.t, title: (ok ? 'Bị do thám: ' : 'Chặn được do thám: ') + v.name, text: s.players[m.owner].name + (ok ? ' đã do thám thành anh' : ' gửi do thám nhưng bị giết hết') + (s.villages[m.from] ? ', xuất phát từ ' + s.villages[m.from].name + ' ' + DV.fmtXY(m.sx, m.sy) : '') + '.', vid: v.id, fv: m.from, who: s.players[m.owner].name, ok });
     if (ok && back) DV.rememberScout(m.owner, v, info);   // tin chỉ về tới nơi khi còn thám mã sống
+    // máy biết thám mã của mình không về (quân của chính nó), dù không có báo cáo: nơi đó có canh gác
+    else if (!back && s.players[m.owner] && !s.players[m.owner].human && s.players[m.owner].mem) { const F = s.players[m.owner].mem.scoutFail || (s.players[m.owner].mem.scoutFail = {}); const old = F[v.id]; F[v.id] = { t: s.t, n: m.units.reduce((x, y) => x + y, 0), k: old && s.t - old.t < 3 * 86400 ? (old.k || 1) + 1 : 1 }; }
     DV.goHome(m, surv, [0, 0, 0, 0]);
   }
   DV.scoutInfo = function (v) {
@@ -2070,7 +2084,11 @@ if(typeof module!=="undefined")module.exports=ART;
   };
   DV.rememberScout = function (pid, v, info) {
     const p = S().players[pid]; if (!p) return;
-    if (p.mem) { p.mem.scout[v.id] = { t: S().t, ...info }; }
+    if (p.mem) {
+      p.mem.scout[v.id] = { t: S().t, ...info };
+      // máy rút kinh nghiệm: trung bình sức thủ trên mỗi dân của các thành đã do thám
+      if (!p.human && info.pop > 0) { const x = Math.min(500, ((info.defI || 0) + (info.defC || 0)) / 2 / info.pop); p.mem.dpp = p.mem.dpp == null ? x : p.mem.dpp * 0.85 + x * 0.15; }
+    }
     if (p.human && info.hero) { S().heroIntel[v.owner] = { t: S().t, vid: v.id, techs: info.hero.techs, lvl: info.hero.lvl }; }
   };
   DV.affinity = function (pid, d) {
@@ -3027,17 +3045,17 @@ if(typeof module!=="undefined")module.exports=ART;
 
 </script>
 <script>/* ai.js */
-// Máy chơi: 15 tính cách (bộ chỉ số trong CONFIG.personalities), 3 mức khó. Máy dùng đúng luật, giá và thời gian như anh.
+// Máy chơi: 17 tính cách (bộ chỉ số trong CONFIG.personalities), 3 mức khó. Máy dùng đúng luật, giá và thời gian như anh.
 (function (root) {
   const DV = root.DV;
   const C = () => root.CONFIG;
   const S = () => DV.get();
 
   // Kế hoạch xây theo tính cách: [công trình, cấp] hoặc ['F', cấp ruộng trung bình]
-  const BASE = [['F', 1], ['dinh_thu', 3], ['kho', 3], ['kho_luong', 3], ['F', 2], ['dai_ban_doanh', 1], ['doanh_trai', 1], ['F', 3], ['dinh_thu', 5],
-    ['hoc_vien', 3], ['ham_ngam', 3], ['kho', 6], ['kho_luong', 6], ['F', 5], ['lo_ren', 3], ['cho', 3], ['dai_su_quan', 1], ['tuong_phu', 1], ['tuong_thanh', 3],
-    ['F', 6], ['dinh_thu', 10], ['hoc_vien', 5], ['kho', 10], ['kho_luong', 10], ['trai_ngua', 3], ['F', 7], ['dai_su_quan', 3], ['cung_dien', 10],
-    ['tuong_phu', 5], ['F', 8], ['kho', 13], ['kho_luong', 13], ['lo_ren', 8], ['hoc_vien', 10], ['tuong_thanh', 8], ['F', 9], ['dinh_thu', 15], ['cho', 10],
+  const BASE = [['F', 1], ['dinh_thu', 3], ['kho', 3], ['kho_luong', 3], ['F', 2], ['dai_ban_doanh', 1], ['doanh_trai', 1], ['F', 3], ['dinh_thu', 5], ['doanh_trai', 3],
+    ['hoc_vien', 1], ['lo_ren', 1], ['ham_ngam', 3], ['kho', 6], ['kho_luong', 6], ['F', 5], ['cho', 3], ['dai_su_quan', 1], ['tuong_phu', 1], ['tuong_thanh', 3],
+    ['F', 6], ['dinh_thu', 10], ['kho', 10], ['kho_luong', 10], ['F', 7], ['dai_su_quan', 3], ['cung_dien', 10],
+    ['hoc_vien', 5], ['lo_ren', 3], ['trai_ngua', 3], ['tuong_phu', 5], ['F', 8], ['kho', 13], ['kho_luong', 13], ['lo_ren', 8], ['hoc_vien', 10], ['tuong_thanh', 8], ['F', 9], ['dinh_thu', 15], ['cho', 10],
     ['tuong_phu', 10], ['F', 10], ['coi_xay_lua', 5], ['xuong_go', 3], ['lo_gach', 3], ['lo_duc_sat', 3], ['kho', 16], ['kho_luong', 16], ['trai_ngua', 10],
     ['cung_dien', 20], ['dinh_thu', 20], ['lo_banh_bao', 5], ['xuong_go', 5], ['lo_gach', 5], ['lo_duc_sat', 5], ['hoc_vien', 15], ['lo_ren', 15], ['tuong_thanh', 15],
     ['kho', 20], ['kho_luong', 20], ['dai_ban_doanh', 10], ['tuong_phu', 15], ['doanh_trai', 10], ['F', 12], ['hoc_vien', 20], ['cong_xuong', 10], ['F', 15], ['tuong_phu', 20], ['tuong_thanh', 20], ['F', 18], ['F', 20]];
@@ -3083,6 +3101,8 @@ if(typeof module!=="undefined")module.exports=ART;
     if (!DV.aiOnline(p)) return;                    // đang vắng: không quyết định gì
     for (const vid of p.villages) DV.sync(s.villages[vid]);
     const ctx = { p, s, U: DV.unitsOf(p.tribe), day: DV.day() };
+    // lượt cuối trước khi vắng mặt (người chơi giỏi dọn kho trước khi đi ngủ)
+    if (T(p).logoff) { const sl = sessionLeft(p); if (sl && sl.left * 3600 <= s.aiInterval * 1.2 && sl.gap > 1) ctx.logoff = sl; }
     aiInbox(ctx);                                   // vào game: xem việc hằng ngày, lời mời, lệnh liên minh còn chờ
     aiCapital(p);
     aiHero(ctx);
@@ -3092,10 +3112,12 @@ if(typeof module!=="undefined")module.exports=ART;
       v._built = false; v._save = saveForSettlers(ctx, v);
       if (v._save) aiSettlers(ctx, v);
       aiBuild(ctx, v); aiResearch(ctx, v); aiSmithy(ctx, v); aiTrain(ctx, v); aiBarter(ctx, v); aiFeed(ctx, v);
+      if (ctx.logoff) aiLogoff(ctx, v, ctx.logoff);
     }
     aiDodgeReturn(ctx);
     const dg = T(p).dodge; if (dg === 'always' || (dg === 'kho' && s.difficulty === 'kho')) aiDodge(ctx);
     aiProtect(ctx);
+    aiGuard(ctx);
     aiMilitary(ctx);
     aiExpand(ctx);
     aiChiefs(ctx);
@@ -3139,6 +3161,87 @@ if(typeof module!=="undefined")module.exports=ART;
     const n = Math.min(missing, DV.maxTrain(v, 9)); if (n > 0 && DV.checkTrain(v, 9, n).ok) DV.train(v, 9, n);
   }
 
+  // ---------- trước khi vắng mặt ----------
+  // giờ còn lại của phiên online hiện tại, và số giờ sẽ vắng sau đó
+  function sessionLeft(p) {
+    const H = S().t / 3600; const d = Math.floor(H / 24);
+    for (const dd of [d - 1, d]) for (const [a, b] of DV.aiSessions(p, dd)) if (H >= a && H < b) {
+      const next = DV.aiNextOnline(p, Math.ceil(b * 3600)) / 3600; return { left: b - H, gap: Math.max(0, next - b) };
+    }
+    return null;
+  }
+  DV.aiSessionLeft = sessionLeft;
+  // của sẽ tràn kho trong lúc vắng, hoặc của nằm ngoài hầm ngầm khi đang bị cướp: xây kho, luyện quân bằng phần dư, chở sang thành con
+  function aiLogoff(ctx, v, sl) {
+    const p = ctx.p; const t = T(p); const cap = DV.storageCap(v); const net = DV.netRates(v);
+    const capOf = i => (i < 3 ? cap[0] : cap[1]);
+    const hidden = DV.bSum(v, 'ham_ngam') * 100 * C().tribes[p.tribe].crannyMul;
+    const hit = recentHits(p, 3) > 0;
+    const over = v.res.map((x, i) => Math.max(0, x + Math.max(0, net[i]) * sl.gap - capOf(i) * 0.97, hit ? x - hidden : 0));
+    if (over.reduce((a, b) => a + b, 0) < 300) return;
+    const st = (S().stats.logoff = S().stats.logoff || { n: 0, spent: 0 }); st.n++;
+    const before = v.res.reduce((a, b) => a + b, 0);
+    // 1) kho sẽ tràn: nâng kho trước
+    if (!DV.queueBusy(v, false)) {
+      if ([0, 1, 2].some(i => v.res[i] + Math.max(0, net[i]) * sl.gap > cap[0]) && DV.bLevel(v, 'kho') < 20) moreStorage(v, 'kho');
+      else if (v.res[3] + Math.max(0, net[3]) * sl.gap > cap[1] && DV.bLevel(v, 'kho_luong') < 20) moreStorage(v, 'kho_luong');
+    }
+    // 2) luyện quân bằng phần dư, hàng đợi dài tới lúc vào game lại
+    const r = roles(ctx.U); const U = ctx.U;
+    const offOK = t.train !== 'def' && !(t.hybrid && v.id !== p.cap && p.villages.length > 1);
+    const ids = (offOK ? r.off : r.def).filter(i => v.rs[i] && DV.bLevel(v, DV.trainBuildingFor(U[i])) >= 1);
+    const net3 = DV.netRates(v)[3]; let foodRoom = Math.floor(net3 - cropBuffer(ctx, v));
+    for (const ui of ids) {
+      if (foodRoom <= 0) break;
+      const b = DV.trainBuildingFor(U[ui]); if (DV.trainEnd(v, b) > S().t + (sl.left + sl.gap + 8) * 3600) continue;   // hàng đợi qua đêm: trả của trước, khỏi tràn kho, khỏi bị cướp
+      let n = Infinity; for (let i = 0; i < 4; i++) if (U[ui].cost[i]) n = Math.min(n, Math.floor(Math.min(v.res[i], over[i] + v.res[i] * (v._save || v._goal ? 0 : 0.15)) / U[ui].cost[i] / ids.length));
+      n = Math.min(n, Math.floor(foodRoom / U[ui].u));
+      if (n >= 1 && DV.checkTrain(v, ui, n).ok) { DV.train(v, ui, n); foodRoom -= n * U[ui].u; }
+    }
+    // 3) còn dư: rèn vũ khí, nghiên cứu (không tốn lúa nuôi), rồi chở sang thành con còn trống kho
+    const left = () => v.res.reduce((a, b, i) => a + Math.max(0, b + Math.max(0, net[i]) * sl.gap - capOf(i) * 0.97), 0);
+    if (left() > 300 && !v.smq && DV.bLevel(v, 'lo_ren') >= 1) {
+      const cnt = DV.zero(); for (const id of p.villages) { const w = S().villages[id]; if (w) for (let i = 0; i < 9; i++) cnt[i] += w.units[i] + w.moving[i]; }
+      for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(i => cnt[i] > 0).sort((a, b) => cnt[b] - cnt[a])) { const c = DV.checkSmithy(v, i); if (c.ok) { DV.smithy(v, i); break; } }
+    }
+    if (left() > 300 && !v.rq && DV.bLevel(v, 'hoc_vien') >= 1) for (const ui of researchOrder(ctx)) { if (v.rs[ui]) continue; const c = DV.checkResearch(v, ui); if (c.ok) { DV.research(v, ui); break; } }
+    if (p.villages.length > 1) aiFeed(ctx, v, true);
+    st.spent += Math.max(0, before - v.res.reduce((a, b) => a + b, 0));
+  }
+  // giữ thành mình: thấy quân địch kéo tới (như trang Quân: giờ tới, kiểu lệnh, không thấy số quân) thì kéo quân thủ từ thành khác sang;
+  // không kịp đợt đầu thì chen vào trước đợt cuối (người chơi Travian gọi là “snipe”)
+  function aiGuard(ctx) {
+    const s = ctx.s; const p = ctx.p; const t = T(p); if (!t.snipe || p.villages.length < 2 || DV.rand() > t.snipe) return;
+    const r = roles(ctx.U); if (!r.def.length) return;
+    const done = p.mem.guard || (p.mem.guard = {});
+    for (const vid of p.villages) {
+      const tv = s.villages[vid]; if (!tv || (done[vid] && s.t - done[vid] < 8 * 3600)) continue;
+      const inc = DV.seenIncoming(p.id, vid).filter(m => (m.kind === 'attack' || m.kind === 'raid') && m.owner !== p.id && m.tEnd > s.t + 600);
+      if (!inc.length) continue;
+      const tFirst = Math.min(...inc.map(m => m.tEnd)), tLast = Math.max(...inc.map(m => m.tEnd));
+      const need = [...new Set(inc.map(m => m.owner))].reduce((x, o) => x + threatOf(p, o), 0);
+      const helpers = p.villages.map(id => s.villages[id]).filter(v => v && v.id !== vid && !v.reloc && DV.dist(v.x, v.y, tv.x, tv.y) <= 40).sort((a, b) => DV.dist(a.x, a.y, tv.x, tv.y) - DV.dist(b.x, b.y, tv.x, tv.y));
+      for (const v of helpers) {
+        if (DV.seenIncoming(p.id, v.id).some(m => m.kind === 'attack' && m.owner !== p.id)) continue;   // thành giúp cũng đang bị đánh: giữ quân ở nhà
+        let pw = 0; for (const i of r.def) pw += v.units[i] * (ctx.U[i].di + ctx.U[i].dc) / 2;
+        if (pw < 80) continue;
+        const frac = DV.clamp(need * 0.8 / pw, 0.2, 0.7);
+        const units = DV.zero(); let any = false;
+        for (const i of r.def) { units[i] = Math.floor(v.units[i] * frac); if (units[i] > 0) any = true; }
+        if (!any) continue;
+        const sp = Math.min(...units.map((n, i) => (n > 0 ? ctx.U[i].s : Infinity)));
+        const arr = s.t + DV.travelHours(v, DV.dist(v.x, v.y, tv.x, tv.y), sp, 0) * 3600 * DV.marchFactor();
+        if (arr >= tLast) continue;                       // tới sau đợt cuối thì vô ích
+        const res = DV.send(v, { kind: 'reinforce', tx: tv.x, ty: tv.y, units });
+        if (res.ok) {
+          done[vid] = s.t; const st = (s.stats.guard = s.stats.guard || { n: 0, snipe: 0 }); st.n++; if (arr > tFirst) st.snipe++;
+          (p.mem.dodge || (p.mem.dodge = [])).push({ host: tv.id, from: v.id, tBack: tLast + 3600 });
+          break;
+        }
+      }
+    }
+  }
+
   // ---------- xây dựng ----------
   function avgField(v) { return v.fields.reduce((a, f) => a + f.l, 0) / 18; }
   function slotFor(v, id) {
@@ -3174,6 +3277,19 @@ if(typeof module!=="undefined")module.exports=ART;
     for (const k of order) { const f = lowestField(v, k); if (f >= 0) return f; }
     return -1;
   }
+  function buildReq(ctx, v, id, depth) {
+    const req = C().buildings[id].req || {};
+    for (const r in req) {
+      if (r === 'special' || !C().buildings[r] || DV.bLevel(v, r) >= req[r]) continue;
+      const sl = slotFor(v, r); if (sl < 0) continue;
+      const c = DV.checkBuild(v, sl, false, r);
+      if (c.ok) { DV.build(v, sl, false, r); v._built = true; S().stats.reqBuilt = (S().stats.reqBuilt || 0) + 1; return true; }
+      if (c.why && c.why.startsWith('Cần:') && depth < 2 && buildReq(ctx, v, r, depth + 1)) return true;
+      if (c.short && !v._goal && c.cost) v._goal = c.cost;
+      return false;
+    }
+    return false;
+  }
   function aiBuild(ctx, v) {
     const tribe = ctx.p.tribe;
     v._goal = null;              // của cần để dành cho công trình kế tiếp (luyện quân chỉ dùng phần dư)
@@ -3191,7 +3307,7 @@ if(typeof module!=="undefined")module.exports=ART;
     // kho đầy
     if (!centerBusy) {
       if ([0, 1, 2].filter(i => v.res[i] > cap[0] * 0.92).length >= 2) { const sl = slotFor(v, 'kho'); if (sl >= 0 && DV.bLevel(v, 'kho') < 20 && tryBuild(v, sl, false, 'kho')) return; }
-      if (v.res[3] > cap[1] * 0.95 && DV.bLevel(v, 'kho_luong') < DV.bLevel(v, 'kho') - 1) { const sl = slotFor(v, 'kho_luong'); if (sl >= 0 && tryBuild(v, sl, false, 'kho_luong')) return; }
+      if (v.res[3] > cap[1] * 0.95 && DV.bLevel(v, 'kho_luong') <= DV.bLevel(v, 'kho') && DV.bLevel(v, 'kho_luong') < 20) { const sl = slotFor(v, 'kho_luong'); if (sl >= 0 && tryBuild(v, sl, false, 'kho_luong')) return; }
     }
     // bị cướp nhiều: hầm ngầm và tường trước
     const recent = recentHits(ctx.p, 2);
@@ -3215,6 +3331,21 @@ if(typeof module!=="undefined")module.exports=ART;
     }
     const P = plan(ctx.p.pers); const af = avgField(v);
     let saved = 0;
+    // sắp vắng mặt: như người chơi trước khi đi ngủ, chọn việc lâu nhất trong vài việc kế tiếp để hàng đợi khỏi nằm không
+    const night = ctx.logoff && !v._save ? [] : null; const seen = new Set();
+    const take = (slot, isField, id, time) => {
+      if (!night) { const r = isField ? tryBuild(v, slot, true) : (DV.build(v, slot, false, id).ok && (v._built = true)); return r ? 'done' : false; }
+      const k = (isField ? 'f' : 'c') + slot; if (!seen.has(k)) { seen.add(k); night.push({ slot, isField, id, time }); }
+      return night.length >= 3 ? 'full' : 'more';
+    };
+    const finishNight = () => {
+      if (!night || !night.length) return;
+      const par = C().tribes[tribe].buildParallel;
+      for (const f of par ? [true, false] : [null]) {
+        const c = night.filter(x => f == null || x.isField === f).sort((a, b) => b.time - a.time)[0]; if (!c) continue;
+        if (c.isField ? tryBuild(v, c.slot, true) : DV.build(v, c.slot, false, c.id).ok) { v._built = true; S().stats.nightBuild = (S().stats.nightBuild || 0) + 1; }
+      }
+    };
     for (const [id, lvl] of P) {
       if (id === 'F') {
         if (af >= lvl - 0.01) continue;
@@ -3222,9 +3353,11 @@ if(typeof module!=="undefined")module.exports=ART;
         const max = v.capital ? C().field.maxCapital : C().field.maxNormal; if (lvl > max) continue;
         // ruộng của loại tài nguyên đang thiếu nhất (lúa giữ dư một khoản)
         let pick = bestField(ctx, v); if (pick < 0) continue;
-        if (tryBuild(v, pick, true)) return;
+        { const cf = night ? DV.checkBuild(v, pick, true) : null;
+          if (night && cf.ok) { if (take(pick, true, null, cf.time) === 'full') break; continue; }
+          if (!night && take(pick, true)) return; }
         if (!v._goal) { const cf = DV.checkBuild(v, pick, true); if (cf.short && cf.cost) v._goal = cf.cost; }
-        if (++saved > 1) return; continue;
+        if (++saved > 1) break; continue;
       }
       if (centerBusy) continue;
       if (DV.bLevel(v, id) >= lvl) continue;
@@ -3232,14 +3365,18 @@ if(typeof module!=="undefined")module.exports=ART;
       if (id === 'cung_dien' && DV.bLevel(v, 'dai_su_quan') < 1) continue;
       const sl = slotFor(v, id); if (sl < 0) continue;
       const c = DV.checkBuild(v, sl, false, id);
-      if (c.ok) { DV.build(v, sl, false, id); v._built = true; return; }
+      if (c.ok) { const r = take(sl, false, id, c.time); if (r === 'done') return; if (r === 'full') break; continue; }
+      if (night && night.length) { if (c.short && ++saved > 1) break; continue; }      // đã có việc để chọn lúc sắp vắng: không rẽ sang việc khác
       if (c.why && c.why.startsWith('Thiếu lúa')) { if (!fieldBusy) { const f = lowestField(v, 3); if (f >= 0 && tryBuild(v, f, true)) return; } continue; }
+      // còn thiếu công trình mở khoá: xây cái đó trước (trước đây kế hoạch bỏ qua, nên có thành mãi không có Học viện)
+      if (c.why && c.why.startsWith('Cần:')) { if (buildReq(ctx, v, id, 0)) return; continue; }
       if (c.short) {
         if (!v._goal && c.cost && c.cost.every((x, i) => x <= (i < 3 ? cap[0] : cap[1]))) v._goal = c.cost;
         // chỉ thiếu lúa trong khi tài nguyên khác dư: nâng ruộng lúa
         if (!fieldBusy && c.cost && v.res[3] < c.cost[3] && [0, 1, 2].every(i => v.res[i] >= c.cost[i])) { const f = lowestField(v, 3); if (f >= 0 && tryBuild(v, f, true)) return; }
-        if (c.cost && c.cost.some((x, i) => x > (i < 3 ? cap[0] : cap[1]))) { moreStorage(v, c.cost[3] > cap[1] ? 'kho_luong' : 'kho'); } if (++saved > 1) return; continue; }
+        if (c.cost && c.cost.some((x, i) => x > (i < 3 ? cap[0] : cap[1]))) { moreStorage(v, c.cost[3] > cap[1] ? 'kho_luong' : 'kho'); } if (++saved > 1) break; continue; }
     }
+    finishNight();
   }
 
   // ---------- đổi hàng: máy thiếu một loại thì đổi 1:1 với máy gần có dư, qua lái buôn ----------
@@ -3270,8 +3407,8 @@ if(typeof module!=="undefined")module.exports=ART;
   }
 
   // ---------- chở của nuôi thành con ----------
-  function aiFeed(ctx, v) {
-    const s = ctx.s; const p = ctx.p; if (p.villages.length < 2 || DV.merchantsFree(v) < 1 || DV.rand() > T(p).feedP) return;
+  function aiFeed(ctx, v, force) {
+    const s = ctx.s; const p = ctx.p; if (p.villages.length < 2 || DV.merchantsFree(v) < 1 || (!force && DV.rand() > T(p).feedP)) return;
     const cap = DV.storageCap(v); const fill = v.res.reduce((a, x, i) => a + x / (i < 3 ? cap[0] : cap[1]), 0) / 4;
     if (fill < 0.6) return;
     let best = null, bs = 0;
@@ -3343,19 +3480,24 @@ if(typeof module!=="undefined")module.exports=ART;
     if (v._save && recentHits(ctx.p, 2) < 3) share = Math.min(share, 0.04);
     // để dành cho công trình kế tiếp; đang bị đánh thì chỉ giữ một nửa
     const keep = v._goal ? (recentHits(ctx.p, 2) >= 3 || DV.aiCampaignActive(ctx.p) ? 0.5 : 1) : 0;
-    const budget = v.res.map((x, i) => Math.max(0, x - (v._goal ? v._goal[i] * keep : 0)) * share);
     const pick = [];
     const hit = recentHits(ctx.p, t.grudgeDays);
     if (hit >= 3) share = Math.max(share, 0.3);
     const campaign = DV.aiCampaignActive(ctx.p);
     if (campaign) share = Math.max(share, 0.6);
+    // người chơi phòng thủ giỏi chỉ xây quân thủ khi có nguy cơ: lâu không bị đánh, không thấy quân kéo tới thì dồn của làm kinh tế
+    if (t.train === 'def' && t.calmDef < 1 && hit === 0 && recentHits(ctx.p, 3) === 0 && full <= 0.75 && !ctx.p.villages.some(id => DV.seenIncoming(ctx.p.id, id).some(m => m.kind !== 'scout'))) share *= t.calmDef;
+    const budget = v.res.map((x, i) => Math.max(0, x - (v._goal ? v._goal[i] * keep : 0)) * share);
     const offBest = r.off.filter(i => v.rs[i]).sort((a, b) => ctx.U[b].a / ctx.U[b].cost.reduce((x, y) => x + y, 0) - ctx.U[a].a / ctx.U[a].cost.reduce((x, y) => x + y, 0));
     const camT = campaign && ctx.p.mem.cam ? S().villages[ctx.p.mem.cam.tv] : null;
     if (camT && DV.bLevel(camT, 'de_dai') > 0 && r.cata >= 0 && v.rs[r.cata] && v.units[r.cata] < 200) offBest.unshift(r.cata);
     const U = ctx.U; const cavOff = r.off.filter(i => U[i].t === 'cav');
     let want = campaign ? offBest.slice(0, 2) : t.train === 'def' || (hit >= 5 && t.defWhenHit) ? r.def : t.train === 'cav' && cavOff.some(i => v.rs[i]) ? cavOff : r.off;
+    // búa và đe: thủ đô rèn quân công, các thành khác luyện quân thủ
+    const hyb = t.hybrid && ctx.p.villages.length > 1 && !campaign;
+    if (hyb) want = v.id === ctx.p.cap ? r.off : r.def;
     for (const i of want) if (v.rs[i]) pick.push(i);
-    if (t.train === 'mix' && r.def.length && !campaign) for (const i of r.def) if (v.rs[i] && DV.rand() < 0.35) pick.push(i);
+    if (t.train === 'mix' && r.def.length && !campaign && !hyb) for (const i of r.def) if (v.rs[i] && DV.rand() < 0.35) pick.push(i);
     if (r.scout >= 0 && v.rs[r.scout] && v.units[r.scout] + v.moving[r.scout] < t.scoutN) pick.unshift(r.scout);
     if (t.ram[0] && v.rs[r.ram] && v.units[r.ram] < t.ram[0] && DV.rand() < t.ram[1]) pick.push(r.ram);
     if (t.cata[0] && r.cata >= 0 && v.rs[r.cata] && v.units[r.cata] < t.cata[0] && DV.rand() < t.cata[1]) pick.push(r.cata);
@@ -3434,7 +3576,8 @@ if(typeof module!=="undefined")module.exports=ART;
   }
   // chưa có tin: đoán theo dân số; đoàn trước đi mà không ai về thì coi thành đó mạnh hơn đoàn ấy
   function guessDef(ctx, tv) {
-    let g = 10 + tv.pop * 3;
+    // sức thủ trên mỗi dân, máy tự rút ra từ các báo cáo do thám của chính mình (thế giới càng nhiều quân thủ thì đoán càng cao)
+    const dpp = ctx.p.mem.dpp; let g = 10 + tv.pop * Math.max(3, dpp ? dpp * 1.2 : 3);
     const lo = ctx.p.mem.lost && ctx.p.mem.lost[tv.id]; if (lo && S().t - lo.t < 3 * 86400) g = Math.max(g, lo.A * 1.5);
     return g;
   }
@@ -3447,8 +3590,46 @@ if(typeof module!=="undefined")module.exports=ART;
     const r = roles(ctx.U); if (r.scout < 0 || v.units[r.scout] < 2) return false;
     const pending = ctx.p.mem.scoutPending || (ctx.p.mem.scoutPending = {});
     if (pending[tv.id] && S().t - pending[tv.id] < 12 * 3600) return true;
-    const u = DV.zero(); u[r.scout] = Math.min(v.units[r.scout], T(ctx.p).scoutN >= 12 ? 6 : 3);
+    const sf = ctx.p.mem.scoutFail && ctx.p.mem.scoutFail[tv.id]; const failed = sf && S().t - sf.t < 3 * 86400;
+    if (failed && (S().t - sf.t < 86400 || sf.k >= 2)) return false;    // vừa mất thám mã ở đó: đợi một ngày rồi gửi đoàn đông hơn; mất hai lần thì thôi
+    const u = DV.zero(); u[r.scout] = Math.min(v.units[r.scout], (T(ctx.p).scoutN >= 12 ? 6 : 3) * (failed ? 3 : 1));
     const res = DV.send(v, { kind: 'scout', tx: tv.x, ty: tv.y, units: u }); if (res.ok) pending[tv.id] = S().t; return res.ok;
+  }
+  // tin về một thành còn mới không (báo cáo do thám, hoặc báo cáo trận có người về)
+  function intelAge(ctx, tv) {
+    const M = ctx.p.mem; const t = S().t; let best = Infinity;
+    const sc = M.scout[tv.id]; if (sc) best = Math.min(best, t - sc.t);
+    const se = M.seen && M.seen[tv.id]; if (se) best = Math.min(best, t - se.t);
+    return best / 3600;
+  }
+  // của ước cướp được: theo báo cáo do thám (trừ hầm ngầm), không thì theo lần cướp trước, không thì đoán theo dân số
+  function expLoot(ctx, tv) {
+    const p = ctx.p; const t = S().t; const sc = p.mem.scout[tv.id];
+    const grow = h => Math.min(h, 24) * (20 + tv.pop * 1.2);     // của mới làm ra từ lúc biết tin (ước theo dân số, ai cũng thấy)
+    if (sc && t - sc.t < 1.5 * 86400) {
+      const hide = sc.cranny * 100 * C().tribes[sc.tribe].crannyMul * (p.tribe === 'mongo' ? 2 / 3 : 1);
+      return sc.res.reduce((a, b) => a + Math.max(0, b - hide), 0) + grow((t - sc.t) / 3600) * 0.6;
+    }
+    const f = p.mem.farm && p.mem.farm[tv.id];
+    if (f && t - f.t < 3 * 86400) return f.got * (f.full ? 1.25 : 0.9) + grow((t - f.t) / 3600) * 0.5;
+    return tv.pop * 10;
+  }
+  // chia quân vừa đủ: sức đánh gấp ratio lần sức thủ ước, sức chở hơn của ước một chút; không vượt phần frac quân ở nhà
+  function sizeUnits(ctx, v, offIds, needA, needC, frac) {
+    const U = ctx.U; const sm = DV.smOf(v.owner); let A = 0, Cy = 0;
+    for (const i of offIds) { A += v.units[i] * U[i].a * (1 + 0.023 * sm[i]); Cy += v.units[i] * U[i].c; }
+    if (A <= 0) return null;
+    const f = Math.min(frac, Math.max(needA / A, Cy > 0 ? needC / Cy : 0, 0.04));
+    const units = DV.zero(); let n = 0;
+    for (const i of offIds) { units[i] = Math.min(v.units[i], Math.ceil(v.units[i] * f)); n += units[i]; }
+    return n >= 3 ? units : null;
+  }
+  // ước lời lỗ một đoàn cướp: quân chết theo công thức trận cướp (chỉ dùng sức thủ ước từ báo cáo), của mang về tối đa bằng sức chở
+  function raidValue(ctx, v, units, Dx, loot) {
+    const U = ctx.U; const sm = DV.smOf(v.owner); const E = C().combat.lossExp; let A = 0, cost = 0, carry = 0;
+    for (let i = 0; i < 11; i++) if (units[i]) { A += units[i] * U[i].a * (1 + 0.023 * sm[i]); cost += units[i] * U[i].cost.reduce((a, b) => a + b, 0); carry += units[i] * U[i].c; }
+    const lossF = A > 0 ? 1 / (1 + Math.pow(A / Dx, E)) : 1;
+    return { loss: lossF * cost, gain: Math.min(carry * (1 - lossF), loot) };
   }
   function aiMilitary(ctx) {
     const s = ctx.s; const p = ctx.p; const t = T(p); if (DV.isProtected()) { aiOasisHunt(ctx); return; }
@@ -3458,11 +3639,15 @@ if(typeof module!=="undefined")module.exports=ART;
     // còn trong giai đoạn ở ẩn: chỉ trả đũa
     const quiet = ctx.day < t.startDay;
     if (DV.rand() > hitP) { aiOasisHunt(ctx); return; }
+    // thuyết khách đã sẵn ở nhà thì lo chiếm thành trước, rồi mới đi cướp (người chơi chiếm thành giỏi không để thuyết khách nằm không)
+    if (t.conquer && ctx.day >= 20 && p.villages.some(id => s.villages[id] && s.villages[id].units[10] > 0) && aiConquer(ctx)) return;
     const raids = p.mem.raids || (p.mem.raids = {});
+    const farm = p.mem.farm || {};
+    const maxS = Math.max(1, t.multi || 1); let sends = 0, scouts = 0;
     for (const vid of p.villages) {
       const v = s.villages[vid]; if (!v || v.reloc || DV.bLevel(v, 'dai_ban_doanh') < 1) continue;
-      const offIds = r.off.filter(i => v.units[i] > 0);
-      const [ai, ac] = homePower(ctx, v, offIds); const A = ai + ac; if (A < 200) continue;
+      let offIds = r.off.filter(i => v.units[i] > 0);
+      let [ai, ac] = homePower(ctx, v, offIds); let A = ai + ac; if (A < 200) continue;
       const cavShare = A ? ac / A : 0;
       // trả đũa trước
       let targets = [];
@@ -3475,24 +3660,51 @@ if(typeof module!=="undefined")module.exports=ART;
         if (agg < t.needAgg || (quiet && agg < 1)) continue;
         const lr = (p.mem.lootRatio || {})[tv.id]; const cdMul = lr == null ? 1 : lr < 0.15 ? 5 : lr < 0.4 ? 2.5 : 1;
         if (raids[tv.id] && s.t - raids[tv.id] < t.cd * 3600 * (agg && t.aggBonus > 1 ? 0.5 : cdMul)) continue;
+        // mồi vừa làm mất nhiều quân: bỏ 2 ngày, trừ khi đã do thám lại sau trận đó
+        const fm = farm[tv.id]; const sc0 = p.mem.scout[tv.id];
+        if (t.sizeRaid && fm && fm.lossFrac > 0.25 && s.t - fm.t < 2 * 86400 && !(sc0 && sc0.t > fm.t) && !agg) continue;
+        // thám mã đi mà không ai về: nơi đó canh gác kỹ, tạm tránh (trừ khi đang trả thù)
+        const sf = p.mem.scoutFail && p.mem.scoutFail[tv.id]; const guarded = sf && s.t - sf.t < 3 * 86400 && !(sc0 && sc0.t > sf.t);
+        if (guarded && !agg) { if (scouts < maxS && sendScouts(ctx, v, tv)) scouts++; continue; }   // sendScouts tự đợi 1 ngày, gửi đoàn đông hơn
         const D = estDef(ctx, tv, cavShare);
         const known = D != null;
         const dEst = known ? D : guessDef(ctx, tv);
         const sc = p.mem.scout[tv.id];
-        const hide = sc ? sc.cranny * 100 * C().tribes[sc.tribe].crannyMul * (p.tribe === 'mongo' ? 2 / 3 : 1) : 0;
-        const loot = sc ? sc.res.reduce((a, b) => a + Math.max(0, b - hide), 0) : tv.pop * 10;
+        const loot = expLoot(ctx, tv);
         if (sc && loot < 400 && agg < 2) continue;
         let score = (loot + 200) / (d + 3) * (A / (dEst + 1)) * (1 + agg * t.aggBonus) * (lr == null ? 1 : 0.4 + lr);
         if (s.players[tv.owner].human) score *= t.humanMul;
         if (t.weakMul) score *= 1 + t.weakMul * Math.max(0, 1 - 2 * dEst / Math.max(1, A));
-        targets.push({ tv, d, dEst, known, score, agg });
+        targets.push({ tv, d, dEst: guarded && !known ? dEst * 3 : dEst, known, score, agg, loot, guarded });
       }
       targets.sort((a, b) => b.score - a.score);
-      for (const tg of targets.slice(0, 3)) {
-        if (!tg.known && (s.difficulty !== 'de' || t.scoutAlways)) { if (sendScouts(ctx, v, tg.tv)) continue; }
+      for (const tg of targets.slice(0, Math.max(3, maxS * 2))) {
+        if (sends >= maxS) break;
+        offIds = r.off.filter(i => v.units[i] > 0); [ai, ac] = homePower(ctx, v, offIds); A = ai + ac; if (A < 200) break;
+        // người chơi giỏi do thám trước mỗi lần cướp: tin cũ quá freshH giờ thì gửi thám mã, lượt sau mới cướp
+        if (t.scoutFirst && intelAge(ctx, tg.tv) > (tg.agg ? t.freshH * 2 : t.freshH)) {
+          if (scouts < maxS && sendScouts(ctx, v, tg.tv)) { scouts++; continue; }
+          if (!(A > tg.dEst * t.ratio * 2.5)) continue;           // không có thám mã: chỉ cướp nơi chắc chắn áp đảo
+        } else if (!tg.known && (s.difficulty !== 'de' || t.scoutAlways)) { if (sendScouts(ctx, v, tg.tv)) continue; }
         if (A < tg.dEst * t.ratio) continue;
-        const units = DV.zero(); const frac = t.frac;
-        for (const i of offIds) units[i] = Math.floor(v.units[i] * frac);
+        let units;
+        // chia quân sao cho áp đảo hẳn (≥ 8 lần sức thủ ước, kể cả tường): đoàn nhỏ mà sát sức thủ thì chết nhiều (công thức trận cướp)
+        const Dx = tg.dEst + C().wallBase;
+        if (t.sizeRaid) { units = sizeUnits(ctx, v, offIds, Dx * Math.max(t.ratio, 8), tg.loot * 1.15, t.frac); if (!units) continue; }
+        else { units = DV.zero(); for (const i of offIds) units[i] = Math.floor(v.units[i] * t.frac); }
+        // lời hay lỗ: quân ước chết (theo công thức trận) không được đắt hơn nửa số của ước cướp được;
+        // trả thù thì chịu lỗ hơn một chút (tính cách thù dai chịu gấp đôi), nhưng không đánh đổi quân vô ích.
+        // Chưa có tin về sức thủ thì không tính được: đoàn đầu tiên đi dò như cũ (báo cáo về sẽ cho số thật)
+        if (tg.known) {
+          const lim = tg.agg ? (t.aggBonus > 1 ? 2 : 1) : 0.5;
+          const ev = raidValue(ctx, v, units, Dx, tg.loot);
+          if (ev.loss > ev.gain * lim) {
+            if (!t.sizeRaid) continue;
+            const all = DV.zero(); for (const i of offIds) all[i] = Math.floor(v.units[i] * t.frac);
+            const ev2 = raidValue(ctx, v, all, Dx, tg.loot); if (ev2.loss > ev2.gain * lim) continue;
+            units = all;
+          }
+        }
         const strong = tg.known && A > tg.dEst * 2.5;
         const kind = (strong || (tg.agg && t.aggBonus > 1)) && DV.rand() < t.attackP ? 'attack' : 'raid';
         let cata = null;
@@ -3500,15 +3712,16 @@ if(typeof module!=="undefined")module.exports=ART;
           if (v.units[r.ram] > 0) units[r.ram] = v.units[r.ram];
           if (t.siegeTargets && r.cata >= 0 && v.units[r.cata] > 0) { units[r.cata] = v.units[r.cata]; cata = [DV.pick(t.siegeTargets), DV.pick(t.siegeTargets)]; }
         }
-        const useHero = p.hero && p.hero.state === 'home' && p.hero.loc === v.id && p.hero.hp > 50 && t.heroRaid;
+        const useHero = sends === 0 && p.hero && p.hero.state === 'home' && p.hero.loc === v.id && p.hero.hp > 50 && t.heroRaid;
         const res = DV.send(v, Object.assign({ kind, tx: tg.tv.x, ty: tg.tv.y, units, hero: useHero }, cata ? { cata } : {}));
         if (res.ok) {
-          raids[tg.tv.id] = s.t;
+          raids[tg.tv.id] = s.t; sends++;
           if ((s.difficulty === 'kho' || t.fakeAlways) && DV.rand() < (t.fakeP || 0.35)) aiFakes(ctx, v, tg.tv, res.move.tEnd);
-          return;
         }
       }
+      if (sends >= maxS) break;
     }
+    if (sends) return;
     if (t.conquer && ctx.day >= 20) aiConquer(ctx);
     aiOasisHunt(ctx);
   }
@@ -3536,7 +3749,8 @@ if(typeof module!=="undefined")module.exports=ART;
         if (!any) continue;
         const sp = Math.min(...units.map((n, i) => (n > 0 ? ctx.U[i].s : Infinity)));
         const sec = DV.travelHours(v, DV.dist(v.x, v.y, tv.x, tv.y), sp, 0) * 3600 * DV.marchFactor();
-        if (s.t + sec > tArr) continue;           // không kịp thì thôi
+        const tLast = Math.max(...inc.map(m => m.tEnd));
+        if (s.t + sec > (t.snipe && inc.length > 1 ? tLast - 1 : tArr)) continue;           // không kịp thì thôi (biết snipe: chen trước đợt cuối)
         const res = DV.send(v, { kind: 'reinforce', tx: tv.x, ty: tv.y, units });
         if (res.ok) {
           done[vid] = s.t; s.stats.protect = (s.stats.protect || 0) + 1;
@@ -3552,9 +3766,10 @@ if(typeof module!=="undefined")module.exports=ART;
   function aiChiefs(ctx) {
     const s = ctx.s; const p = ctx.p; if (!T(p).conquer || ctx.day < 25) return;
     if (p.cp < DV.cultureNeed(p.villages.length + 1) * 0.8) return;
-    const vs = p.villages.map(id => s.villages[id]).filter(v => v && DV.bLevel(v, 'cung_dien') >= 10);
+    // dồn thuyết khách về một thành (Cung điện cao nhất) để gửi được nhiều đợt cùng lúc
+    const vs = p.villages.map(id => s.villages[id]).filter(v => v && DV.bLevel(v, 'cung_dien') >= 10).sort((a, b) => (b.units[10] - a.units[10]) || (DV.bLevel(b, 'cung_dien') - DV.bLevel(a, 'cung_dien')));
     const chiefs = p.villages.reduce((a, id) => { const v = s.villages[id]; return a + v.units[10] + v.moving[10] + v.tq.cung_dien.filter(b => b.u === 10).reduce((x, b) => x + b.n, 0); }, 0);
-    if (chiefs >= 1) return;
+    if (chiefs >= Math.max(1, T(p).chiefs || 1)) return;
     for (const v of vs) {
       if (!v.rs[10]) { const c = DV.checkResearch(v, 10); if (c.ok && !v.rq) { DV.research(v, 10); return; } continue; }
       const c = DV.checkTrain(v, 10, 1); if (c.ok) { DV.train(v, 10, 1); return; }
@@ -3599,17 +3814,31 @@ if(typeof module!=="undefined")module.exports=ART;
       const v = s.villages[vid]; if (!v || v.units[10] < 1) continue;
       const r = roles(ctx.U); const offIds = r.off.filter(i => v.units[i] > 0);
       const [ai, ac] = homePower(ctx, v, offIds); const A = ai + ac; const cav = A ? ac / A : 0;
-      const need = DV.cultureNeed(p.villages.length + 1); if (p.cp < need) return;
+      const need = DV.cultureNeed(p.villages.length + 1); if (p.cp < need) return false;
       const cands = nearList(p).map(id => s.villages[id]).filter(tv => tv && !tv.capital && canHit(ctx, tv) && DV.dist(v.x, v.y, tv.x, tv.y) < 30).map(tv => ({ tv, D: estDef(ctx, tv, cav) })).filter(x => x.D != null && A > x.D * 2.2)
         .sort((a, b) => loyOf(ctx, a.tv) - loyOf(ctx, b.tv) || DV.dist(v.x, v.y, a.tv.x, a.tv.y) - DV.dist(v.x, v.y, b.tv.x, b.tv.y));
       if (!cands.length) {
         const near = nearList(p).map(id => s.villages[id]).filter(tv => tv && !tv.capital && canHit(ctx, tv) && DV.dist(v.x, v.y, tv.x, tv.y) < 30)[0];
         if (near) sendScouts(ctx, v, near); continue;
       }
-      const tv = cands[0].tv; const units = DV.zero(); for (const i of offIds) units[i] = v.units[i]; units[10] = 1;
-      const res = DV.send(v, { kind: 'attack', tx: tv.x, ty: tv.y, units, hero: p.hero && p.hero.state === 'home' && p.hero.loc === v.id && p.hero.hp > 60 });
-      if (res.ok) return;
+      const tv = cands[0].tv; const hero = p.hero && p.hero.state === 'home' && p.hero.loc === v.id && p.hero.hp > 60;
+      // chiếm thành kiểu người chơi Travian: một đợt quét sạch quân thủ, rồi các đợt thuyết khách nối đuôi cùng tốc độ (mỗi đợt hạ lòng tin một lần)
+      const nCh = T(p).wave ? Math.min(v.units[10], Math.max(1, T(p).chiefs || 1)) : 1;
+      if (nCh > 1 && offIds.length) {
+        const slow = offIds.reduce((a, i) => (ctx.U[i].s < ctx.U[a].s ? i : a), offIds[0]);
+        const clean = DV.zero(); for (const i of offIds) clean[i] = v.units[i];
+        const esc = [];
+        for (let k = 0; k < nCh; k++) { const e = DV.zero(); e[10] = 1; e[slow] = 1; for (const i of offIds) e[i] += Math.floor(v.units[i] * 0.04); for (const i of offIds) clean[i] -= e[i]; esc.push(e); }
+        if (offIds.every(i => clean[i] >= 0) && offIds.some(i => clean[i] > 0)) {
+          const r0 = DV.send(v, { kind: 'attack', tx: tv.x, ty: tv.y, units: clean, hero });
+          if (r0.ok) { let n = 0; for (const e of esc) if (DV.send(v, { kind: 'attack', tx: tv.x, ty: tv.y, units: e }).ok) n++; const st = (s.stats.waves = s.stats.waves || { ops: 0, chiefWaves: 0 }); st.ops++; st.chiefWaves += n; return true; }
+        }
+      }
+      const units = DV.zero(); for (const i of offIds) units[i] = v.units[i]; units[10] = 1;
+      const res = DV.send(v, { kind: 'attack', tx: tv.x, ty: tv.y, units, hero });
+      if (res.ok) return true;
     }
+    return false;
   }
   // né quân (mức Khó): đưa quân công sang thành khác của mình rồi gọi về
   function aiDodge(ctx) {
@@ -3962,7 +4191,7 @@ if(typeof module!=="undefined")module.exports=ART;
   // dọn tin cũ cho bản lưu khỏi phình
   function pruneIntel(p) {
     const t = S().t; const M = p.mem; if (!M || (M.pruneT && t - M.pruneT < 86400)) return; M.pruneT = t;
-    for (const k of ['seen', 'lost', 'threat', 'loy', 'scout']) { const d = M[k]; if (!d) continue; for (const id of Object.keys(d)) if (t - d[id].t > 6 * 86400) delete d[id]; }
+    for (const k of ['seen', 'lost', 'threat', 'loy', 'scout', 'farm', 'scoutFail']) { const d = M[k]; if (!d) continue; for (const id of Object.keys(d)) if (t - d[id].t > 6 * 86400) delete d[id]; }
   }
   DV.aiPruneIntel = pruneIntel;
 
@@ -3975,6 +4204,9 @@ if(typeof module!=="undefined")module.exports=ART;
       const U = DV.unitsOf(m.tribe); let cap = 0; for (let i = 0; i < 11; i++) cap += (m.units[i] - R.aDead[i]) * U[i].c;
       const got = rep.loot.reduce((a, b) => a + b, 0);
       (ap.mem.lootRatio || (ap.mem.lootRatio = {}))[v.id] = cap > 0 ? got / cap : 0;
+      // sổ mồi: được bao nhiêu, đầy túi không, mất bao nhiêu phần quân (để lần sau chia quân và chọn mồi)
+      const sent = m.units.reduce((a, b) => a + b, 0); const dead = R.aDead.reduce((a, b) => a + b, 0);
+      (ap.mem.farm || (ap.mem.farm = {}))[v.id] = { t: S().t, got, full: cap > 0 && got >= cap * 0.95, lossFrac: sent ? dead / sent : 0 };
     }
     const s0 = S();
     if (m.owner === 0 && s0.players[v.owner]) s0.players[v.owner].known = true;      // đã giao chiến thì biết tính nết
@@ -4393,7 +4625,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.17';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.18';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['marks', 'Theo dõi'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
@@ -7516,12 +7748,15 @@ if(typeof module!=="undefined")module.exports=ART;
       'Nhịp chơi của máy quyết định máy ra quyết định thường thế nào; đổi được trong Cài đặt.',
       'Máy chơi như người: mỗi ngày game mỗi máy online khoảng ' + C().aiOnline.hours + ' giờ, chia 2 ca; giờ giấc mỗi máy một khác, vì vậy lúc nào cũng có một phần máy online (xem số người đang online ở trang Xếp hạng). Lúc vắng, máy không xây, không luyện, không gửi quân, không né, không cứu ai; việc đang chạy (xây, luyện, quân đang đi) vẫn chạy tiếp. Lời mời, thư lệnh liên minh và đánh hẹn giờ thì máy làm khi vào game lại.',
       'Máy không nhìn trộm: chỉ biết những gì người chơi cũng biết được. Tin công khai (bản đồ, dân số, liên minh, bảo hộ, thú ở bộ lạc), quân địch đang kéo tới thành của mình và của người cùng liên minh (kiểu lệnh, giờ tới, không thấy số quân, không biết đoàn giả), và báo cáo: do thám, trận đánh có người về, báo cáo chia sẻ trong liên minh. Đoàn đi mà không ai về thì máy chỉ biết thành đó mạnh hơn đoàn đã gửi.',
+      'Máy học lối chơi của người chơi Travian giỏi, mỗi tính cách dùng một phần: do thám trước khi cướp; cướp nhiều thành trong một lần vào game, mỗi toán chỉ mang đủ quân áp đảo và đủ sức chở; ghi sổ mồi (lần trước cướp được bao nhiêu, mất bao nhiêu quân) và tạm bỏ mồi vừa làm mất nhiều quân; ước lời lỗ theo công thức trận trước khi đánh nơi đã biết sức thủ; thám mã đi mà không về thì tránh nơi đó, một ngày sau gửi đoàn thám mã đông hơn.',
+      'Trước khi vắng mặt, máy tiêu bớt của sắp tràn kho hoặc dễ bị cướp (nâng kho, luyện quân, rèn vũ khí, nghiên cứu, chở sang thành con) và chọn việc xây lâu nhất trong vài việc kế tiếp. Máy kiểu phòng thủ chỉ luyện nhiều quân thủ khi bị đánh hoặc thấy quân địch kéo tới.',
+      'Máy có nhiều thành thì giữ thành mình: thấy quân địch kéo tới thì kéo quân thủ từ thành gần nhất sang, tới trước đợt cuối (kể cả chen vào giữa các đợt), đánh xong rút về. Máy đi chiếm thành gửi một đợt quét sạch quân thủ rồi các đợt thuyết khách nối đuôi; thuyết khách đã ở nhà thì máy lo chiếm thành trước rồi mới đi cướp.',
       'Máy cứu người cùng liên minh khi thấy quân địch kéo tới thành của họ; gửi nhiều hay ít tuỳ sức đánh của kẻ đó mà máy đã thấy trong báo cáo, chưa có báo cáo thì đoán theo dân số.',
       'Trang Liên minh có chấm xanh ở thành viên đang online, chấm xám kèm giờ game máy đó quay lại ở máy đang vắng. Người ngoài liên minh thì không xem được ai đang online.',
       'Khi chọn Vào dần theo đợt, máy vào thế giới theo đợt, mỗi đợt cách nhau 1–2 ngày game; người vào muộn đóng thành ở vòng ngoài và được bảo hộ ' + C().join.protectDays + ' ngày. Mỗi đợt có một báo cáo kèm tọa độ; trang Xếp hạng ghi còn bao nhiêu người sắp vào và đợt tới lúc nào.',
       'Do thám hoặc giao chiến một lần thì bảng thành của máy hiện Tiếng đồn về tính cách của nó.',
     ]) +
-    tbl(['Tính cách', 'Lối chơi', 'Tỉ lệ (Ngẫu nhiên)'], Object.values(PS).map(x => ['<b>' + esc(x.name) + '</b>', esc(x.short || ''), (x.w || 0) + '%']));
+    tbl(['Tính cách', 'Lối chơi', 'Tỉ lệ (Ngẫu nhiên)'], (() => { const W = Object.values(PS).reduce((a, x) => a + (x.w || 0), 0) || 1; return Object.values(PS).map(x => ['<b>' + esc(x.name) + '</b>', esc(x.short || ''), Math.round((x.w || 0) * 100 / W) + '%']); })());
   });
 
   // 16

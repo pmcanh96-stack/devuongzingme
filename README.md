@@ -5,7 +5,7 @@ Game chiến thuật xây làng kiểu Travian, chơi một mình với máy, l�
 **Chơi ngay:** https://pmcanh96-stack.github.io/devuongzingme/
 
 - Chọn tộc Sunda, Arabia hoặc Mongo; nâng ruộng mỏ, xây công trình, luyện quân, lập liên minh, tranh xây Đế Đài ở Trung Tâm bản đồ.
-- Máy có 15 tính cách được chia ngẫu nhiên mỗi ván, 6 kịch bản thế giới.
+- Máy có 17 tính cách được chia ngẫu nhiên mỗi ván, 6 kịch bản thế giới.
 - Tướng luyện công pháp, bí kíp, cảnh lớn cho từng công trình và ruộng.
 - Chạy hoàn toàn trong trình duyệt, không cần mạng sau khi mở. Tắt game thì thế giới vẫn chạy, mở lại sẽ tính bù.
 
@@ -80,6 +80,8 @@ Nút **Hướng dẫn** (dấu ?) trên thanh trên cùng, và nút **Hướng d
 - **12 giờ mỗi ngày game:** mỗi máy online khoảng 12 giờ, chia 2 ca; giờ giấc mỗi máy một khác nên lúc nào cũng có một phần máy online (trang Xếp hạng ghi số người đang online). Lúc vắng, máy không xây, không luyện, không gửi quân, không né, không cứu ai; việc đang chạy vẫn chạy. Lời mời, thư lệnh liên minh, đánh hẹn giờ thì máy làm khi vào game lại. Trang Liên minh có chấm xanh/xám cho thành viên.
 - **Báo cáo:** bên đánh chỉ có báo cáo khi còn người sống quay về (lính hoặc tướng); chết hết thì không có báo cáo. Bên bị đánh luôn có báo cáo. Bị do thám chỉ biết khi trong thành có quân do thám.
 - **Máy không nhìn trộm:** máy chỉ biết những gì người chơi cũng biết: tin công khai, quân địch kéo tới thành của mình và của người cùng liên minh (không thấy số quân, không biết đoàn giả), và báo cáo (do thám, trận có người về, báo cáo chia sẻ trong liên minh). Cứu đồng minh thì gửi nhiều hay ít theo sức đánh đã thấy trong báo cáo.
+- **Học lối chơi Travian (bản 1.18):** máy do thám trước khi cướp; cướp nhiều thành trong một lần vào game, mỗi toán chỉ mang đủ quân áp đảo và đủ sức chở; ghi sổ mồi và tạm bỏ mồi vừa làm mất nhiều quân; ước lời lỗ theo công thức trận trước khi đánh nơi đã biết sức thủ; thám mã không về thì tránh nơi đó. Trước khi vắng mặt, máy tiêu của sắp tràn kho và chọn việc xây lâu nhất. Máy nhiều thành kéo quân thủ sang giữ thành bị đánh, tới trước đợt cuối. Máy chiếm thành gửi đợt quét sạch rồi các đợt thuyết khách. Máy kiểu phòng thủ chỉ luyện nhiều quân thủ khi có nguy cơ.
+- **Hai tính cách mới:** **Lục lâm** cướp nhỏ mà nhiều nơi, ít mất quân; **Trấn thủ** chơi kiểu búa và đe (thủ đô luyện quân công, thành con luyện quân thủ) và giỏi giữ thành.
 
 ## Đổi tên thành
 
@@ -125,4 +127,4 @@ Ván lưu trong trình duyệt đang mở (3 ô lưu). Muốn chuyển sang máy
 
 ![Cảnh trong game](canh-lon.png)
 
-Bản 1.17. Toàn bộ game nằm trong một tệp `index.html`.
+Bản 1.18. Toàn bộ game nằm trong một tệp `index.html`.
