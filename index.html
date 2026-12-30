@@ -3183,8 +3183,8 @@ if(typeof module!=="undefined")module.exports=ART;
     const before = v.res.reduce((a, b) => a + b, 0);
     // 1) kho sẽ tràn: nâng kho trước
     if (!DV.queueBusy(v, false)) {
-      if ([0, 1, 2].some(i => v.res[i] + Math.max(0, net[i]) * sl.gap > cap[0]) && DV.bLevel(v, 'kho') < 20) moreStorage(v, 'kho');
-      else if (v.res[3] + Math.max(0, net[3]) * sl.gap > cap[1] && DV.bLevel(v, 'kho_luong') < 20) moreStorage(v, 'kho_luong');
+      if ([0, 1, 2].some(i => v.res[i] + Math.max(0, net[i]) * sl.gap > cap[0]) && canGrowStore(v, 'kho')) moreStorage(v, 'kho');
+      else if (v.res[3] + Math.max(0, net[3]) * sl.gap > cap[1] && canGrowStore(v, 'kho_luong')) moreStorage(v, 'kho_luong');
     }
     // 2) luyện quân bằng phần dư, hàng đợi dài tới lúc vào game lại
     const r = roles(ctx.U); const U = ctx.U;
@@ -3251,9 +3251,25 @@ if(typeof module!=="undefined")module.exports=ART;
     if (id === 'dai_ban_doanh') return C().rallySlot;
     return DV.freeSlotFor(v, id);
   }
+  // ô để xây thêm một kho / kho lương / hầm ngầm mới: ưu tiên hàng ô kho; ô giữa thành chỉ dùng khi còn trống nhiều (chừa chỗ cho công trình khác)
+  function newStoreSlot(v, id) {
+    const sl = DV.freeSlotFor(v, id); if (sl < 0 || C().storeSlots.includes(sl)) return sl;
+    let free = 0; for (let i = 1; i < C().centerSlots; i++) if (!v.b[i] && !v.q.some(q => !q.f && q.slot === i) && DV.slotAllows(i, 'doanh_trai')) free++;
+    return free > 2 ? sl : -1;
+  }
+  // còn nới kho được không: có cái chưa tối đa, hoặc cái cũ đã tối đa và còn ô để xây cái thứ hai (như người chơi)
+  function canGrowStore(v, id) {
+    const B = C().buildings[id];
+    if (v.b.some(b => b && b.id === id && b.l < B.max)) return true;
+    return newStoreSlot(v, id) >= 0;
+  }
   function moreStorage(v, id) {
     const B = C().buildings[id]; const notMax = v.b.findIndex(b => b && b.id === id && b.l < B.max);
-    const slot = notMax >= 0 ? notMax : DV.freeSlotFor(v, id); if (slot >= 0) return tryBuild(v, slot, false, id); return false;
+    const slot = notMax >= 0 ? notMax : newStoreSlot(v, id);
+    if (slot < 0) return false;
+    const ok = tryBuild(v, slot, false, id);
+    if (ok && notMax < 0) S().stats.storeNew = (S().stats.storeNew || 0) + 1;
+    return ok;
   }
   function freeSlot(v, id) { return DV.freeSlotFor(v, id || 'doanh_trai'); }
   function tryBuild(v, slot, isField, id) { const r = DV.build(v, slot, isField, id); if (r && r.ok) v._built = true; return r && r.ok; }
@@ -3300,14 +3316,14 @@ if(typeof module!=="undefined")module.exports=ART;
     if (!fieldBusy && rates[3] < cropBuffer(ctx, v)) { const f = lowestField(v, 3); if (f >= 0 && tryBuild(v, f, true)) return; }
     // đang dồn của lập thành mới: chỉ nâng kho khi sắp tràn, xây lặt vặt khi của đã dư
     if (v._save) {
-      if (!centerBusy && [0, 1, 2].filter(i => v.res[i] > cap[0] * 0.92).length >= 2 && DV.bLevel(v, 'kho') < 20) { const sl = slotFor(v, 'kho'); if (sl >= 0) tryBuild(v, sl, false, 'kho'); }
+      if (!centerBusy && [0, 1, 2].filter(i => v.res[i] > cap[0] * 0.92).length >= 2 && canGrowStore(v, 'kho')) moreStorage(v, 'kho');
       const settlerCost = ctx.U[9].cost.map(c => c * C().settlers);
       if (v.res.some((x, i) => x < settlerCost[i] * 1.2)) return;
     }
     // kho đầy
     if (!centerBusy) {
-      if ([0, 1, 2].filter(i => v.res[i] > cap[0] * 0.92).length >= 2) { const sl = slotFor(v, 'kho'); if (sl >= 0 && DV.bLevel(v, 'kho') < 20 && tryBuild(v, sl, false, 'kho')) return; }
-      if (v.res[3] > cap[1] * 0.95 && DV.bLevel(v, 'kho_luong') <= DV.bLevel(v, 'kho') && DV.bLevel(v, 'kho_luong') < 20) { const sl = slotFor(v, 'kho_luong'); if (sl >= 0 && tryBuild(v, sl, false, 'kho_luong')) return; }
+      if ([0, 1, 2].filter(i => v.res[i] > cap[0] * 0.92).length >= 2 && canGrowStore(v, 'kho') && moreStorage(v, 'kho')) return;
+      if (v.res[3] > cap[1] * 0.95 && cap[1] <= cap[0] * 1.01 && canGrowStore(v, 'kho_luong') && moreStorage(v, 'kho_luong')) return;
     }
     // bị cướp nhiều: hầm ngầm và tường trước
     const recent = recentHits(ctx.p, 2);
@@ -4625,7 +4641,7 @@ if(typeof module!=="undefined")module.exports=ART;
 
   // ---------- khung ----------
   // bản chính thức (window.DV_OFFICIAL): không có bảng Thử nghiệm, không cho máy chơi thay, không tua nhanh
-  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.18';
+  UI.OFFICIAL = !!window.DV_OFFICIAL; UI.VERSION = '1.18.1';
   UI.NAV = [['fields', 'Ruộng'], ['center', 'Thành'], ['map', 'Bản đồ'], ['marks', 'Theo dõi'], ['troops', 'Quân'], ['hero', 'Tướng'], ['giangho', 'Giang Hồ'], ['rank', 'Xếp hạng'], ['alliance', 'Liên minh'], ['reports', 'Báo cáo'], ['dev', 'Thử nghiệm'], ['settings', 'Cài đặt']].filter(n => !(UI.OFFICIAL && n[0] === 'dev'));
   UI.boot = function () {
     const s = DV.get();
